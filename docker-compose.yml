@@ -1,0 +1,28 @@
+# Local dev (uses the Ollama already running on your machine):
+#   docker compose up --build
+# With Ollama in a container (deploy, or a machine without Ollama):
+#   set LLM_BASE_URL=http://ollama:11434 in .env, then
+#   docker compose --profile ollama up --build -d
+services:
+  app:
+    build: .
+    env_file: .env
+    ports:
+      - "8000:8000"
+    volumes:
+      - data:/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"  # reach host Ollama on Linux too
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ollama"]
+    volumes:
+      - ollama_models:/root/.ollama
+    restart: unless-stopped
+    # Pull the model once:  docker compose exec ollama ollama pull <LLM_MODEL>
+
+volumes:
+  data:
+  ollama_models:

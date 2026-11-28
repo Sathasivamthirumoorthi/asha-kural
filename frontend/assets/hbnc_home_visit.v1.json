@@ -1,0 +1,195 @@
+{
+  "template_id": "hbnc_home_visit",
+  "version": 1,
+  "status": "draft: rebuilt from the 2014 guidelines on 2026-11-28; Tamil labels need review by a Tamil speaker",
+  "source": {
+    "document": "Home Based Newborn Care Operational Guidelines (Revised 2014), MoHFW",
+    "form": "Annexure 1c: Home Visit Form (Examination of Mother and New Born)",
+    "pdf_file": "HBNC_Blank_Forms_Annexure_1a_1b_1c.pdf",
+    "page_note": "pdf_page = page in our blank-forms PDF (1-based); book_page = printed page number in the guidelines"
+  },
+  "language": { "primary": "ta-IN", "secondary": "en-IN" },
+  "visit_days": [1, 3, 7, 14, 21, 28, 42],
+  "visit_days_c_section": [7, 14, 21, 28, 42],
+  "units": { "temperature": "F", "weight": "kg" },
+
+  "header_from_beneficiary": [
+    "village", "sub_center", "block", "mother_name", "father_name", "asha_name",
+    "delivery_date", "delivery_place", "baby_sex", "delivery_mode", "still_birth",
+    "breastfeeding_started", "discharge_date_mother", "discharge_date_baby",
+    "birth_weight_g", "birth_registration", "mcts_id"
+  ],
+
+  "sections": [
+    {
+      "id": "header",
+      "title_en": "Visit",
+      "title_ta": "வருகை",
+      "pdf_page": 4, "book_page": 19,
+      "fields": [
+        { "key": "visit_date", "type": "date", "label_en": "Date of ASHA's visit", "label_ta": "ஆஷா வருகை தேதி", "form_row": "Date of ASHA's visit", "auto": "today" }
+      ]
+    },
+    {
+      "id": "A",
+      "title_en": "A. Ask mother",
+      "title_ta": "அ. தாயிடம் கேளுங்கள்",
+      "pdf_page": 4, "book_page": 19,
+      "fields": [
+        { "key": "baby_alive", "type": "yes_no", "label_en": "Is the baby alive?", "label_ta": "குழந்தை உயிருடன் இருக்கிறதா?", "form_row": "A1", "voice_cues": ["உயிர்", "alive"] },
+        { "key": "baby_death_date", "type": "date", "label_en": "Date of death", "label_ta": "இறந்த தேதி", "form_row": "A1", "hidden_unless": { "baby_alive": "no" } },
+        { "key": "baby_death_time", "type": "text", "max_len": 20, "label_en": "Time of death", "label_ta": "இறந்த நேரம்", "form_row": "A1", "hidden_unless": { "baby_alive": "no" } },
+        { "key": "baby_death_place", "type": "text", "max_len": 60, "label_en": "Place of death", "label_ta": "இறந்த இடம்", "form_row": "A1", "hidden_unless": { "baby_alive": "no" } },
+        { "key": "mother_meals_per_day", "type": "integer", "min": 0, "max": 10, "label_en": "No. of times mother takes full meal in 24 hrs", "label_ta": "24 மணி நேரத்தில் தாய் எத்தனை முறை முழு உணவு சாப்பிடுகிறார்", "form_row": "A2", "voice_cues": ["சாப்பாடு", "சாப்பிடு", "meal"] },
+        { "key": "mother_pads_per_day", "type": "integer", "min": 0, "max": 20, "label_en": "Bleeding: how many pads are changed in a day", "label_ta": "இரத்தப்போக்கு: ஒரு நாளில் எத்தனை பேட் மாற்றப்படுகிறது", "form_row": "A3", "voice_cues": ["பேட்", "pad"] },
+        { "key": "baby_kept_warm", "type": "yes_no", "label_en": "Is the baby being kept warm (near mother, clothed and wrapped properly)?", "label_ta": "குழந்தை கதகதப்பாக வைக்கப்படுகிறதா (தாயின் அருகில், ஆடை அணிந்து, சரியாக போர்த்தி)?", "form_row": "A4", "voice_cues": ["கதகதப்பு", "சூடா", "warm"] },
+        { "key": "baby_fed_properly", "type": "yes_no", "label_en": "Is the baby being fed properly (whenever hungry or at least 7-8 times in 24 hrs)?", "label_ta": "குழந்தைக்கு சரியாக பால் கொடுக்கப்படுகிறதா (பசிக்கும் போதெல்லாம் அல்லது 24 மணியில் குறைந்தது 7-8 முறை)?", "form_row": "A5", "voice_cues": ["பால்", "feed"] },
+        { "key": "baby_cry_or_low_urine", "type": "yes_no", "label_en": "Is baby crying incessantly or passing urine less than 6 times a day?", "label_ta": "குழந்தை இடைவிடாமல் அழுகிறதா அல்லது ஒரு நாளில் 6 முறைக்கும் குறைவாக சிறுநீர் கழிக்கிறதா?", "form_row": "A6", "voice_cues": ["அழு", "சிறுநீர்", "cry", "urine"] }
+      ]
+    },
+    {
+      "id": "B",
+      "title_en": "B. Examination of mother",
+      "title_ta": "ஆ. தாய் பரிசோதனை",
+      "pdf_page": 4, "book_page": 19,
+      "fields": [
+        { "key": "mother_temp_f", "type": "number", "unit": "F", "min": 90, "max": 110, "decimals": 1, "label_en": "Mother's temperature (measure and record)", "label_ta": "தாயின் உடல் வெப்பநிலை (அளந்து பதிவு செய்யவும்)", "form_row": "B1", "voice_cues": ["அம்மா வெப்பநிலை", "காய்ச்சல்", "temperature"] },
+        { "key": "mother_foul_discharge_fever", "type": "yes_no", "label_en": "Foul smelling discharge and fever more than 100 °F (37.8 °C)?", "label_ta": "துர்நாற்றம் உள்ள வெளியேற்றம் மற்றும் 100 °F க்கு மேல் காய்ச்சல்?", "form_row": "B2", "voice_cues": ["நாற்றம்", "discharge"] },
+        { "key": "mother_abnormal_speech_fits", "type": "yes_no", "label_en": "Is mother speaking abnormally or having fits?", "label_ta": "தாய் அசாதாரணமாக பேசுகிறாரா அல்லது வலிப்பு வருகிறதா?", "form_row": "B3", "voice_cues": ["வலிப்பு", "fits"] },
+        { "key": "mother_low_milk", "type": "yes_no", "label_en": "Mother has no milk since delivery or perceives breast milk to be less?", "label_ta": "பிரசவத்திலிருந்து தாய்ப்பால் இல்லையா அல்லது குறைவாக இருப்பதாக உணர்கிறாரா?", "form_row": "B4", "voice_cues": ["தாய்ப்பால்", "milk"] },
+        { "key": "mother_breast_problem", "type": "yes_no", "label_en": "Cracked nipples / painful and/or engorged breast?", "label_ta": "முலைக்காம்பு வெடிப்பு / மார்பக வலி அல்லது வீக்கம்?", "form_row": "B5", "pdf_page": 5, "book_page": 20, "voice_cues": ["முலை", "மார்பு", "nipple", "breast"] }
+      ]
+    },
+    {
+      "id": "C",
+      "title_en": "C. Examination of baby",
+      "title_ta": "இ. குழந்தை பரிசோதனை",
+      "pdf_page": 5, "book_page": 20,
+      "note_en": "ASHA should wash hands with soap and water before touching the baby during each visit",
+      "fields": [
+        { "key": "baby_eyes_pus", "type": "yes_no", "label_en": "Are the eyes swollen or with pus?", "label_ta": "கண்கள் வீங்கியுள்ளதா அல்லது சீழ் உள்ளதா?", "form_row": "C1", "voice_cues": ["கண்", "eye"] },
+        { "key": "baby_weight_kg", "type": "number", "unit": "kg", "min": 0.5, "max": 7.0, "decimals": 2, "label_en": "Weight", "label_ta": "எடை", "form_row": "C2", "voice_cues": ["எடை", "கிலோ", "கிராம்", "weight"] },
+        { "key": "baby_temp_f", "type": "number", "unit": "F", "min": 90, "max": 110, "decimals": 1, "label_en": "Baby's temperature (measure and record)", "label_ta": "குழந்தையின் வெப்பநிலை (அளந்து பதிவு செய்யவும்)", "form_row": "C3", "pdf_page": 6, "book_page": 21, "voice_cues": ["குழந்தை வெப்பநிலை", "டிகிரி", "temperature"] },
+        { "key": "baby_jaundice", "type": "yes_no", "label_en": "Yellowness in eyes or skin (jaundice)?", "label_ta": "கண் அல்லது தோலில் மஞ்சள் நிறம் (மஞ்சள் காமாலை)?", "form_row": "C4", "pdf_page": 6, "book_page": 21, "voice_cues": ["மஞ்சள்", "jaundice"] },
+        { "key": "baby_bcg", "type": "yes_no", "label_en": "Has the baby received BCG?", "label_ta": "குழந்தைக்கு BCG போடப்பட்டதா?", "form_row": "C5", "pdf_page": 6, "book_page": 21, "voice_cues": ["BCG"] },
+        { "key": "baby_opv", "type": "yes_no", "label_en": "Has the baby received OPV?", "label_ta": "குழந்தைக்கு OPV (போலியோ சொட்டு) கொடுக்கப்பட்டதா?", "form_row": "C6", "pdf_page": 6, "book_page": 21, "voice_cues": ["OPV", "போலியோ"] },
+        { "key": "baby_hepb", "type": "yes_no", "label_en": "Has the baby received Hep B (0)?", "label_ta": "குழந்தைக்கு Hep B (0) போடப்பட்டதா?", "form_row": "C7", "pdf_page": 6, "book_page": 21, "voice_cues": ["Hep B", "ஹெபடைடிஸ்"] }
+      ]
+    },
+    {
+      "id": "D",
+      "title_en": "D. Referral of mother and baby",
+      "title_ta": "ஈ. தாய் மற்றும் குழந்தை பரிந்துரை",
+      "pdf_page": 6, "book_page": 21,
+      "worker_only": true,
+      "note_en": "Filled by the worker only. The app never fills or suggests these.",
+      "fields": [
+        { "key": "baby_referred", "type": "yes_no", "worker_only": true, "label_en": "Baby referred for any reason?", "label_ta": "குழந்தை ஏதேனும் காரணத்திற்காக பரிந்துரைக்கப்பட்டதா?", "form_row": "D1" },
+        { "key": "baby_referral_date", "type": "date", "worker_only": true, "label_en": "Baby referral: date", "label_ta": "பரிந்துரை தேதி", "form_row": "D1", "hidden_unless": { "baby_referred": "yes" } },
+        { "key": "baby_referral_reason", "type": "text", "max_len": 80, "worker_only": true, "label_en": "Baby referral: reason", "label_ta": "பரிந்துரை காரணம்", "form_row": "D1", "hidden_unless": { "baby_referred": "yes" } },
+        { "key": "baby_referral_place", "type": "text", "max_len": 60, "worker_only": true, "label_en": "Baby referral: place", "label_ta": "பரிந்துரை இடம்", "form_row": "D1", "hidden_unless": { "baby_referred": "yes" } },
+        { "key": "mother_referred", "type": "yes_no", "worker_only": true, "label_en": "Mother referred for any reason?", "label_ta": "தாய் ஏதேனும் காரணத்திற்காக பரிந்துரைக்கப்பட்டாரா?", "form_row": "D2" },
+        { "key": "mother_referral_date", "type": "date", "worker_only": true, "label_en": "Mother referral: date", "label_ta": "பரிந்துரை தேதி", "form_row": "D2", "hidden_unless": { "mother_referred": "yes" } },
+        { "key": "mother_referral_reason", "type": "text", "max_len": 80, "worker_only": true, "label_en": "Mother referral: reason", "label_ta": "பரிந்துரை காரணம்", "form_row": "D2", "hidden_unless": { "mother_referred": "yes" } },
+        { "key": "mother_referral_place", "type": "text", "max_len": 60, "worker_only": true, "label_en": "Mother referral: place", "label_ta": "பரிந்துரை இடம்", "form_row": "D2", "hidden_unless": { "mother_referred": "yes" } }
+      ]
+    },
+    {
+      "id": "E",
+      "title_en": "E. Signs of sepsis",
+      "title_ta": "உ. செப்சிஸ் அறிகுறிகள்",
+      "pdf_page": 7, "book_page": 22,
+      "note_en": "Check now for the following signs of sepsis: if sign is present mention Yes, if absent mention No",
+      "fields": [
+        { "key": "sepsis_limbs_limp", "type": "yes_no", "label_en": "All limbs limp", "label_ta": "எல்லா கை கால்களும் தளர்ந்து உள்ளதா", "form_row": "E1", "voice_cues": ["தளர்", "limp"] },
+        { "key": "sepsis_feeding_less", "type": "yes_no", "label_en": "Feeding less / stopped", "label_ta": "பால் குடிப்பது குறைவு / நின்றுவிட்டது", "form_row": "E2", "voice_cues": ["குடிக்க", "feeding"] },
+        { "key": "sepsis_cry_weak", "type": "yes_no", "label_en": "Cry weak / stopped", "label_ta": "அழுகை பலவீனம் / நின்றுவிட்டது", "form_row": "E3", "voice_cues": ["அழுகை", "cry"] },
+        { "key": "sepsis_abdomen_vomit", "type": "yes_no", "label_en": "Distended abdomen or mother says baby vomits often", "label_ta": "வயிறு உப்பியுள்ளது அல்லது குழந்தை அடிக்கடி வாந்தி எடுக்கிறது", "form_row": "E4", "voice_cues": ["வயிறு", "வாந்தி", "vomit"] },
+        { "key": "sepsis_cold_or_fever", "type": "yes_no", "label_en": "Mother says baby is 'cold to touch' or baby has fever with a temperature > 99 °F (37.2 °C)", "label_ta": "குழந்தை தொட்டால் குளிர்ச்சியாக உள்ளது அல்லது 99 °F க்கு மேல் காய்ச்சல்", "form_row": "E5", "voice_cues": ["குளிர்", "cold"] },
+        { "key": "sepsis_chest_indrawing", "type": "yes_no", "label_en": "Chest in drawing", "label_ta": "மார்பு உள்ளிழுப்பு", "form_row": "E6", "voice_cues": ["மார்பு", "chest"] },
+        { "key": "breath_count_per_min", "type": "integer", "min": 10, "max": 150, "app_addition": true, "label_en": "Breaths counted in 1 minute (app addition, supports E7)", "label_ta": "1 நிமிடத்தில் மூச்சு எண்ணிக்கை", "voice_cues": ["மூச்சு", "breath"] },
+        { "key": "sepsis_fast_breathing", "type": "yes_no", "label_en": "Respiratory rate more than 60 per minute", "label_ta": "நிமிடத்திற்கு 60 க்கு மேல் மூச்சு விடுதல்", "form_row": "E7", "derived_from": { "field": "breath_count_per_min", "rule": "> 60" } },
+        { "key": "sepsis_umbilical_pus", "type": "yes_no", "label_en": "Pus on umbilicus", "label_ta": "தொப்புளில் சீழ்", "form_row": "E8", "voice_cues": ["தொப்புள்", "umbilic"] }
+      ]
+    },
+    {
+      "id": "sign",
+      "title_en": "Names and observations",
+      "title_ta": "பெயர்கள் மற்றும் குறிப்புகள்",
+      "pdf_page": 7, "book_page": 22,
+      "fields": [
+        { "key": "asha_name", "type": "text", "max_len": 60, "label_en": "Name of ASHA", "label_ta": "ஆஷா பெயர்", "auto": "worker_name" },
+        { "key": "facilitator_name", "type": "text", "max_len": 60, "worker_only": true, "label_en": "Name of the ASHA Facilitator / ANM", "label_ta": "ஆஷா ஒருங்கிணைப்பாளர் / ANM பெயர்" },
+        { "key": "dpt1_received", "type": "yes_no", "label_en": "Has the baby received the DPT 1 vaccination?", "label_ta": "குழந்தைக்கு DPT 1 தடுப்பூசி போடப்பட்டதா?" },
+        { "key": "dpt1_age_days", "type": "integer", "min": 0, "max": 365, "label_en": "Age of the baby (days) when DPT vaccination was done", "label_ta": "DPT போடப்பட்ட போது குழந்தையின் வயது (நாட்கள்)", "hidden_unless": { "dpt1_received": "yes" } },
+        { "key": "worker_notes", "type": "text", "max_len": 200, "worker_only": true, "label_en": "Observations", "label_ta": "குறிப்புகள்" }
+      ]
+    }
+  ],
+
+  "danger_rules": [
+    { "id": "baby_not_alive", "when": { "field": "baby_alive", "op": "eq", "value": "no" }, "pdf_page": 4, "book_page": 19,
+      "form_text": "If not, then note the Date, time and place of Death. In case of Newborn death, do not perform further examination of baby but complete the examination of the mother" },
+    { "id": "mother_meals_low", "when": { "field": "mother_meals_per_day", "op": "lt", "value": 4 }, "pdf_page": 4, "book_page": 19,
+      "form_text": "If less than 4 times or if meals not full, advise mother to do so." },
+    { "id": "mother_pads_high", "when": { "field": "mother_pads_per_day", "op": "gt", "value": 5 }, "pdf_page": 4, "book_page": 19,
+      "form_text": "If more than 5 pads, refer mother to hospital" },
+    { "id": "baby_not_warm", "when": { "field": "baby_kept_warm", "op": "eq", "value": "no" }, "pdf_page": 4, "book_page": 19,
+      "form_text": "Advise the mother to do so, if not being done" },
+    { "id": "baby_not_fed", "when": { "field": "baby_fed_properly", "op": "eq", "value": "no" }, "pdf_page": 4, "book_page": 19,
+      "form_text": "Advise the mother to do so, if not being done" },
+    { "id": "baby_cry_urine", "when": { "field": "baby_cry_or_low_urine", "op": "eq", "value": "yes" }, "pdf_page": 4, "book_page": 19,
+      "form_text": "Advise mother to feed the baby after every 2 hours" },
+    { "id": "mother_temp_high", "when": { "field": "mother_temp_f", "op": "gt", "value": 102 }, "pdf_page": 4, "book_page": 19,
+      "form_text": "Temperature up to 102 degree F (38.9 degree C)- treat with paracetamol, and if the temperature is above it, refer to hospital",
+      "screen_text": "If the temperature is above 102 degree F (38.9 degree C), refer to hospital", "medicine_hidden": true },
+    { "id": "mother_discharge_fever", "when": { "field": "mother_foul_discharge_fever", "op": "eq", "value": "yes" }, "pdf_page": 4, "book_page": 19,
+      "form_text": "If yes, refer the mother to hospital" },
+    { "id": "mother_fits", "when": { "field": "mother_abnormal_speech_fits", "op": "eq", "value": "yes" }, "pdf_page": 4, "book_page": 19,
+      "form_text": "If yes, refer the mother to hospital" },
+    { "id": "mother_low_milk", "when": { "field": "mother_low_milk", "op": "eq", "value": "yes" }, "pdf_page": 4, "book_page": 19,
+      "form_text": "Ask the mother to feed the baby more often and counsel her for proper attachment and positioning during breast feeding." },
+    { "id": "mother_breast_problem", "when": { "field": "mother_breast_problem", "op": "eq", "value": "yes" }, "pdf_page": 5, "book_page": 20,
+      "form_text": "In case of cracked nipples, advice the mother to keep the breast clean and lubricated. If nipples are red/ shiny/ flaky/ itchy etc, and condition persists, refer to hospital. In case of engorged breasts, advice mother to feed the baby frequently to empty out the breasts. If this is not possible teach mother to express the milk herself. If breasts are hard then warm compression and gentle massage towards nipples can help. If mother has fever then, refer to hospital." },
+    { "id": "baby_eyes_pus", "when": { "field": "baby_eyes_pus", "op": "eq", "value": "yes" }, "pdf_page": 5, "book_page": 20,
+      "form_text": "If there is pus is the eye then antibiotic ointment can be applied",
+      "screen_text": "Pus in the eye: see form page 20", "medicine_hidden": true },
+    { "id": "baby_weight_low", "when": { "field": "baby_weight_kg", "op": "lt", "value": 2.5 }, "pdf_page": 5, "book_page": 20,
+      "form_text": "If the weight of the baby is less than 2.5kg, then advice the mother to provide extra warmth to the baby and feed the baby more frequently." },
+    { "id": "baby_weight_very_low", "when": { "field": "baby_weight_kg", "op": "lt", "value": 1.8 }, "pdf_page": 5, "book_page": 20,
+      "form_text": "If the weight is less than 1.8kg then refer the baby to Sick New born care unit at the nearest health facility and also conduct extra home visits as per the high risk baby form." },
+    { "id": "baby_weight_not_gaining", "when": { "special": "weight_not_gaining", "field": "baby_weight_kg" }, "pdf_page": 5, "book_page": 20,
+      "form_text": "If the baby (low birth weight or normal) is not gaining weight then refer to SNCU at the nearest health facility." },
+    { "id": "baby_temp_low", "when": { "field": "baby_temp_f", "op": "lt", "value": 97 }, "pdf_page": 6, "book_page": 21,
+      "form_text": "If the temperature is <97 degree F then advice the mother to keep the baby warm through increasing the room temperature, providing skin to skin contact, putting the baby in warm bag and frequently feeding the baby." },
+    { "id": "baby_temp_very_low", "when": { "field": "baby_temp_f", "op": "lt", "value": 95.9 }, "pdf_page": 6, "book_page": 21,
+      "form_text": "If the temperature is <95.9 degree F, then give the above mentioned advice and once the baby is warmer then clothe the baby and place in a pre warmed bed close to the mother." },
+    { "id": "baby_fever", "when": { "field": "baby_temp_f", "op": "gt", "value": 99 }, "pdf_page": 6, "book_page": 21,
+      "form_text": "If the temperature is >99 degree F (fever) then look for signs of sepsis. In case signs of sepsis are not present manage only with 1/4th of a spoon of paracetamol and immediately refer to the SNCU at the nearest health facility.",
+      "screen_text": "If the temperature is >99 degree F (fever) then look for signs of sepsis ... and immediately refer to the SNCU at the nearest health facility.", "medicine_hidden": true },
+    { "id": "baby_jaundice", "when": { "special": "jaundice_day1_or_after_14", "field": "baby_jaundice" }, "pdf_page": 6, "book_page": 21,
+      "form_text": "If the baby has jaundice since first day or jaundice persists even after 14 days of birth the refer to New born stabilization corner and/ or SNCU at the nearest health facility" },
+    { "id": "sepsis", "when": { "special": "sepsis_count", "fields": ["sepsis_limbs_limp", "sepsis_feeding_less", "sepsis_cry_weak", "sepsis_abdomen_vomit", "sepsis_cold_or_fever", "sepsis_chest_indrawing", "sepsis_fast_breathing", "sepsis_umbilical_pus"], "new_only": ["sepsis_limbs_limp", "sepsis_feeding_less", "sepsis_cry_weak"] }, "pdf_page": 7, "book_page": 22,
+      "form_text_criteria": "Consider first three signs as criteria for diagnosing sepsis only if the sign was absent previously and then it newly developed.",
+      "form_text_two_or_more": "If at least two criteria are present on the same day, diagnose as sepsis and start with first dose of cotrimoxazole i.e, 1/4th of teaspoon of Cotrimoxazole and refer the newborn immediately to SNCU at the nearest health facility.",
+      "screen_text_two_or_more": "If at least two criteria are present on the same day, diagnose as sepsis ... and refer the newborn immediately to SNCU at the nearest health facility.",
+      "form_text_one": "If only one sign is present you should visit the newborn every day (using the home visit form for high risk baby) to check appearance of any other sign. Meanwhile provide management for the existing problem.",
+      "medicine_hidden": true }
+  ],
+
+  "counselling": {
+    "app_addition": true,
+    "note_en": "Not part of Annexure 1c. Checklist added by ASHA Saathi.",
+    "items": [
+      { "key": "c_exclusive_bf", "label_en": "Exclusive breastfeeding, feed on demand", "label_ta": "தாய்ப்பால் மட்டும், தேவைப்படும் போதெல்லாம்" },
+      { "key": "c_keep_warm", "label_en": "Keep baby warm, skin-to-skin contact", "label_ta": "குழந்தையை கதகதப்பாக வைக்கவும், தோலோடு தோல் தொடர்பு" },
+      { "key": "c_cord_care", "label_en": "Keep the cord clean and dry, apply nothing", "label_ta": "தொப்புள் கொடியை சுத்தமாகவும் உலர்வாகவும் வைக்கவும், எதுவும் தடவ வேண்டாம்" },
+      { "key": "c_hand_wash", "label_en": "Wash hands before handling the baby", "label_ta": "குழந்தையை தொடும் முன் கைகளை கழுவவும்" },
+      { "key": "c_danger_signs", "label_en": "Danger signs to watch for and when to call", "label_ta": "கவனிக்க வேண்டிய அபாய அறிகுறிகள்" },
+      { "key": "c_immunisation", "label_en": "Next immunisation due", "label_ta": "அடுத்த தடுப்பூசி" },
+      { "key": "c_birth_registration", "label_en": "Birth registration", "label_ta": "பிறப்பு பதிவு" }
+    ]
+  },
+
+  "pdf_layout": null
+}

@@ -1,0 +1,11 @@
+{
+  "_note": "Test set for scripts/eval_extraction.py. Phase 2 grows this to 20 items (1 self-correction, 2 with missing answers, 2 English, 1 mixed). Expected values: only what was said; everything else must stay null.",
+  "items": [
+    { "id": "A-01", "section": "A", "transcript": "ஒரு நாளைக்கு மூணு தடவை சாப்பிடுறாங்க, ரெண்டு பேட் மாத்துறாங்க, குழந்தை கதகதப்பா இருக்கு",
+      "expected": { "mother_meals_per_day": 3, "mother_pads_per_day": 2, "baby_kept_warm": "yes" } },
+    { "id": "C-01", "section": "C", "transcript": "எடை இரண்டரை கிலோ, வெப்பநிலை தொண்ணூற்றெட்டு புள்ளி நாலு",
+      "expected": { "baby_weight_kg": 2.5, "baby_temp_f": 98.4 } },
+    { "id": "E-01", "section": "E", "transcript": "மூச்சு அறுபத்தைந்து, தொப்புள்ல சீழ் இல்லை",
+      "expected": { "breath_count_per_min": 65, "sepsis_umbilical_pus": "no" } }
+  ]
+}

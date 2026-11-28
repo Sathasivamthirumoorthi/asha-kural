@@ -1,0 +1,14 @@
+{
+  "name": "ASHA Saathi",
+  "short_name": "ASHA Saathi",
+  "description": "Voice-first HBNC home visit form for ASHA workers (prototype, synthetic data)",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f5ef",
+  "theme_color": "#2f6b4f",
+  "lang": "ta",
+  "icons": [
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
