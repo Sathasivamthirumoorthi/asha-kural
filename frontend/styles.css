@@ -117,3 +117,14 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .breath-count { font-size: 64px; font-weight: 700; color: var(--accent); line-height: 1.1; margin-top: 8px; }
 .breath-tap { width: 100%; padding: 28px 10px; margin: 12px 0 4px; font-size: 18px; border-radius: 14px; }
 .pdf-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+
+/* Sync + ANM */
+.header-right { display: flex; gap: 6px; align-items: center; }
+.sync-badge { font-size: 13px; padding: 2px 8px; border-radius: 10px; border: none; background: rgba(255,255,255,.2); color: #fff; }
+.sync-badge.pending, .sync-badge.running { background: #f0b429; color: #1d2a24; }
+.sync-badge.rejected { background: #f8d7d3; color: var(--warn); }
+.anm-visit { border-top: 1px solid var(--line); padding: 8px 0; }
+.anm-visit .row { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.anm-visit.superseded { opacity: .6; }
+.refer-count { color: var(--warn); font-weight: 600; }
+.chip.done { background: var(--accent-soft); color: var(--accent); }

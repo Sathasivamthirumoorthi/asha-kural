@@ -7,7 +7,7 @@ Voice-first HBNC (Home Based Newborn Care) home visit form for ASHA workers. The
 
 ## Status
 
-Phase 4 done. See [docs/PLAN.md](docs/PLAN.md) for scope and phases, and [docs/ANALYSIS.md](docs/ANALYSIS.md) for findings and open questions.
+Phase 5 done. See [docs/PLAN.md](docs/PLAN.md) for scope and phases, and [docs/ANALYSIS.md](docs/ANALYSIS.md) for findings and open questions.
 
 | Phase | What | State |
 | --- | --- | --- |
@@ -16,7 +16,7 @@ Phase 4 done. See [docs/PLAN.md](docs/PLAN.md) for scope and phases, and [docs/A
 | 2 | Voice, `/api/extract`, Tamil rule parser, eval | done |
 | 3 | Validation, follow-ups, danger rules, review, confirm | done |
 | 4 | Fill official PDF | done |
-| 5 | Sync, ANM view | — |
+| 5 | Sync, ANM view | done |
 | 6 | Deploy | — |
 
 ## Run locally
@@ -77,6 +77,10 @@ node scripts/eval_extraction.mjs --llm --verbose    # + Ollama via /api/extract,
 ### Official PDF
 
 Saving a visit fills the official form on the phone (pdf-lib, offline): the 1a card (top copy) and the 1c form pages, one day column per visit, all earlier visits of the baby included. Sample output: [day 7, low-weight baby](docs/images/filled_1c_page19_meena_day7.png), [referral row](docs/images/filled_1c_page21_referral.png), [1a card](docs/images/filled_1a_card_meena.png). Regenerate samples: `node scripts/sample_pdf.mjs <out_dir>`.
+
+### Sync and ANM view
+
+Visits are saved on the phone first and uploaded when the server is reachable: on app open, when the phone comes back online, after each save, or by tapping the ↻ badge. Beneficiaries go first, then visits with their filled PDF. Every record carries the phone's own UUID, so a retry never makes a duplicate. The **ANM view** (home screen → "ANM view", PIN = `DEMO_ANM_PIN`) lists synced visits per mother with refer signs, opens each PDF, and marks visits Verified. "Reset server demo data" there clears the server.
 
 ### Demo data
 

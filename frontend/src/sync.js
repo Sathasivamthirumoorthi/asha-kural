@@ -1,4 +1,98 @@
-// Sync: beneficiaries first, then visits + PDF with idempotency key; retry on online/open/button (Phase 5).
-export async function syncNow() {
-  throw new Error("Phase 5");
+// Sync: beneficiaries first, then visits (+ filled PDF), each with the phone's own UUID as the
+// idempotency key, so a retry after a lost response never makes a duplicate on the server.
+//
+// Runs when the app opens, when the phone comes back online, after every save, and from the
+// "Sync now" button. One run at a time. Failures leave records "pending" for the next run.
+import * as store from "./store.js";
+
+let running = null;
+const listeners = new Set();
+
+/** Subscribe to sync state changes: fn({pending, running, lastError, lastSyncAt}). */
+export function onSyncChange(fn) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+let lastError = null;
+let lastSyncAt = null;
+
+const isPending = (r) => r.sync_status !== "synced" && r.sync_status !== "rejected";
+
+/** {pending, rejected}: records still to upload, and visits the server refused (not retried). */
+export async function syncCounts() {
+  const [bs, vs] = await Promise.all([store.getAll("beneficiaries"), store.getAll("visits")]);
+  return { pending: bs.filter(isPending).length + vs.filter(isPending).length, rejected: vs.filter((v) => v.sync_status === "rejected").length };
+}
+
+async function notify() {
+  const counts = await syncCounts();
+  for (const fn of listeners) fn({ ...counts, running: Boolean(running), lastError, lastSyncAt });
+}
+
+async function post(url, init) {
+  const r = await fetch(url, init);
+  if (r.status === 200 || r.status === 201) return r.json();
+  const detail = await r.text().catch(() => "");
+  const err = new Error(`${url} ${r.status} ${detail.slice(0, 160)}`);
+  err.status = r.status;
+  throw err;
+}
+
+/**
+ * @param makePdf async (beneficiary) => Blob, used when a visit has no stored PDF (e.g. demo seed visits)
+ * @returns {Promise<{beneficiaries: number, visits: number, failed: number}>}
+ */
+export function syncNow({ makePdf } = {}) {
+  if (running) return running;
+  running = (async () => {
+    const result = { beneficiaries: 0, visits: 0, failed: 0 };
+    if (typeof navigator !== "undefined" && !navigator.onLine) return result;
+    lastError = null;
+    await notify();
+    try {
+      // 1. Beneficiaries first: the server refuses a visit for an unknown mother (409).
+      for (const b of await store.getAll("beneficiaries")) {
+        if (!isPending(b)) continue;
+        try {
+          const { sync_status, ...body } = b;
+          await post("/api/beneficiaries", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+          await store.put("beneficiaries", { ...b, sync_status: "synced" });
+          result.beneficiaries++;
+        } catch (err) {
+          result.failed++;
+          lastError = err.message;
+        }
+      }
+      // 2. Visits, oldest first, each with its filled PDF.
+      const visits = (await store.getAll("visits")).filter(isPending).sort((a, b) => a.confirmed_at.localeCompare(b.confirmed_at));
+      for (const v of visits) {
+        try {
+          let pdf = (await store.get("pdfs", v.idempotency_key))?.blob ?? null;
+          if (!pdf && makePdf) {
+            const b = await store.get("beneficiaries", v.beneficiary_id);
+            pdf = b ? await makePdf(b).catch(() => null) : null;
+          }
+          const { sync_status, synced_at, ...body } = v;
+          const form = new FormData();
+          form.append("visit", JSON.stringify(body));
+          if (pdf) form.append("pdf", pdf, `${v.idempotency_key}.pdf`);
+          const res = await post("/api/visits", { method: "POST", body: form });
+          await store.put("visits", { ...v, sync_status: "synced", synced_at: res.visit?.synced_at ?? new Date().toISOString() });
+          result.visits++;
+        } catch (err) {
+          result.failed++;
+          lastError = err.message;
+          // 422 = the server refused the data: retrying will not help; keep it visible as an error.
+          if (err.status === 422) await store.put("visits", { ...v, sync_status: "rejected", sync_error: err.message.slice(0, 300) });
+        }
+      }
+      if (!result.failed) lastSyncAt = new Date().toISOString();
+      return result;
+    } finally {
+      running = null;
+      await notify();
+    }
+  })();
+  return running;
 }

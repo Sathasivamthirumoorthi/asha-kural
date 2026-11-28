@@ -136,3 +136,12 @@ Proper fix: move the repo out of OneDrive (e.g. `C:\dev\asha-saathi`).
 - Checked: 3 synthetic cases rendered with Node (`scripts/sample_pdf.mjs`), every value inside its cell; in the browser, save → PDF built in 0.8 s and stored in IndexedDB for sync.
 - **Validated in desktop Chrome (Claude in Chrome)**: Meena day 7 filled and saved in the app, "Open official form" opened the browser-made PDF in Chrome's viewer (5 pages). Checked visually: 1a card text and ringed choices; day-3 and day-7 columns; jaundice "?"; referral Y with "Day 7: எடை குறைவு 1.7 கிலோ · SNCU Thiruvallur" in the action column (Tamil shaped correctly at 300%); sepsis page E2 Y, E7 Y + 66/min, E8 N; unasked rows blank. Not yet checked on an Android phone.
 - Vendored: `frontend/vendor/pdf-lib.min.js` (pdf-lib 1.17.1, MIT, 525 KB), cached by the service worker for offline use.
+
+## 9. Phase 5: sync and ANM view (28 Nov, night)
+
+- Server (`records.py`): `POST /api/beneficiaries` and `POST /api/visits` are idempotent on the phone's UUID (201 created, 200 = already stored, same record). A visit for an unknown mother is refused (409), so the phone syncs mothers first. The server re-validates values, rejects unknown keys, and refuses a Section D (worker-only) value whose status says it came from voice. PDFs are stored in `DATA_DIR/pdfs`. A correction is a new visit; the ANM list marks the older one "corrected later".
+- ANM routes need `X-ANM-PIN`: list visits, get a PDF, verify (first verification kept), demo reset.
+- Phone (`sync.js`): one run at a time; triggers on open, `online`, after save, ↻ badge. Visits the server refuses (422) are marked "rejected" and not retried. Demo seed visits get their PDF made at sync time.
+- **Checked in the browser:** first open synced 6 mothers + 5 seed visits with PDFs; server stopped → Lakshmi day 7 saved, "1 to sync"; server started → synced once; same visit sent again (simulated lost reply) → still 1 copy on the server; data survived a container recreate (volume); ANM: wrong PIN refused, list of 6 visits, PDF served (`%PDF`), Verify → "Verified · ANM (demo)".
+- Not tested: real airplane mode on a phone (here "offline" = server unreachable), and two phones syncing at once.
+- Prototype gap (as planned, no login): the upload routes are open; anyone who can reach the server can post synthetic visits. Rate limits cover the LLM and speech routes only.

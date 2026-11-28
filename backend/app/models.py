@@ -48,9 +48,11 @@ class Visit(BaseModel):
     visit_date: str
     values: dict[str, Any]
     field_status: dict[str, str] = {}
-    danger_matches: list[str] = []
+    danger_matches: list[Any] = []  # [{id, kind, page, text}]
     danger_not_checked: list[str] = []
     counselling_given: list[str] = []
     confirmed_at: str
     worker_name: str | None = None
     capture: dict[str, Any] = {}
+    snippets: dict[str, Any] = {}
+    corrects: str | None = None  # id of the visit this one corrects (same day)

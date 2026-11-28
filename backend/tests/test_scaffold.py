@@ -19,7 +19,7 @@ def test_index_served(client):
 
 def test_anm_routes_need_pin(client):
     assert client.get("/api/visits").status_code == 401
-    assert client.get("/api/visits", headers={"X-ANM-PIN": "1234"}).status_code == 501
+    assert client.get("/api/visits", headers={"X-ANM-PIN": "1234"}).status_code == 200
 
 
 def test_template_keys_unique_and_rules_point_to_fields():

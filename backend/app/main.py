@@ -1,17 +1,20 @@
 """ASHA Saathi API + static frontend.
 
-Working: /api/health, /api/extract, /api/transcribe (Phase 2). Other routes are stubs that return 501
-and name the phase that builds them (see docs/PLAN.md section 12).
+Routes: health, extract (LLM), transcribe (speech-to-text), and sync: beneficiaries and visits
+(idempotent, client UUIDs), plus the ANM view (PIN): visit list, PDFs, verify. See docs/PLAN.md section 11.
 """
 import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 
+import json
+
 import httpx
-from fastapi import FastAPI, File, Header, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, Form, Header, HTTPException, Request, Response, UploadFile
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import extraction, llm, stt
+from . import extraction, llm, records, stt
 from .config import get_settings
 from .db import init_db
 from .models import Beneficiary, ExtractRequest, ExtractResponse
@@ -26,10 +29,6 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="ASHA Saathi", version="0.1.0", lifespan=lifespan)
-
-
-def not_yet(phase: int):
-    raise HTTPException(status_code=501, detail=f"Not implemented yet (Phase {phase})")
 
 
 def require_pin(x_anm_pin: str | None) -> None:
@@ -52,14 +51,22 @@ async def health():
     }
 
 
+def sync_error(e: records.SyncError):
+    return HTTPException(status_code=e.status, detail=e.detail)
+
+
 @app.get("/api/beneficiaries")
-async def list_beneficiaries():
-    not_yet(5)
+async def list_beneficiaries(x_anm_pin: str | None = Header(default=None)):
+    require_pin(x_anm_pin)
+    return records.list_beneficiaries()
 
 
 @app.post("/api/beneficiaries")
-async def create_beneficiary(b: Beneficiary):
-    not_yet(5)
+async def create_beneficiary(b: Beneficiary, response: Response):
+    """Idempotent: the phone's UUID is the key. Same id again returns the stored record (200)."""
+    record, created = records.upsert_beneficiary(b)
+    response.status_code = 201 if created else 200
+    return {"created": created, "beneficiary": record}
 
 
 _hits: dict[str, deque] = defaultdict(deque)
@@ -117,26 +124,57 @@ async def transcribe(request: Request, file: UploadFile = File(...)):
 
 
 @app.post("/api/visits")
-async def upload_visit():
-    not_yet(5)
+async def upload_visit(response: Response, visit: str = Form(...), pdf: UploadFile | None = File(default=None)):
+    """Multipart: `visit` (JSON) + optional `pdf`. Idempotent on idempotency_key: no duplicates."""
+    try:
+        raw = json.loads(visit)
+    except json.JSONDecodeError:
+        raise HTTPException(status_code=422, detail="visit must be JSON") from None
+    limit = get_settings().max_upload_mb * 1024 * 1024
+    pdf_bytes = await pdf.read(limit + 1) if pdf else None
+    if pdf_bytes and len(pdf_bytes) > limit:
+        raise HTTPException(status_code=413, detail="PDF too large")
+    if pdf_bytes and not pdf_bytes.startswith(b"%PDF"):
+        raise HTTPException(status_code=422, detail="Not a PDF")
+    try:
+        record, created = records.save_visit(raw, pdf_bytes)
+    except records.SyncError as e:
+        raise sync_error(e) from None
+    response.status_code = 201 if created else 200
+    return {"created": created, "visit": record}
 
 
 @app.get("/api/visits")
 async def list_visits(x_anm_pin: str | None = Header(default=None)):
     require_pin(x_anm_pin)
-    not_yet(5)
+    return records.list_visits()
 
 
 @app.get("/api/visits/{visit_id}/pdf")
 async def visit_pdf(visit_id: str, x_anm_pin: str | None = Header(default=None)):
     require_pin(x_anm_pin)
-    not_yet(5)
+    try:
+        path = records.pdf_path(visit_id)
+    except records.SyncError as e:
+        raise sync_error(e) from None
+    return FileResponse(path, media_type="application/pdf", filename=f"HBNC_visit_{visit_id[:8]}_SYNTHETIC.pdf")
 
 
 @app.post("/api/visits/{visit_id}/verify")
-async def verify_visit(visit_id: str, x_anm_pin: str | None = Header(default=None)):
+async def verify_visit(visit_id: str, body: dict | None = None, x_anm_pin: str | None = Header(default=None)):
     require_pin(x_anm_pin)
-    not_yet(5)
+    try:
+        return records.verify(visit_id, str((body or {}).get("verified_by") or "ANM"))
+    except records.SyncError as e:
+        raise sync_error(e) from None
+
+
+@app.post("/api/demo/reset")
+async def demo_reset(x_anm_pin: str | None = Header(default=None)):
+    """Delete all synced data (synthetic demo data only). PIN required."""
+    require_pin(x_anm_pin)
+    records.reset_all()
+    return {"status": "reset"}
 
 
 @app.middleware("http")

@@ -1,6 +1,6 @@
 // Service worker: cache the app shell, template, blank PDF and font so the app works offline.
 // Bump VERSION on every deploy (Phase 6: service worker versioning).
-const VERSION = "v0.7.0";
+const VERSION = "v0.8.0";
 const CACHE = `asha-saathi-${VERSION}`;
 const SHELL = [
   "./",

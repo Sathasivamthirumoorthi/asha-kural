@@ -9,6 +9,7 @@ import { h, renderField, renderSection } from "./form_renderer.js";
 import { buildPdfForBaby } from "./pdf_fill.js";
 import { actionableVisit, babyDay, isoDate, nextVisit, visitPlan } from "./schedule.js";
 import * as store from "./store.js";
+import { onSyncChange, syncNow } from "./sync.js";
 import { fieldsByKey, isVisible, validateValues } from "./validation.js";
 import { createRecognizer, createRecorder, createSession, recordingSupported, speechSupported, transcribeOnServer } from "./voice.js";
 
@@ -112,6 +113,7 @@ async function renderHome() {
           route();
         },
       }, "Reset demo data"),
+      h("a", { href: "#/anm", class: "muted" }, "ANM view"),
       h("a", { href: "#/dev", class: "muted" }, "Speech test"),
     ),
   );
@@ -223,7 +225,7 @@ function renderLockedVisit(b, day, visit) {
   show(
     h("a", { href: `#/b/${b.id}`, class: "back" }, `← ${b.mother_name}`),
     h("h2", { class: "screen-title" }, `Day ${day} visit`, " ", chip("done")),
-    h("p", { class: "muted" }, `Confirmed ${new Date(visit.confirmed_at).toLocaleString("en-IN")}. A confirmed visit is locked.`),
+    h("p", { class: "muted" }, `Confirmed ${new Date(visit.confirmed_at).toLocaleString("en-IN")}. A confirmed visit is locked. `, syncLine(visit.idempotency_key)),
     matches.length
       ? h("div", { class: "card danger-panel" }, h("h3", {}, "Danger signs recorded at this visit"), matches.map((m) => h("div", { class: `danger ${m.kind}` }, h("div", { class: "danger-kind" }, `${m.kind} · form page ${m.page}`), h("div", {}, m.text))), referralNote(visit.values))
       : null,
@@ -644,10 +646,11 @@ async function renderVisit(id, day, { edit = false } = {}) {
     } catch (err) {
       console.warn("PDF fill failed", err);
     }
+    runSync(); // upload now if online; otherwise when the phone is back online
     const next = nextVisit(b, [...latest.keys(), day], today);
     const refer = visit.danger_matches.filter((m) => m.kind === "refer");
     show(
-      h("div", { class: "card saved" }, h("div", { class: "big" }, "✓"), h("h2", {}, "சேமிக்கப்பட்டது · Saved"), h("p", { class: "muted" }, `Day ${day} visit for ${b.mother_name} is confirmed and locked. Saved on this phone · pending sync.`)),
+      h("div", { class: "card saved" }, h("div", { class: "big" }, "✓"), h("h2", {}, "சேமிக்கப்பட்டது · Saved"), h("p", { class: "muted" }, `Day ${day} visit for ${b.mother_name} is confirmed and locked.`), syncLine(visit.idempotency_key)),
       next
         ? h("div", { class: "card next" }, h("div", { class: "muted small" }, "அடுத்த வருகை · Next visit"), h("div", { class: "big-date" }, `Day ${next.day} · ${fmtDate(next.date)}`))
         : h("div", { class: "card next" }, "HBNC visits complete for this baby."),
@@ -850,6 +853,182 @@ function notFound() {
   show(h("p", {}, "Not found. "), h("a", { href: "#/" }, "Back to visits"));
 }
 
+// ---------- sync status (header badge) ----------
+
+const runSync = () => syncNow({ makePdf: (b) => pdfForBaby(b) });
+
+let SYNC_STATE = { pending: 0, rejected: 0, running: false, lastError: null };
+
+function showSyncState(state) {
+  SYNC_STATE = state;
+  const { pending, rejected, running } = state;
+  const el = document.getElementById("sync");
+  el.hidden = false;
+  el.className = `sync-badge ${running ? "running" : pending ? "pending" : rejected ? "rejected" : "done"}`;
+  el.textContent = running ? "↻ Syncing…" : pending ? `↻ ${pending} to sync` : rejected ? `⚠ ${rejected} refused` : "✓ Synced";
+  el.title = navigator.onLine ? "Tap to sync now" : "Offline: will sync when online";
+  document.querySelectorAll("[data-sync-status]").forEach((n) => n.dispatchEvent(new CustomEvent("syncchange")));
+}
+
+/** A small live line: "Saved on this phone · pending sync" -> "Synced to the server ✓". */
+function syncLine(visitKey) {
+  const el = h("span", { class: "muted small", "data-sync-status": "1" });
+  let seq = 0;
+  const refresh = async () => {
+    const mine = ++seq;
+    const v = await store.get("visits", visitKey);
+    if (mine !== seq) return; // a newer refresh started: never show an older state
+    if (!v) el.textContent = "";
+    else if (v.sync_status === "synced") el.textContent = "✓ Synced to the server";
+    else if (v.sync_status === "rejected") el.textContent = `⚠ Server refused this visit: ${v.sync_error ?? ""}`;
+    else if (!navigator.onLine) el.textContent = "Saved on this phone · will sync when online";
+    else if (SYNC_STATE.running) el.textContent = "↻ Saved on this phone · syncing…";
+    else el.textContent = "Saved on this phone · server not reachable, will retry (tap ↻ to try now)";
+  };
+  el.addEventListener("syncchange", refresh);
+  refresh();
+  return el;
+}
+
+// ---------- ANM view (PIN) ----------
+
+const PIN_KEY = "asha-saathi-anm-pin";
+const getPin = () => {
+  try {
+    return sessionStorage.getItem(PIN_KEY);
+  } catch {
+    return null;
+  }
+};
+const setPin = (v) => {
+  try {
+    if (v) sessionStorage.setItem(PIN_KEY, v);
+    else sessionStorage.removeItem(PIN_KEY);
+  } catch {
+    /* private mode: PIN asked again next time */
+  }
+};
+
+async function anmFetch(url, init = {}) {
+  const r = await fetch(url, { ...init, headers: { ...(init.headers ?? {}), "X-ANM-PIN": getPin() ?? "" } });
+  if (r.status === 401) {
+    setPin(null);
+    throw new Error("PIN not accepted");
+  }
+  if (!r.ok) throw new Error(`Server ${r.status}`);
+  return r;
+}
+
+function renderAnmLogin(message = "") {
+  const input = h("input", { type: "password", inputmode: "numeric", autocomplete: "off", placeholder: "PIN", "aria-label": "ANM PIN" });
+  const go = () => {
+    setPin(input.value.trim());
+    renderAnm();
+  };
+  input.addEventListener("keydown", (e) => e.key === "Enter" && go());
+  show(
+    h("a", { href: "#/", class: "back" }, "← Visits"),
+    h("h2", { class: "screen-title" }, h("span", { class: "ta" }, "ANM பார்வை"), h("span", { class: "en" }, "ANM view · synced visits")),
+    h("div", { class: "card" }, h("p", { class: "muted" }, "Enter the ANM PIN (set in the server's .env as DEMO_ANM_PIN)."), h("div", { class: "num" }, input, h("button", { onclick: go }, "Open")), message ? h("p", { class: "error" }, message) : null),
+  );
+  input.focus();
+}
+
+async function renderAnm() {
+  if (!navigator.onLine) return show(h("a", { href: "#/", class: "back" }, "← Visits"), h("p", { class: "card" }, "The ANM view needs internet: it shows what workers have synced to the server."));
+  if (!getPin()) return renderAnmLogin();
+  let visits;
+  try {
+    visits = await (await anmFetch("/api/visits")).json();
+  } catch (err) {
+    return renderAnmLogin(err.message);
+  }
+  const byMother = new Map();
+  for (const v of visits) {
+    const k = v.beneficiary_id;
+    if (!byMother.has(k)) byMother.set(k, { name: v.mother_name ?? "(unknown)", visits: [] });
+    byMother.get(k).visits.push(v);
+  }
+  const verifiedCount = visits.filter((v) => v.verified_at && !v.superseded).length;
+  const current = visits.filter((v) => !v.superseded).length;
+
+  const row = (v) => {
+    const refer = (v.danger_matches ?? []).filter((m) => m.kind === "refer");
+    const status = h("span", {});
+    const verifyBtn = h("button", {
+      type: "button",
+      class: "secondary",
+      onclick: async () => {
+        verifyBtn.disabled = true;
+        try {
+          await anmFetch(`/api/visits/${v.id}/verify`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ verified_by: "ANM (demo)" }) });
+          renderAnm();
+        } catch (err) {
+          status.textContent = err.message;
+          verifyBtn.disabled = false;
+        }
+      },
+    }, "✓ Verify");
+    const pdfBtn = h("button", {
+      type: "button",
+      disabled: !v.has_pdf,
+      onclick: async () => {
+        try {
+          const blob = await (await anmFetch(`/api/visits/${v.id}/pdf`)).blob();
+          window.open(URL.createObjectURL(blob), "_blank");
+        } catch (err) {
+          status.textContent = err.message;
+        }
+      },
+    }, "📄 PDF");
+    return h(
+      "div",
+      { class: `anm-visit ${v.superseded ? "superseded" : ""}` },
+      h(
+        "div",
+        { class: "row" },
+        h("strong", {}, `Day ${v.visit_day} · ${fmtDate(v.visit_date)}`),
+        v.superseded ? h("span", { class: "chip missed" }, "corrected later") : v.verified_at ? h("span", { class: "chip done" }, `✓ Verified · ${v.verified_by}`) : h("span", { class: "chip upcoming" }, "Not verified"),
+      ),
+      h(
+        "div",
+        { class: "muted small" },
+        `By ${v.worker_name ?? "—"} · synced ${new Date(v.synced_at).toLocaleString("en-IN")}`,
+        refer.length ? h("span", { class: "refer-count" }, ` · ⚠ ${refer.length} refer sign(s)`) : "",
+        v.corrects ? " · correction" : "",
+      ),
+      refer.length ? h("div", { class: "small" }, refer.map((m) => h("div", {}, `⚠ p.${m.page}: ${m.text.slice(0, 90)}${m.text.length > 90 ? "…" : ""}`))) : null,
+      h("div", { class: "pdf-actions" }, pdfBtn, v.verified_at || v.superseded ? null : verifyBtn, status),
+    );
+  };
+
+  show(
+    h("a", { href: "#/", class: "back" }, "← Visits"),
+    h("h2", { class: "screen-title" }, h("span", { class: "ta" }, "ANM பார்வை"), h("span", { class: "en" }, `ANM view · ${current} visits · ${verifiedCount} verified`)),
+    visits.length ? null : h("p", { class: "card muted" }, "No visits synced yet."),
+    [...byMother.values()].map((m) => h("div", { class: "card" }, h("h3", {}, m.name), m.visits.sort((a, b) => a.visit_day - b.visit_day || b.confirmed_at.localeCompare(a.confirmed_at)).map(row))),
+    h(
+      "div",
+      { class: "footer-actions" },
+      h("button", { class: "secondary", onclick: () => renderAnm() }, "↻ Refresh"),
+      h("button", { class: "link", onclick: () => { setPin(null); location.hash = "#/"; } }, "Lock"),
+      h("button", {
+        class: "link",
+        onclick: async (e) => {
+          const btn = e.currentTarget;
+          if (btn.dataset.armed !== "1") {
+            btn.dataset.armed = "1";
+            btn.textContent = "Tap again to delete ALL synced demo data";
+            return;
+          }
+          await anmFetch("/api/demo/reset", { method: "POST" });
+          renderAnm();
+        },
+      }, "Reset server demo data"),
+    ),
+  );
+}
+
 // ---------- Router ----------
 
 async function route() {
@@ -860,6 +1039,7 @@ async function route() {
     if (parts[0] === "b" && parts[1]) return await renderBeneficiary(parts[1]);
     if (parts[0] === "visit" && parts[1] && parts[2]) return await renderVisit(parts[1], Number(parts[2]), { edit: query.includes("edit=1") });
     if (parts[0] === "dev") return renderDev();
+    if (parts[0] === "anm") return await renderAnm();
     return await renderHome();
   } catch (err) {
     console.error(err);
@@ -883,7 +1063,11 @@ async function main() {
   FIELDS = fieldsByKey(template);
   await store.seedDemo({ template });
   addEventListener("hashchange", route);
+  onSyncChange(showSyncState);
+  document.getElementById("sync").addEventListener("click", () => runSync());
+  addEventListener("online", () => runSync());
   await route();
+  runSync(); // on open: upload anything saved while offline
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch((e) => console.warn("SW registration failed", e));
 }
 
