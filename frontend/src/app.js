@@ -3,13 +3,16 @@
 //   #/b/<id>                mother/baby card and visit plan
 //   #/visit/<id>/<day>      HBNC form for that visit day
 //   #/dev                   speech test (Phase 0)
+import { extractField, extractSection } from "./extract_client.js";
 import { h, renderSection } from "./form_renderer.js";
 import { actionableVisit, babyDay, isoDate, nextVisit, visitPlan } from "./schedule.js";
 import * as store from "./store.js";
 import { fieldsByKey, isVisible, validateValues } from "./validation.js";
-import { createRecognizer, speechSupported } from "./voice.js";
+import { createRecognizer, createSession, speechSupported } from "./voice.js";
 
 const app = document.getElementById("app");
+// Speech errors that mean "use the keyboard mic instead" (offline, blocked or missing service).
+const KEYBOARD_ERRORS = new Set(["network", "service-not-allowed", "language-not-supported", "unsupported", "not-allowed", "audio-capture"]);
 /** Replace the screen; accepts nested arrays and skips null/false. */
 const show = (...nodes) => app.replaceChildren(...nodes.flat(Infinity).filter((n) => n !== null && n !== undefined && n !== false));
 let template;
@@ -189,6 +192,8 @@ async function renderVisit(id, day, { edit = false } = {}) {
   const state = {
     values: { ...emptyValues(), ...(draft?.values ?? {}) },
     fieldStatus: { ...(draft?.field_status ?? {}) },
+    snippets: { ...(draft?.snippets ?? {}) },
+    capture: [...(draft?.capture ?? [])], // one entry per voice capture: transcript, engine, model
   };
   state.values.visit_date ??= today;
   state.values.asha_name ??= b.asha_name ?? null;
@@ -196,21 +201,188 @@ async function renderVisit(id, day, { edit = false } = {}) {
   const sectionsEl = h("div", {});
   const progress = h("span", { class: "muted" });
 
-  const save = () => store.saveDraft(id, day, state.values, state.fieldStatus);
+  const save = () => store.saveDraft(id, day, state.values, state.fieldStatus, { snippets: state.snippets, capture: state.capture });
+
+  // E7 is derived from the breath count when one was taken (app addition).
+  function deriveFastBreathing() {
+    const v = state.values.breath_count_per_min;
+    if (typeof v !== "number") return;
+    state.values.sepsis_fast_breathing = v > 60 ? "yes" : "no";
+    state.fieldStatus.sepsis_fast_breathing = "derived";
+  }
 
   function onChange(key, value, { rerender = false } = {}) {
     state.values[key] = value;
     state.fieldStatus[key] = "manual";
-    // E7 is derived from the breath count when one was taken (app addition).
+    delete state.snippets[key];
     if (key === "breath_count_per_min") {
-      state.values.sepsis_fast_breathing = typeof value === "number" ? (value > 60 ? "yes" : "no") : state.values.sepsis_fast_breathing;
-      if (typeof value === "number") state.fieldStatus.sepsis_fast_breathing = "derived";
+      deriveFastBreathing();
       rerender = true;
     }
     save();
     if (rerender) draw();
     else updateProgress();
   }
+
+  /** Apply extracted values. Only non-null values are written; `onlyEmpty` keeps what is already there. */
+  function applyExtraction(result, { onlyEmpty = false } = {}) {
+    const applied = [];
+    for (const [k, v] of Object.entries(result.values)) {
+      if (v === null || v === undefined || !FIELDS[k] || FIELDS[k].worker_only) continue;
+      if (onlyEmpty && state.values[k] !== null && state.values[k] !== undefined) continue;
+      state.values[k] = v;
+      state.fieldStatus[k] = result.needs_review.includes(k) ? "voice · check" : "voice";
+      if (result.snippets[k]) state.snippets[k] = result.snippets[k];
+      else delete state.snippets[k];
+      applied.push(k);
+    }
+    if (applied.includes("breath_count_per_min")) deriveFastBreathing();
+    return applied;
+  }
+
+  const YN_TA = { yes: "ஆம்", no: "இல்லை", unknown: "தெரியாது" };
+  const fmtValue = (k) => {
+    const v = state.values[k];
+    const f = FIELDS[k];
+    if (f.type === "yes_no") return YN_TA[v] ?? v;
+    return f.unit ? `${v} ${f.unit === "F" ? "°F" : f.unit}` : String(v);
+  };
+
+  function flash(keys) {
+    requestAnimationFrame(() => {
+      for (const k of keys) document.querySelector(`[data-key="${k}"]`)?.classList.add("just-filled");
+    });
+  }
+
+  // ---- voice panel: speak a section or one field ----
+  function openVoice({ section = null, field = null }) {
+    const lang = template.language?.primary ?? "ta-IN";
+    const title = field ? field.label_ta : section.title_ta;
+    const subtitle = field ? field.label_en : `${section.title_en} · say what you see and hear`;
+    const textarea = h("textarea", { rows: 3, placeholder: "பேசுங்கள் அல்லது இங்கே தட்டச்சு செய்யுங்கள் · Speak, or type here", "aria-label": "Transcript" });
+    const interimEl = h("div", { class: "interim muted" });
+    const statusEl = h("div", { class: "muted small" });
+    const stopBtn = h("button", { type: "button", class: "secondary" }, "■ Stop");
+    const againBtn = h("button", { type: "button", class: "secondary", hidden: true }, "🎤 Speak again");
+    const fillBtn = h("button", { type: "button" }, "Fill form · நிரப்பு");
+    const cancelBtn = h("button", { type: "button", class: "link" }, "Cancel");
+    const panel = h(
+      "div",
+      { class: "voice-panel", role: "dialog", "aria-label": "Voice input" },
+      h("div", { class: "voice-title" }, h("span", { class: "ta" }, `🎤 ${title}`), h("span", { class: "en" }, subtitle)),
+      textarea,
+      interimEl,
+      statusEl,
+      h("div", { class: "voice-actions" }, stopBtn, againBtn, cancelBtn, fillBtn),
+    );
+    const backdrop = h("div", { class: "voice-backdrop" });
+    document.body.append(backdrop, panel);
+
+    let typed = false;
+    textarea.addEventListener("input", () => (typed = true));
+    const session = createSession({
+      lang,
+      onText: (fin, interim) => {
+        if (!typed) textarea.value = fin;
+        interimEl.textContent = interim;
+      },
+      onState: (st, msg, code) => {
+        if (st === "error" && KEYBOARD_ERRORS.has(code)) return keyboardMode(msg);
+        if (st === "listening") {
+          kb = false;
+          panel.classList.remove("keyboard");
+        } else if (kb) return; // keep the keyboard hint visible
+        const listening = st === "listening";
+        stopBtn.hidden = !listening;
+        againBtn.hidden = listening;
+        statusEl.textContent = listening ? `Listening… (${lang})` : msg;
+        statusEl.className = st === "error" ? "error small" : "muted small";
+        panel.classList.toggle("listening", listening);
+        if (!listening) interimEl.textContent = "";
+      },
+    });
+
+    // Offline (or no speech service): the phone keyboard's own mic does the speech-to-text
+    // (Gboard has offline Tamil), and the rule parser fills the form on the phone.
+    let kb = false;
+    function keyboardMode(reason) {
+      kb = true;
+      stopBtn.hidden = true;
+      againBtn.hidden = !navigator.onLine;
+      panel.classList.remove("listening");
+      panel.classList.add("keyboard");
+      interimEl.textContent = "";
+      statusEl.className = "keyboard-hint";
+      statusEl.replaceChildren(
+        h("strong", {}, navigator.onLine ? "⌨️🎤 விசைப்பலகை மைக் · Use the keyboard mic" : "⌨️🎤 இணையம் இல்லை · Offline voice"),
+        h("span", {}, "Tap the 🎤 on your keyboard and speak in Tamil, then press Fill form. விசைப்பலகையில் உள்ள 🎤 ஐ அழுத்திப் பேசுங்கள்."),
+        reason ? h("span", { class: "muted small" }, reason) : null,
+      );
+      textarea.focus();
+    }
+    const close = () => {
+      session.abort();
+      panel.remove();
+      backdrop.remove();
+    };
+    stopBtn.onclick = () => session.stop();
+    againBtn.onclick = () => {
+      typed = false;
+      session.start();
+    };
+    cancelBtn.onclick = close;
+    backdrop.onclick = close;
+    fillBtn.onclick = () => {
+      const transcript = textarea.value.trim();
+      if (!transcript) {
+        statusEl.textContent = "Nothing heard yet. Speak or type first.";
+        return;
+      }
+      close();
+      runExtraction(transcript, { section, field, lang });
+    };
+    if (!navigator.onLine || !speechSupported()) keyboardMode(navigator.onLine ? "This browser has no speech recognition." : "");
+    else session.start();
+  }
+
+  async function runExtraction(transcript, { section, field, lang }) {
+    const entry = { at: new Date().toISOString(), lang, transcript, section: section?.id ?? null, field: field?.key ?? null };
+    state.capture.push(entry);
+    if (field) {
+      const r = extractField(transcript, field);
+      const applied = applyExtraction(r);
+      entry.engine = "rules";
+      save();
+      draw();
+      flash(applied);
+      toast(applied.length ? `${field.label_ta}: ${fmtValue(field.key)}` : `Not understood: “${transcript}”. Tap an answer instead.`);
+      return;
+    }
+    const { rules, final } = extractSection(section.id, transcript, section.fields);
+    const first = applyExtraction(rules);
+    entry.engine = "rules";
+    save();
+    draw();
+    flash(first);
+    toast(first.length ? `Filled ${first.length}: ${first.map(fmtValue).join(", ")}` : "Checking with the AI model…");
+    const merged = await final;
+    entry.engine = merged.engine;
+    entry.model = merged.model ?? null;
+    entry.fallback = merged.fallback ?? null;
+    // LLM answers only fill what is still empty (never overwrite the worker or the rules).
+    const extra = applyExtraction(merged, { onlyEmpty: true });
+    save();
+    if (extra.length) {
+      draw();
+      flash(extra);
+      toast(`+${extra.length} from AI, please check: ${extra.map((k) => FIELDS[k].label_en).join(", ")}`);
+    } else if (!first.length) {
+      toast(`Nothing filled from: “${transcript}”. Use the answer buttons.`);
+    }
+  }
+
+  const voice = { onSpeakSection: (section) => openVoice({ section }), onSpeakField: (field) => openVoice({ field }) };
+
 
   function updateProgress() {
     const visible = Object.values(FIELDS).filter((f) => !f.auto && isVisible(f, state.values));
@@ -223,7 +395,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
     sectionsEl.replaceChildren(
       ...template.sections
         .filter((s) => s.fields.some((f) => !f.auto && isVisible(f, state.values)))
-        .map((s) => renderSection(s, state, onChange)),
+        .map((s) => renderSection(s, state, onChange, voice)),
     );
     updateProgress();
     window.scrollTo(0, y);
@@ -252,12 +424,13 @@ async function renderVisit(id, day, { edit = false } = {}) {
       visit_date: values.visit_date ?? today,
       values,
       field_status: state.fieldStatus,
+      snippets: state.snippets,
       danger_matches: [], // Phase 3
       danger_not_checked: [], // Phase 3
       counselling_given: [], // Phase 3
       confirmed_at: now,
       worker_name: values.asha_name,
-      capture: { source: "manual" },
+      capture: { source: state.capture.length ? "voice+manual" : "manual", asr: state.capture.length ? `web-speech ${template.language?.primary ?? "ta-IN"}` : null, voice: state.capture },
       corrects: latest.get(day)?.idempotency_key ?? null,
       sync_status: "local",
     });

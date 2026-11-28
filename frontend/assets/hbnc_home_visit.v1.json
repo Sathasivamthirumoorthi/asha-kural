@@ -95,7 +95,8 @@
           "form_row": "A1",
           "voice_cues": [
             "உயிர்",
-            "alive"
+            "alive",
+            "living"
           ]
         },
         {
@@ -139,9 +140,16 @@
           "label_ta": "24 மணி நேரத்தில் தாய் எத்தனை முறை முழு உணவு சாப்பிடுகிறார்",
           "form_row": "A2",
           "voice_cues": [
-            "சாப்பாடு",
+            "சாப்பா",
             "சாப்பிடு",
-            "meal"
+            "சாப்பிட்",
+            "சாப்டு",
+            "உணவு",
+            "meal",
+            "meals",
+            "eats",
+            "eat",
+            "food"
           ]
         },
         {
@@ -154,7 +162,12 @@
           "form_row": "A3",
           "voice_cues": [
             "பேட்",
-            "pad"
+            "பேடு",
+            "நாப்கின்",
+            "pad",
+            "pads",
+            "napkin",
+            "napkins"
           ]
         },
         {
@@ -164,8 +177,10 @@
           "label_ta": "குழந்தை கதகதப்பாக வைக்கப்படுகிறதா (தாயின் அருகில், ஆடை அணிந்து, சரியாக போர்த்தி)?",
           "form_row": "A4",
           "voice_cues": [
-            "கதகதப்பு",
+            "கதகதப்",
             "சூடா",
+            "வெதுவெதுப்",
+            "போர்த்தி",
             "warm"
           ]
         },
@@ -177,7 +192,11 @@
           "form_row": "A5",
           "voice_cues": [
             "பால்",
-            "feed"
+            "குடிக்",
+            "feed",
+            "feeding",
+            "fed",
+            "breastfeeding"
           ]
         },
         {
@@ -189,7 +208,10 @@
           "voice_cues": [
             "அழு",
             "சிறுநீர்",
+            "மூத்திர",
+            "உச்சா",
             "cry",
+            "crying",
             "urine"
           ]
         }
@@ -213,9 +235,13 @@
           "label_ta": "தாயின் உடல் வெப்பநிலை (அளந்து பதிவு செய்யவும்)",
           "form_row": "B1",
           "voice_cues": [
-            "அம்மா வெப்பநிலை",
+            "வெப்பநிலை",
             "காய்ச்சல்",
-            "temperature"
+            "ஜுரம்",
+            "டெம்பரேச்சர்",
+            "temperature",
+            "temp",
+            "fever"
           ]
         },
         {
@@ -226,7 +252,10 @@
           "form_row": "B2",
           "voice_cues": [
             "நாற்றம்",
-            "discharge"
+            "வெளியேற்றம்",
+            "வெள்ளைப்படு",
+            "discharge",
+            "smell"
           ]
         },
         {
@@ -237,7 +266,11 @@
           "form_row": "B3",
           "voice_cues": [
             "வலிப்பு",
-            "fits"
+            "ஜன்னி",
+            "fits",
+            "fit",
+            "seizure",
+            "seizures"
           ]
         },
         {
@@ -248,8 +281,10 @@
           "form_row": "B4",
           "voice_cues": [
             "தாய்ப்பால்",
+            "பால்",
             "milk"
-          ]
+          ],
+          "voice_polarity": "inverse"
         },
         {
           "key": "mother_breast_problem",
@@ -260,10 +295,15 @@
           "pdf_page": 5,
           "book_page": 20,
           "voice_cues": [
-            "முலை",
             "மார்பு",
+            "மார்பக",
+            "முலை",
+            "காம்பு",
+            "வலி",
             "nipple",
-            "breast"
+            "nipples",
+            "breast",
+            "breasts"
           ]
         }
       ]
@@ -284,7 +324,9 @@
           "form_row": "C1",
           "voice_cues": [
             "கண்",
-            "eye"
+            "சீழ்",
+            "eye",
+            "eyes"
           ]
         },
         {
@@ -299,9 +341,9 @@
           "form_row": "C2",
           "voice_cues": [
             "எடை",
-            "கிலோ",
-            "கிராம்",
-            "weight"
+            "வெயிட்",
+            "weight",
+            "weighs"
           ]
         },
         {
@@ -317,9 +359,13 @@
           "pdf_page": 6,
           "book_page": 21,
           "voice_cues": [
-            "குழந்தை வெப்பநிலை",
-            "டிகிரி",
-            "temperature"
+            "வெப்பநிலை",
+            "காய்ச்சல்",
+            "ஜுரம்",
+            "டெம்பரேச்சர்",
+            "temperature",
+            "temp",
+            "fever"
           ]
         },
         {
@@ -332,7 +378,9 @@
           "book_page": 21,
           "voice_cues": [
             "மஞ்சள்",
-            "jaundice"
+            "காமாலை",
+            "jaundice",
+            "yellow"
           ]
         },
         {
@@ -344,7 +392,8 @@
           "pdf_page": 6,
           "book_page": 21,
           "voice_cues": [
-            "BCG"
+            "bcg",
+            "பிசிஜி"
           ]
         },
         {
@@ -356,8 +405,10 @@
           "pdf_page": 6,
           "book_page": 21,
           "voice_cues": [
-            "OPV",
-            "போலியோ"
+            "opv",
+            "ஓபிவி",
+            "போலியோ",
+            "polio"
           ]
         },
         {
@@ -369,8 +420,10 @@
           "pdf_page": 6,
           "book_page": 21,
           "voice_cues": [
-            "Hep B",
-            "ஹெபடைடிஸ்"
+            "hep",
+            "hepatitis",
+            "ஹெபடைடிஸ்",
+            "ஹெப்"
           ]
         }
       ]
@@ -488,7 +541,9 @@
           "form_row": "E1",
           "voice_cues": [
             "தளர்",
-            "limp"
+            "துவண்",
+            "limp",
+            "floppy"
           ]
         },
         {
@@ -498,9 +553,13 @@
           "label_ta": "பால் குடிப்பது குறைவு / நின்றுவிட்டது",
           "form_row": "E2",
           "voice_cues": [
-            "குடிக்க",
-            "feeding"
-          ]
+            "குடிக்",
+            "பால்",
+            "feeding",
+            "feed",
+            "sucking"
+          ],
+          "voice_polarity": "inverse"
         },
         {
           "key": "sepsis_cry_weak",
@@ -510,8 +569,11 @@
           "form_row": "E3",
           "voice_cues": [
             "அழுகை",
-            "cry"
-          ]
+            "அழு",
+            "cry",
+            "crying"
+          ],
+          "voice_polarity": "inverse"
         },
         {
           "key": "sepsis_abdomen_vomit",
@@ -521,8 +583,14 @@
           "form_row": "E4",
           "voice_cues": [
             "வயிறு",
+            "வயிற்",
+            "உப்ப",
             "வாந்தி",
-            "vomit"
+            "abdomen",
+            "vomit",
+            "vomits",
+            "vomiting",
+            "distended"
           ]
         },
         {
@@ -533,7 +601,10 @@
           "form_row": "E5",
           "voice_cues": [
             "குளிர்",
-            "cold"
+            "ஜில்",
+            "காய்ச்சல்",
+            "cold",
+            "fever"
           ]
         },
         {
@@ -544,7 +615,9 @@
           "form_row": "E6",
           "voice_cues": [
             "மார்பு",
-            "chest"
+            "உள்ளிழு",
+            "chest",
+            "indrawing"
           ]
         },
         {
@@ -557,7 +630,11 @@
           "label_ta": "1 நிமிடத்தில் மூச்சு எண்ணிக்கை",
           "voice_cues": [
             "மூச்சு",
-            "breath"
+            "சுவாச",
+            "breath",
+            "breaths",
+            "breathing",
+            "respiratory"
           ]
         },
         {
@@ -569,7 +646,11 @@
           "derived_from": {
             "field": "breath_count_per_min",
             "rule": "> 60"
-          }
+          },
+          "voice_cues": [
+            "வேகமா",
+            "fast"
+          ]
         },
         {
           "key": "sepsis_umbilical_pus",
@@ -579,7 +660,10 @@
           "form_row": "E8",
           "voice_cues": [
             "தொப்புள்",
-            "umbilic"
+            "umbilicus",
+            "umbilical",
+            "navel",
+            "pus"
           ]
         }
       ]
@@ -611,7 +695,11 @@
           "key": "dpt1_received",
           "type": "yes_no",
           "label_en": "Has the baby received the DPT 1 vaccination?",
-          "label_ta": "குழந்தைக்கு DPT 1 தடுப்பூசி போடப்பட்டதா?"
+          "label_ta": "குழந்தைக்கு DPT 1 தடுப்பூசி போடப்பட்டதா?",
+          "voice_cues": [
+            "dpt",
+            "டிபிடி"
+          ]
         },
         {
           "key": "dpt1_age_days",
@@ -1379,5 +1467,6 @@
       }
     }
   },
-  "visit_days_source": "Guidelines 2014, book p.12: home 7 visits, institutional 6 (from day 3), C-section 5 (from day 7). Day 1 = day of birth."
+  "visit_days_source": "Guidelines 2014, book p.12: home 7 visits, institutional 6 (from day 3), C-section 5 (from day 7). Day 1 = day of birth.",
+  "voice_note": "voice_cues: word stems the rule parser ties to a field (prefix match; trailing virama ignored). voice_polarity inverse: the cue describes the healthy state (e.g. 'feeding well' means 'feeding less' = no) unless a problem word such as குறைவு / less is said."
 }

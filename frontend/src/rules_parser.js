@@ -1,5 +1,534 @@
-// Offline / fallback parser: Tamil + English numbers, yes/no, units, field cue words (Phase 2).
-// See docs/PLAN.md section 9 for the word list. Must have unit tests.
+// Rule-based extraction: Tamil + English numbers, yes / no / don't know, units, field cue words.
+// Runs in the browser (offline fallback and the main path for numbers) and in Node (eval, tests).
+// Pure functions, no DOM.
+//
+// Contract (same shape as /api/extract):
+//   parseSection(transcript, fields) -> { values, snippets, needs_review, engine: "rules" }
+//   parseField(transcript, field)    -> same shape, one key
+// Only what was said is filled. Everything else stays null.
+
+// ---------------------------------------------------------------- normalising
+
+const ZW = /[​-‍﻿]/g;
+export const norm = (s) => s.normalize("NFC").replace(ZW, "").toLowerCase();
+const stripVirama = (s) => s.replace(/்$/, "");
+
+// ---------------------------------------------------------------- number lexicon
+
+// Full words. Colloquial spellings included (ரெண்டு, மூணு, நாலு, அஞ்சு, ...).
+const WORDS = {
+  பூஜ்யம்: 0, பூஜ்ஜியம்: 0, சைபர்: 0, ஜீரோ: 0,
+  ஒன்று: 1, ஒண்ணு: 1, ஒன்னு: 1,
+  இரண்டு: 2, ரெண்டு: 2, இரெண்டு: 2, ரண்டு: 2,
+  மூன்று: 3, மூணு: 3, மூனு: 3,
+  நான்கு: 4, நாலு: 4, நாங்கு: 4,
+  ஐந்து: 5, அஞ்சு: 5,
+  ஆறு: 6, ஏழு: 7, எட்டு: 8, ஒன்பது: 9, ஒம்பது: 9, பத்து: 10,
+  பதினொன்று: 11, பதினொண்ணு: 11, பதினொன்னு: 11, பன்னிரண்டு: 12, பன்னிரெண்டு: 12, பன்னெண்டு: 12,
+  பதிமூன்று: 13, பதின்மூன்று: 13, பதிமூணு: 13, பதினான்கு: 14, பதினாலு: 14, பதினைந்து: 15, பதினஞ்சு: 15,
+  பதினாறு: 16, பதினேழு: 17, பதினெட்டு: 18, பத்தொன்பது: 19, பத்தொம்பது: 19,
+  இருபது: 20, இருவது: 20, முப்பது: 30, நாற்பது: 40, நாப்பது: 40, ஐம்பது: 50, அம்பது: 50,
+  அறுபது: 60, எழுபது: 70, எழுவது: 70, எண்பது: 80, எம்பது: 80, தொண்ணூறு: 90, தொன்னூறு: 90,
+  நூறு: 100, இருநூறு: 200, முந்நூறு: 300, முன்னூறு: 300, நானூறு: 400, ஐநூறு: 500, அஞ்சூறு: 500,
+  அறுநூறு: 600, எழுநூறு: 700, எண்ணூறு: 800, தொள்ளாயிரம்: 900,
+  மூவாயிரம்: 3000, ஐயாயிரம்: 5000,
+};
+
+// Combining stems (end in a consonant with inherent "a"): + ு / ி = "20 and ...", + vowel sign = merged compound.
+const COMB_STEMS = {
+  இருபத்த: 20, இருவத்த: 20, முப்பத்த: 30, நாற்பத்த: 40, நாப்பத்த: 40, ஐம்பத்த: 50, அம்பத்த: 50,
+  அறுபத்த: 60, எழுபத்த: 70, எழுவத்த: 70, எண்பத்த: 80, எம்பத்த: 80,
+  தொண்ணூற்ற: 90, தொன்னூற்ற: 90, தொண்ணூத்த: 90,
+  நூற்ற: 100, நூத்த: 100, இருநூற்ற: 200, இருநூத்த: 200, முந்நூற்ற: 300, முன்னூற்ற: 300, முன்னூத்த: 300,
+  நானூற்ற: 400, நானூத்த: 400, ஐநூற்ற: 500, அஞ்சூத்த: 500, அறுநூற்ற: 600, அறுநூத்த: 600,
+  எழுநூற்ற: 700, எழுநூத்த: 700, எண்ணூற்ற: 800, எண்ணூத்த: 800, தொள்ளாயிரத்த: 900, ஆயிரத்த: 1000,
+};
+
+// A unit whose first vowel merges into the stem: அறுபத்த + ைந்து = அறுபத்தைந்து (65).
+const MERGED_UNITS = {
+  "ொன்று": 1, "ொண்ணு": 1, "ொன்னு": 1, "ிரண்டு": 2, "ைந்து": 5, "ஞ்சு": 5,
+  "ாறு": 6, "ேழு": 7, "ெட்டு": 8, "ொன்பது": 9, "ொம்பது": 9,
+};
+
+const ENGLISH = {
+  zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+  eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19,
+  twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+};
+
+/** key -> { v, kind } ; kinds: n, comb, mult, half, quarter, threeq, point, emph, weak */
+function buildLexicon() {
+  const lex = new Map();
+  const add = (k, v, kind = "n") => lex.set(k, { v, kind });
+  for (const [w, v] of Object.entries(WORDS)) {
+    add(w, v);
+    if (w.endsWith("ு")) {
+      const stem = w.slice(0, -1);
+      add(stem + "ரை", v + 0.5); // இரண்டரை = 2.5
+      add(stem + "ே", v, "emph"); // ரெண்டே (as in ரெண்டே கால் = 2.25)
+      if (v < 100) {
+        add(stem + "ாயிரம்", v * 1000); // ரெண்டாயிரம் = 2000
+        add(stem + "ாயிரத்து", v * 1000, "comb");
+        add(stem + "ாயிரத்தி", v * 1000, "comb");
+      }
+    }
+  }
+  for (const [stem, v] of Object.entries(COMB_STEMS)) {
+    add(stem + "ு", v, "comb");
+    add(stem + "ி", v, "comb");
+    if (v < 100) for (const [suffix, u] of Object.entries(MERGED_UNITS)) add(stem + suffix, v + u);
+  }
+  add("ஆயிரம்", 1000, "mult");
+  add("அரை", 0.5, "half");
+  add("கால்", 0.25, "quarter");
+  add("முக்கால்", 0.75, "threeq");
+  add("புள்ளி", 0, "point");
+  add("பாயிண்ட்", 0, "point");
+  add("ஒரு", 1, "weak");
+  for (const [w, v] of Object.entries(ENGLISH)) add(w, v);
+  add("hundred", 100, "mult");
+  add("thousand", 1000, "mult");
+  add("half", 0.5, "half");
+  add("point", 0, "point");
+  return lex;
+}
+
+const LEX = buildLexicon();
+const LEX_KEYS = [...LEX.keys()].sort((a, b) => b.length - a.length);
+const ENGLISH_WORD = /^[a-z'°]+$/;
+
+// ---------------------------------------------------------------- vocabulary
+
+const UNIT_WORDS = {
+  கிலோ: "kg", kg: "kg", kilo: "kg", kilos: "kg", kgs: "kg", kilogram: "kg", kilograms: "kg",
+  கிராம்: "g", g: "g", gram: "g", grams: "g", gm: "g", gms: "g",
+  டிகிரி: "deg", degree: "deg", degrees: "deg", "°": "deg",
+  செல்சியஸ்: "C", celsius: "C", c: "C", "°c": "C",
+  பாரன்ஹீட்: "F", fahrenheit: "F", f: "F", "°f": "F",
+};
+const COUNT_WORDS = new Set(["தடவை", "முறை", "வேளை", "தரம்", "தான்", "times", "time", "per", "a", "day", "minute", "min", "நிமிஷத்துக்கு", "நிமிடத்திற்கு", "நிமிஷம்", "நிமிடம்"]);
+const WEAK_ONE_STOP = ["நாள", "நிமிட", "நிமிஷ", "மணி", "வார", "மாச", "மாத"];
+const CORRECTION = new Set(["சாரி", "sorry", "மன்னிக்கணும்", "மன்னிக்கவும்", "திருத்தம்", "actually", "correction"]);
+
+const UNKNOWN_PREFIX = ["தெரியாது", "தெரியல", "தெரியவில்லை", "தெர்ல", "unknown"];
+const NEG_PREFIX = ["இல்லை", "இல்ல", "இல்லே", "கிடையாது", "illa", "illai"];
+const NEG_SUFFIX = ["வில்லை", "க்கல", "கல", "டல", "ரல", "ணல", "ல்லை"];
+const YES_PREFIX = ["ஆமா", "ஆம்", "இருக்கு", "இருக்கிறது", "இருக்குது", "உண்டு", "போட்டாச்சு", "கொடுத்தாச்சு", "குடுத்தாச்சு", "போட்டாங்க", "கொடுத்தாங்க", "குடுத்தாங்க", "நல்லா", "நன்றாக", "சரியா", "சரியாக", "ஒழுங்கா", "வருது", "வருகிறது", "yes"];
+const YES_SUFFIX = ["க்குது", "குது", "கிறது", "கிறாள்", "கிறான்", "றாங்க", "ச்சு"];
+const PROBLEM_STEMS = ["குறைவ", "குறைச்ச", "கம்மி", "பலவீன", "நிறுத்த", "நின்னு", "மெதுவ", "less", "low", "weak", "stopped", "poor"];
+
+const EN_NEG = new Set(["no", "not", "isn't", "isnt", "doesn't", "doesnt", "never", "without", "nil", "absent", "hasn't", "hasnt", "didn't", "didnt", "none"]);
+const EN_YES = new Set(["yes", "is", "are", "has", "have", "was", "were", "does", "received", "given", "done", "present", "kept", "feeding", "fed", "okay", "ok"]);
+
+function polarityOf(word, nextWord = "") {
+  if (word === "don't" || word === "dont") return nextWord === "know" ? "unknown" : null;
+  if (word === "not" && nextWord === "sure") return "unknown";
+  if (UNKNOWN_PREFIX.some((p) => word.startsWith(p))) return "unknown";
+  if (ENGLISH_WORD.test(word)) {
+    if (EN_NEG.has(word)) return "no";
+    if (word === "yes") return "yes";
+    return null; // other English words are judged in a window around the cue
+  }
+  if (NEG_PREFIX.some((p) => word.startsWith(p)) || NEG_SUFFIX.some((s) => word.endsWith(s))) return "no";
+  if (YES_PREFIX.some((p) => word.startsWith(p)) || YES_SUFFIX.some((s) => word.endsWith(s))) return "yes";
+  return null;
+}
+
+// ---------------------------------------------------------------- tokenising
+
+/** Words with their character spans in the original text. */
+function rawTokens(text) {
+  const re = /\d+(?:[.,]\d+)*|[^\s\d,;!?।.]+|[,;!?।.]/g;
+  const out = [];
+  for (const m of text.matchAll(re)) out.push({ raw: m[0], start: m.index, end: m.index + m[0].length });
+  return out;
+}
+
+function segment(word) {
+  const parts = [];
+  let i = 0;
+  while (i < word.length) {
+    const rest = word.slice(i);
+    const key = LEX_KEYS.find((k) => rest.startsWith(k));
+    if (!key) break;
+    parts.push({ ...LEX.get(key), text: key });
+    i += key.length;
+  }
+  return { parts, rest: word.slice(i) };
+}
+
+/** Items: {type:"word"|"punct"|"digits"|"morph", ...} with start/end. */
+function lexItems(text) {
+  const items = [];
+  for (const t of rawTokens(text)) {
+    if (/^[,;!?।.]$/.test(t.raw)) {
+      items.push({ type: "punct", start: t.start, end: t.end });
+      continue;
+    }
+    if (/^\d/.test(t.raw)) {
+      const v = Number(t.raw.replace(/,(?=\d{3}\b)/g, "").replace(",", "."));
+      items.push({ type: "digits", v, text: t.raw, start: t.start, end: t.end });
+      continue;
+    }
+    const w = norm(t.raw);
+    const { parts, rest } = segment(w);
+    // A number word must be the whole word or be followed by a particle; "கால்களும்" (legs) is a word.
+    const usable = parts.length && !(parts.length === 1 && ["quarter", "weak", "half", "point"].includes(parts[0].kind) && rest);
+    if (usable) {
+      for (const p of parts) items.push({ type: "morph", ...p, start: t.start, end: t.end });
+      if (rest) items.push({ type: "word", w: rest, start: t.start, end: t.end, particle: true });
+    } else {
+      items.push({ type: "word", w, start: t.start, end: t.end });
+    }
+  }
+  return items;
+}
+
+const place = (v) => (v % 1000 === 0 ? 1000 : v % 100 === 0 ? 100 : v % 10 === 0 && v >= 20 ? 10 : 1);
+
+/** Join number morphs into numbers. Returns items with {type:"number", v, start, end}. */
+export function tokenize(text) {
+  const items = lexItems(text);
+  const out = [];
+  let cur = null;
+
+  const flush = () => {
+    if (!cur) return;
+    let v = cur.v;
+    if (cur.frac) v = Number(`${Math.trunc(cur.v)}.${cur.frac}`);
+    out.push({ type: "number", v, start: cur.start, end: cur.end });
+    cur = null;
+  };
+
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    const next = items[i + 1];
+    if (it.type === "digits") {
+      if (cur?.point) {
+        cur.frac = (cur.frac ?? "") + it.text.replace(/\D/g, "");
+        cur.end = it.end;
+        cur.point = false;
+        flush();
+      } else {
+        flush();
+        cur = { v: it.v, start: it.start, end: it.end, last: it.v };
+      }
+      continue;
+    }
+    if (it.type !== "morph") {
+      // English "and" / "a" inside "two and a half"
+      if (it.type === "word" && cur && (it.w === "and" || it.w === "a")) {
+        const after = items.slice(i + 1).find((x) => !(x.type === "word" && (x.w === "and" || x.w === "a")));
+        if (after?.type === "morph" && after.kind === "half") continue;
+      }
+      flush();
+      out.push(it);
+      continue;
+    }
+    const { v, kind } = it;
+    if (kind === "weak") {
+      // ஒரு = "one" only when it counts something; not in "ஒரு நாளைக்கு" (per day) or before another number.
+      const nw = next?.type === "word" ? next.w : "";
+      if (next?.type === "morph" || next?.type === "digits" || WEAK_ONE_STOP.some((p) => nw.startsWith(p))) {
+        flush();
+        out.push({ type: "word", w: "ஒரு", start: it.start, end: it.end });
+        continue;
+      }
+    }
+    if (kind === "point") {
+      if (cur && !cur.frac && Number.isInteger(cur.v)) {
+        cur.point = true;
+        cur.end = it.end;
+      } else {
+        flush();
+        out.push({ type: "word", w: it.text, start: it.start, end: it.end });
+      }
+      continue;
+    }
+    if (cur?.point) {
+      if (Number.isInteger(v) && v < 100 && kind !== "mult") {
+        cur.frac = (cur.frac ?? "") + String(v);
+        cur.end = it.end;
+        continue;
+      }
+      cur.point = false;
+    }
+    if (kind === "half") {
+      if (cur && Number.isInteger(cur.v) && !cur.frac) {
+        cur.v += 0.5;
+        cur.end = it.end;
+        flush();
+      } else {
+        flush();
+        cur = { v: 0.5, start: it.start, end: it.end, last: 0.5 };
+      }
+      continue;
+    }
+    if (kind === "quarter" || kind === "threeq") {
+      if (cur?.emph || (kind === "threeq" && cur)) {
+        cur.v += v;
+        cur.end = it.end;
+        flush();
+      } else if (kind === "threeq") {
+        flush();
+        cur = { v, start: it.start, end: it.end, last: v };
+      } else {
+        flush();
+        out.push({ type: "word", w: it.text, start: it.start, end: it.end });
+      }
+      continue;
+    }
+    if (kind === "mult") {
+      if (cur && cur.v < v) {
+        cur.v *= v;
+        cur.last = v;
+        cur.end = it.end;
+      } else {
+        flush();
+        cur = { v, start: it.start, end: it.end, last: v };
+      }
+      continue;
+    }
+    // plain numbers, combining forms, emphatic forms
+    if (cur && !cur.emph && Number.isInteger(cur.v) && v < place(cur.last)) {
+      cur.v += v;
+      cur.last = v;
+      cur.end = it.end;
+    } else {
+      flush();
+      cur = { v, start: it.start, end: it.end, last: v };
+    }
+    cur.emph = kind === "emph";
+  }
+  flush();
+  return out;
+}
+
+/** All numbers in a text, e.g. for tests: "தொண்ணூற்றெட்டு புள்ளி நாலு" -> [98.4]. */
+export const numbersIn = (text) => tokenize(text).filter((t) => t.type === "number").map((t) => t.v);
+
+// ---------------------------------------------------------------- fields
+
+const isNumeric = (f) => f.type === "integer" || f.type === "number";
+
+function cueMatches(word, cue) {
+  const c = stripVirama(norm(cue));
+  if (word.startsWith(c)) return true;
+  return c.length >= 5 && word.includes(c);
+}
+
+/** Fields named by a word. The longest matching cue wins: "வலிப்பு" (fits) is not "வலி" (pain). */
+function fieldsForWord(word, fields) {
+  const hits = fields
+    .map((f) => [f, Math.max(0, ...(f.voice_cues ?? []).filter((c) => cueMatches(word, c)).map((c) => stripVirama(norm(c)).length))])
+    .filter(([, len]) => len > 0);
+  const best = Math.max(0, ...hits.map(([, len]) => len));
+  return hits.filter(([, len]) => len === best).map(([f]) => f);
+}
+
+/** Unit said right after a number (up to 2 words), e.g. "டிகிரி செல்சியஸ்" -> C. Returns {unit, end}. */
+function unitAfter(tokens, i) {
+  let unit = null;
+  let end = tokens[i].end;
+  for (let j = i + 1; j <= i + 2 && j < tokens.length; j++) {
+    const t = tokens[j];
+    if (t.type !== "word") break;
+    const u = UNIT_WORDS[t.w];
+    if (!u) break;
+    if (!unit || unit === "deg") unit = u;
+    end = t.end;
+  }
+  return { unit, end };
+}
+
+/** Convert a spoken number for a field; null when it does not fit (type or range). */
+export function convertFor(field, v, unit) {
+  let x = v;
+  if (field.unit === "kg") {
+    if (unit === "g" || (unit !== "kg" && x >= 300)) x = x / 1000;
+  } else if (field.unit === "F") {
+    if (unit === "C" || (unit !== "F" && x >= 30 && x <= 45)) x = Math.round((x * 9) / 5 * 10 + 320) / 10;
+  }
+  if (field.type === "integer" && !Number.isInteger(x)) return null;
+  if (field.min !== undefined && x < field.min) return null;
+  if (field.max !== undefined && x > field.max) return null;
+  if (field.decimals !== undefined) x = Number(x.toFixed(field.decimals));
+  return x;
+}
+
+function applyPolarity(field, pol, problemSaid) {
+  if (field.voice_polarity === "inverse" && pol !== "unknown" && !problemSaid) return pol === "yes" ? "no" : "yes";
+  return pol;
+}
+
+const hasProblemWord = (words) => words.some((w) => PROBLEM_STEMS.some((p) => w.includes(p)));
+
+function emptyResult(fields) {
+  return { values: Object.fromEntries(fields.map((f) => [f.key, null])), snippets: {}, needs_review: [], engine: "rules" };
+}
+
+/**
+ * Fill the fields of one section from a transcript.
+ * @param fields template fields of the section (worker_only / auto are skipped)
+ */
 export function parseSection(transcript, fields) {
-  throw new Error("Phase 2");
+  const usable = fields.filter((f) => !f.worker_only && !f.auto);
+  const res = emptyResult(usable);
+  const tokens = tokenize(transcript);
+  const words = tokens.map((t) => (t.type === "word" ? t.w : ""));
+
+  const set = (field, value, start, end) => {
+    res.values[field.key] = value;
+    res.snippets[field.key] = transcript.slice(start, end).trim();
+  };
+
+  let openYN = []; // yes/no cues waiting for a polarity word
+  let numCue = null; // numeric cue waiting for a number: {field, idx, start}
+  let pending = []; // numbers waiting for a cue that comes after them: {v, unit, idx, start, end}
+  let lastAssigned = null; // {field, idx, start}
+  const consumedCue = new Set();
+
+  const nextCueIdx = (i) => {
+    // skip count words and units; return index of the next word token
+    for (let j = i + 1; j < tokens.length; j++) {
+      const t = tokens[j];
+      if (t.type === "punct") return -1;
+      if (t.type !== "word") return -1;
+      if (COUNT_WORDS.has(t.w) || UNIT_WORDS[t.w]) continue;
+      return j;
+    }
+    return -1;
+  };
+
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+
+    if (t.type === "number") {
+      const { unit, end: endWithUnit } = unitAfter(tokens, i);
+      // 1) the very next word names a field: "ரெண்டு பேட்", "three meals"
+      const j = nextCueIdx(i);
+      const ahead = j >= 0 ? fieldsForWord(tokens[j].w, usable).filter(isNumeric) : [];
+      const aheadFit = ahead.map((f) => [f, convertFor(f, t.v, unit)]).find(([, x]) => x !== null);
+      // The cue after wins when only count words sit between ("மூணு தடவை சாப்பிடுறாங்க"), or when no
+      // earlier cue fits. With a unit in between ("எடை இரண்டரை கிலோ வெப்பநிலை"), the earlier cue wins.
+      const onlyCountWordsBetween = j >= 0 && tokens.slice(i + 1, j).every((x) => COUNT_WORDS.has(x.w));
+      const behindFits = numCue && i - numCue.idx <= 6 && convertFor(numCue.field, t.v, unit) !== null;
+      if (aheadFit && (onlyCountWordsBetween || !behindFits)) {
+        set(aheadFit[0], aheadFit[1], t.start, tokens[j].end);
+        lastAssigned = { field: aheadFit[0], idx: i, start: t.start };
+        consumedCue.add(j);
+        numCue = null;
+        continue;
+      }
+      // 2) a field named just before: "எடை இரண்டரை கிலோ"
+      if (numCue && i - numCue.idx <= 6) {
+        const x = convertFor(numCue.field, t.v, unit);
+        if (x !== null) {
+          set(numCue.field, x, numCue.start, endWithUnit);
+          lastAssigned = { field: numCue.field, idx: i, start: numCue.start };
+          numCue = null;
+          continue;
+        }
+      }
+      // 3) the unit alone says which field: "2.6 kg", "98 டிகிரி"
+      if (unit) {
+        const byUnit = usable.find((f) => (unit === "kg" || unit === "g" ? f.unit === "kg" : f.unit === "F") && convertFor(f, t.v, unit) !== null);
+        if (byUnit) {
+          set(byUnit, convertFor(byUnit, t.v, unit), t.start, endWithUnit);
+          lastAssigned = { field: byUnit, idx: i, start: t.start };
+          continue;
+        }
+      }
+      // 4) wait for a cue after it: "மூணு தடவை சாப்பிடுறாங்க"
+      pending.push({ v: t.v, unit, idx: i, start: t.start, end: endWithUnit });
+      continue;
+    }
+
+    if (t.type !== "word") continue;
+    const w = t.w;
+    const pol = polarityOf(w, words[i + 1]);
+
+    // Self-correction right after a number: "ரெண்டு கிலோ இல்ல இல்ல ரெண்டே முக்கால்"
+    const isCorrection = CORRECTION.has(w) || (pol === "no" && !openYN.length && lastAssigned && i - lastAssigned.idx <= 3 && !fieldsForWord(w, usable).length);
+    if (isCorrection && lastAssigned) {
+      numCue = { field: lastAssigned.field, idx: i, start: lastAssigned.start };
+      continue;
+    }
+
+    const cueFields = consumedCue.has(i) ? [] : fieldsForWord(w, usable);
+    for (const f of cueFields) {
+      if (isNumeric(f)) {
+        const p = [...pending].reverse().find((p) => i - p.idx <= 4 && convertFor(f, p.v, p.unit) !== null);
+        if (p) {
+          set(f, convertFor(f, p.v, p.unit), p.start, t.end);
+          lastAssigned = { field: f, idx: i, start: p.start };
+          pending = pending.filter((q) => q !== p);
+        } else {
+          numCue = { field: f, idx: i, start: t.start };
+        }
+      } else if (f.type === "yes_no") {
+        if (ENGLISH_WORD.test(w)) {
+          // English: look around the cue word for the answer (English words only; Tamil answers
+          // nearby may belong to another question, e.g. "சீழ் இல்லை BCG போட்டாச்சு").
+          const win = words.slice(Math.max(0, i - 3), i + 5).filter((x) => ENGLISH_WORD.test(x));
+          let p = null;
+          for (let k = 0; k < win.length; k++) {
+            const q = polarityOf(win[k], win[k + 1]);
+            if (q === "unknown") { p = "unknown"; break; }
+            if (q === "no") p = "no";
+          }
+          if (!p && win.some((x) => EN_YES.has(x))) p = "yes";
+          if (p) {
+            const s = tokens[Math.max(0, i - 3)].start;
+            const e = tokens[Math.min(tokens.length - 1, i + 4)].end;
+            set(f, applyPolarity(f, p, hasProblemWord(win)), Math.min(s, t.start), e);
+            continue;
+          }
+        }
+        if (!openYN.some((o) => o.field === f)) openYN.push({ field: f, idx: i, start: t.start });
+      }
+    }
+
+    if (pol && openYN.length) {
+      for (const o of openYN) {
+        const between = words.slice(o.idx, i + 1);
+        set(o.field, applyPolarity(o.field, pol, hasProblemWord(between)), o.start, t.end);
+      }
+      openYN = [];
+    }
+  }
+  return res;
+}
+
+/** Fill one field (the worker tapped the mic on that field). Last value said wins. */
+export function parseField(transcript, field) {
+  const res = emptyResult([field]);
+  const tokens = tokenize(transcript);
+  const words = tokens.map((t) => (t.type === "word" ? t.w : ""));
+  if (isNumeric(field)) {
+    for (let i = 0; i < tokens.length; i++) {
+      if (tokens[i].type !== "number") continue;
+      const x = convertFor(field, tokens[i].v, unitAfter(tokens, i).unit);
+      if (x !== null) {
+        res.values[field.key] = x;
+        res.snippets[field.key] = transcript.slice(tokens[i].start, tokens[i].end);
+      }
+    }
+  } else if (field.type === "yes_no") {
+    for (let i = 0; i < words.length; i++) {
+      const p = polarityOf(words[i], words[i + 1]);
+      if (p) {
+        res.values[field.key] = applyPolarity(field, p, hasProblemWord(words));
+        res.snippets[field.key] = transcript.slice(tokens[i].start, tokens[i].end);
+      }
+    }
+    if (!res.values[field.key] && words.some((w) => EN_YES.has(w))) res.values[field.key] = applyPolarity(field, "yes", hasProblemWord(words));
+  } else if (field.type === "text") {
+    const v = transcript.trim().slice(0, field.max_len ?? 200);
+    if (v) {
+      res.values[field.key] = v;
+      res.snippets[field.key] = v;
+    }
+  }
+  return res;
 }

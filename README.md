@@ -7,13 +7,13 @@ Voice-first HBNC (Home Based Newborn Care) home visit form for ASHA workers. The
 
 ## Status
 
-Phase 1 done. See [docs/PLAN.md](docs/PLAN.md) for scope and phases, and [docs/ANALYSIS.md](docs/ANALYSIS.md) for findings and open questions.
+Phase 2 done. See [docs/PLAN.md](docs/PLAN.md) for scope and phases, and [docs/ANALYSIS.md](docs/ANALYSIS.md) for findings and open questions.
 
 | Phase | What | State |
 | --- | --- | --- |
 | 0 | Docker scaffold, health check, speech test page | done |
 | 1 | PWA shell, IndexedDB, schedule, form renderer, PDF box measuring | done |
-| 2 | Voice, `/api/extract`, Tamil rule parser, eval | — |
+| 2 | Voice, `/api/extract`, Tamil rule parser, eval | done |
 | 3 | Validation, follow-ups, danger rules, review, confirm | — |
 | 4 | Fill official PDF | — |
 | 5 | Sync, ANM view | — |
@@ -28,7 +28,13 @@ copy .env.example .env      # then set DEMO_ANM_PIN
 docker compose up --build
 ```
 
-Open http://localhost:8000. Health: http://localhost:8000/api/health
+Open http://localhost:8000.
+
+> **Repo inside OneDrive?** OneDrive turns synced files into placeholders that Docker's build cannot read (`invalid file request Dockerfile`). Build from a tar stream instead:
+> ```powershell
+> tar --exclude=./.git --exclude=./.venv --exclude=./data -cf - . | docker build -t asha-saathi-app -
+> docker compose up -d --no-build
+> ``` Health: http://localhost:8000/api/health
 
 Ollama in a container instead (deploy): set `LLM_BASE_URL=http://ollama:11434` in `.env`, then
 
@@ -51,6 +57,13 @@ cd backend; ..\.venv\Scripts\python -m pytest -q
 
 ```powershell
 node --test "frontend/tests/*.test.mjs"
+```
+
+### Extraction eval
+
+```powershell
+node scripts/eval_extraction.mjs --verbose          # rule parser only
+node scripts/eval_extraction.mjs --llm --verbose    # + Ollama via /api/extract, and the merged result (server running)
 ```
 
 ### Demo data
@@ -76,7 +89,7 @@ sample-data/        test transcripts for the extraction eval
 scripts/
   make_blank_forms.py   rebuilds the blank-forms PDF from the guidelines
   measure_layout.py     reads the form's cell grid into template.pdf_layout (--check renders overlays)
-  eval_extraction.py    accuracy numbers for the deck
+  eval_extraction.mjs    accuracy numbers for the deck (rules / llm / hybrid)
 docs/               plan, analysis, source guidelines PDF
 ```
 

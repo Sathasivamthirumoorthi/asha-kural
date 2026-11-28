@@ -1,17 +1,20 @@
 """ASHA Saathi API + static frontend.
 
-Phase 0 scaffold: /api/health works; other routes are stubs that return 501
+Working: /api/health, /api/extract (Phase 2). Other routes are stubs that return 501
 and name the phase that builds them (see docs/PLAN.md section 12).
 """
+import time
+from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Header, HTTPException
+import httpx
+from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.staticfiles import StaticFiles
 
-from . import llm
+from . import extraction, llm
 from .config import get_settings
 from .db import init_db
-from .models import Beneficiary, ExtractRequest
+from .models import Beneficiary, ExtractRequest, ExtractResponse
 from .template import load_template
 
 
@@ -57,11 +60,36 @@ async def create_beneficiary(b: Beneficiary):
     not_yet(5)
 
 
-@app.post("/api/extract")
-async def extract(req: ExtractRequest):
+_hits: dict[str, deque] = defaultdict(deque)
+
+
+def rate_limit(request: Request) -> None:
+    """Simple per-IP limit for the LLM route (in memory; one server process)."""
+    limit = get_settings().rate_limit_per_min
+    ip = request.client.host if request.client else "?"
+    now = time.monotonic()
+    q = _hits[ip]
+    while q and now - q[0] > 60:
+        q.popleft()
+    if len(q) >= limit:
+        raise HTTPException(status_code=429, detail="Too many requests")
+    q.append(now)
+
+
+@app.post("/api/extract", response_model=ExtractResponse)
+async def extract(req: ExtractRequest, request: Request):
     if len(req.transcript) > get_settings().max_transcript_chars:
         raise HTTPException(status_code=413, detail="Transcript too long")
-    not_yet(2)
+    try:
+        extraction.extractable_fields(req.section)
+    except KeyError:
+        raise HTTPException(status_code=404, detail=f"Unknown section {req.section}") from None
+    rate_limit(request)
+    try:
+        return await extraction.extract(req.section, req.transcript)
+    except (httpx.HTTPError, KeyError, ValueError) as e:
+        # The phone falls back to its rule parser.
+        raise HTTPException(status_code=503, detail=f"LLM unavailable: {type(e).__name__}") from None
 
 
 @app.post("/api/visits")
@@ -85,6 +113,15 @@ async def visit_pdf(visit_id: str, x_anm_pin: str | None = Header(default=None))
 async def verify_visit(visit_id: str, x_anm_pin: str | None = Header(default=None)):
     require_pin(x_anm_pin)
     not_yet(5)
+
+
+@app.middleware("http")
+async def revalidate_static(request: Request, call_next):
+    """App files must never be served stale after a deploy: browsers revalidate (cheap, ETag)."""
+    response = await call_next(request)
+    if not request.url.path.startswith("/api/"):
+        response.headers.setdefault("Cache-Control", "no-cache")
+    return response
 
 
 # Static PWA last, so /api/* wins. html=True serves index.html at "/".

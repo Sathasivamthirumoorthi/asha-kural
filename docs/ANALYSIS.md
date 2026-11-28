@@ -64,3 +64,31 @@ One Tamil sentence, `qwen3:1.7b`, Ollama structured output, temperature 0, think
 | 4 | Judging criteria from the hackathon dashboard (login required, not read) | Tonight |
 | 5 | `NotoSansTamil-Regular.ttf` not yet in `frontend/assets/` (needed for Phase 4 PDF fill). Get it from Google Fonts (OFL licence) | Phase 4 |
 | 6 | Repo visibility: private now; judges may need public | Submission |
+
+## 6. Phase 2 results (28 Nov 2026, evening)
+
+### Extraction eval (`node scripts/eval_extraction.mjs --llm --verbose`, 20 sentences, 45 expected values)
+
+| Engine | Field accuracy | Wrongly filled | Time per section |
+| --- | --- | --- | --- |
+| Rule parser (`rules_parser.js`, on the phone) | 45/45 (100%) | 0 | ~1 ms |
+| `qwen3:1.7b` via Ollama (local, CPU/GPU split) | 10/34 (29%), 5 timeouts at 90 s | 2 | ~70 s |
+| Hybrid (rules first, LLM fills gaps) | 34/34 where the LLM answered | 2 (from the LLM) | ~70 s |
+
+Reading:
+- **The rule parser is the main path.** Caveat: it was developed against these sentences, so 100% is optimistic. Add held-out sentences from real ta-IN speech on the demo phone.
+- **`qwen3:1.7b` is not usable**: mostly empty answers for Tamil, too slow, and it invented 2 answers in the English sentence (A-05). Next: test a hosted model through `LLM_PROVIDER=openai_compatible` (Groq free tier, Sarvam `sarvam-105b`, OpenAI GPT-6 Luna) or a local Gemma.
+- Because the LLM can invent answers, **every LLM-sourced value is shown as "check this"** and the LLM never overwrites the rules or the worker.
+
+### Voice and offline
+- Online: browser Web Speech (`ta-IN`), restarted after silence until the worker taps Stop. Candidate upgrade: Sarvam Saaras v4 (number normalisation to digits; ~₹0.75 of speech per visit; ₹100 free credit).
+- **Offline: Chrome's recogniser usually needs internet.** When offline, or when speech fails (network, no permission, unsupported), the voice panel switches to keyboard mode: the worker uses the phone keyboard's mic (Gboard has offline Tamil) to dictate into the same box, and the rule parser fills the form on the phone. **To test on the demo phone:** Gboard offline Tamil pack, airplane mode.
+- Not verified here: real microphone capture (the dev browser blocks the mic). The typed path, the rule parser, the server fallback (503 → rules only) and keyboard mode were checked in the browser.
+
+### Build issue: OneDrive
+OneDrive turns synced files into cloud placeholders (reparse points). Docker's build cannot read them: `failed to read dockerfile: invalid file request Dockerfile`. Workaround in use:
+```
+tar --exclude=./.git --exclude=./.venv --exclude=./data -cf - . | docker build -t asha-saathi-app -
+docker compose up -d --no-build
+```
+Proper fix: move the repo out of OneDrive (e.g. `C:\dev\asha-saathi`).

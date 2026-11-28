@@ -63,3 +63,24 @@ input[type="text"], input[type="date"] { font: inherit; width: 100%; padding: 10
 .unit { color: var(--muted); }
 .save-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 16px; background: #fff; border-top: 1px solid var(--line); }
 .toast { position: fixed; left: 16px; right: 16px; bottom: 76px; z-index: 10; margin: 0 auto; max-width: 480px; padding: 12px 14px; border-radius: 8px; background: #1d2a24; color: #fff; text-align: center; }
+
+/* Voice */
+.mic { cursor: pointer; }
+.mic.small { float: right; margin-left: 8px; padding: 4px 8px; font-size: 16px; line-height: 1; background: #fff; color: var(--accent); border: 1px solid var(--line); border-radius: 16px; }
+.speak-section { width: 100%; margin: 4px 0 8px; background: var(--accent-soft); color: var(--accent); border-color: var(--accent); font-weight: 600; }
+.field.voice { background: linear-gradient(90deg, var(--accent-soft) 0 4px, transparent 4px); padding-left: 10px; }
+.field.check { background: linear-gradient(90deg, var(--amber) 0 4px, transparent 4px); }
+.field.check .status { color: var(--amber); font-weight: 600; }
+.field.just-filled { animation: filled 1.6s ease-out; }
+@keyframes filled { from { background-color: #d4ecdf; } to { background-color: transparent; } }
+.voice-backdrop { position: fixed; inset: 0; z-index: 20; background: rgba(0, 0, 0, .35); }
+.voice-panel { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; max-width: 680px; margin: 0 auto; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); background: #fff; border-radius: 14px 14px 0 0; box-shadow: 0 -4px 20px rgba(0,0,0,.15); }
+.voice-panel textarea { width: 100%; font: inherit; padding: 10px; border: 1px solid var(--line); border-radius: 8px; margin: 10px 0 4px; resize: vertical; }
+.voice-panel.listening textarea { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.voice-title .ta { font-weight: 600; font-size: 17px; }
+.interim { min-height: 1.3em; font-style: italic; }
+.voice-actions { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.voice-actions button:last-child { margin-left: auto; }
+button.link { background: none; border: none; color: var(--muted); padding: 10px 6px; }
+.keyboard-hint { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 8px; background: var(--amber-soft); color: var(--fg); font-size: 14px; }
+.voice-panel.keyboard textarea { border-color: var(--amber); }

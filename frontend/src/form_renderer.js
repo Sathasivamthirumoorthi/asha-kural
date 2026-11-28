@@ -23,10 +23,15 @@ const YES_NO_OPTIONS = [
   { value: "unknown", ta: "தெரியாது", en: "Don't know" },
 ];
 
-function label(field) {
+const canSpeak = (field) => !field.worker_only && ["yes_no", "integer", "number", "text"].includes(field.type);
+
+function label(field, voice) {
   return h(
     "div",
     { class: "label" },
+    voice?.onSpeakField && canSpeak(field)
+      ? h("button", { type: "button", class: "mic small", title: "Speak this answer", "aria-label": `Speak: ${field.label_en}`, onclick: () => voice.onSpeakField(field) }, "🎤")
+      : null,
     h("span", { class: "ta" }, field.label_ta),
     h("span", { class: "en" }, field.label_en, field.unit ? ` (${field.unit === "F" ? "°F" : field.unit})` : ""),
     field.worker_only ? h("span", { class: "tag" }, "worker only") : null,
@@ -104,25 +109,30 @@ function textControl(field, state, onChange) {
   });
 }
 
-export function renderField(field, state, onChange) {
+export function renderField(field, state, onChange, voice) {
   const v = state.values[field.key];
   const err = validateValue(field, v);
   const control =
     field.type === "yes_no" ? yesNoControl(field, state, onChange)
     : field.type === "integer" || field.type === "number" ? numberControl(field, state, onChange)
     : textControl(field, state, onChange);
-  const status = state.fieldStatus[field.key];
+  const status = state.fieldStatus[field.key] ?? "";
+  const snippet = state.snippets?.[field.key];
+  const fromVoice = status.startsWith("voice");
   return h(
     "div",
-    { class: `field ${v === null || v === undefined ? "empty" : "filled"}`, "data-key": field.key },
-    label(field),
+    { class: `field ${v === null || v === undefined ? "empty" : "filled"} ${fromVoice ? "voice" : ""} ${status.endsWith("check") ? "check" : ""}`, "data-key": field.key },
+    label(field, voice),
     control,
     h("div", { class: "error", "aria-live": "polite" }, err ?? ""),
-    status && status !== "manual" ? h("div", { class: "status" }, status) : null,
+    fromVoice && v !== null
+      ? h("div", { class: "status" }, status.endsWith("check") ? "🎤 check this · சரிபார்க்கவும்" : "🎤", snippet ? ` “${snippet}”` : "")
+      : status === "derived" ? h("div", { class: "status" }, "from breath count") : null,
   );
 }
 
-export function renderSection(section, state, onChange) {
+/** voice = { onSpeakSection(section), onSpeakField(field) } or undefined. */
+export function renderSection(section, state, onChange, voice) {
   const visible = section.fields.filter((f) => isVisible(f, state.values) && !f.auto);
   const filled = visible.filter((f) => state.values[f.key] !== null && state.values[f.key] !== undefined).length;
   return h(
@@ -135,7 +145,10 @@ export function renderSection(section, state, onChange) {
       h("span", { class: "en" }, `${section.title_en} · form page ${section.book_page}`),
       h("span", { class: "count" }, `${filled}/${visible.length}`),
     ),
+    voice?.onSpeakSection && visible.some(canSpeak)
+      ? h("button", { type: "button", class: "mic speak-section", onclick: () => voice.onSpeakSection(section) }, "🎤 இந்த பகுதியைப் பேசுங்கள் · Speak this section")
+      : null,
     section.note_en ? h("p", { class: "note" }, section.note_en) : null,
-    visible.map((f) => renderField(f, state, onChange)),
+    visible.map((f) => renderField(f, state, onChange, voice)),
   );
 }

@@ -7,4 +7,5 @@
 - Blank-forms PDF pages are upright landscape 792 × 612 pt, origin bottom-left, no `/Rotate`. Rebuild with `python scripts/make_blank_forms.py`.
 - Frontend is plain ES modules, no build step. Bump `VERSION` in `frontend/sw.js` when shell files change.
 - Run: `docker compose up --build` (uses host Ollama via host.docker.internal). Tests: `cd backend; ..\.venv\Scripts\python -m pytest -q` and `node --test "frontend/tests/*.test.mjs"`.
+- Extraction: `frontend/src/rules_parser.js` (Tamil/English numbers, yes/no, cue words from the template's `voice_cues`) is the main path for numbers; the LLM only fills gaps (`extract_client.js` `mergeResults`). Eval: `node scripts/eval_extraction.mjs [--llm] --verbose`.
 - `pdf_layout` in the template is generated: `python scripts/measure_layout.py` (needs pymupdf). Do not hand-edit it.

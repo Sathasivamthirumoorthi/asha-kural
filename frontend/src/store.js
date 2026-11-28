@@ -65,8 +65,9 @@ export function latestPerDay(visits) {
 
 export const draftKey = (beneficiaryId, day) => `${beneficiaryId}:${day}`;
 
-export async function saveDraft(beneficiaryId, day, values, fieldStatus) {
-  return put("drafts", { key: draftKey(beneficiaryId, day), beneficiary_id: beneficiaryId, visit_day: day, values, field_status: fieldStatus, updated_at: new Date().toISOString() });
+/** extra: { snippets, capture } from voice input. */
+export async function saveDraft(beneficiaryId, day, values, fieldStatus, extra = {}) {
+  return put("drafts", { key: draftKey(beneficiaryId, day), beneficiary_id: beneficiaryId, visit_day: day, values, field_status: fieldStatus, ...extra, updated_at: new Date().toISOString() });
 }
 
 export const loadDraft = (beneficiaryId, day) => get("drafts", draftKey(beneficiaryId, day));
