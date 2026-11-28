@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gemma on-device test</title>
+  <style>
+    :root { --bg: #f7f5ef; --fg: #1d2a24; --muted: #5b6b63; --accent: #2f6b4f; --line: #d9ddd5; --warn: #a3332b; }
+    body { margin: 0; font: 15px/1.45 system-ui, "Noto Sans Tamil", sans-serif; background: var(--bg); color: var(--fg); }
+    main { max-width: 900px; margin: 0 auto; padding: 16px; }
+    h1 { font-size: 20px; }
+    .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
+    button { font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; }
+    button.secondary { background: #fff; color: var(--accent); }
+    button:disabled { opacity: .5; }
+    pre { white-space: pre-wrap; word-break: break-word; background: #f1f3ef; padding: 8px; border-radius: 6px; font-size: 13px; max-height: 320px; overflow: auto; }
+    progress { width: 100%; }
+    table { border-collapse: collapse; width: 100%; font-size: 13px; }
+    td, th { border-top: 1px solid var(--line); padding: 4px 6px; text-align: left; vertical-align: top; }
+    .bad { color: var(--warn); }
+    .muted { color: var(--muted); }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Gemma 4 E2B on-device test (dev only)</h1>
+  <p class="muted">Runs Gemma fully in this browser (WebGPU). First load downloads ~3.4 GB once; after that it is cached for offline use. Synthetic data only.</p>
+
+  <div class="card">
+    <strong>1. Load</strong>
+    <div id="gpu" class="muted">Checking WebGPU…</div>
+    <p><button id="load">Load Gemma</button> <span id="loadStatus" class="muted"></span></p>
+    <progress id="bar" max="100" value="0" hidden></progress>
+  </div>
+
+  <div class="card">
+    <strong>2. Text → form values (20 test sentences)</strong>
+    <p><button id="eval" disabled>Run eval</button> <span id="evalStatus" class="muted"></span></p>
+    <div id="evalOut"></div>
+  </div>
+
+  <div class="card">
+    <strong>3. Speech → text</strong>
+    <p>
+      <button id="clip" disabled class="secondary">Transcribe synthetic English clip</button>
+      <button id="rec" disabled>🎤 Record Tamil (up to 30 s)</button>
+      <select id="lang"><option value="ta-IN">Tamil</option><option value="en-IN">English</option></select>
+    </p>
+    <pre id="asrOut">—</pre>
+  </div>
+</main>
+<script type="module">
+  import { extractSectionOnDevice, loadGemma, toMono16k, transcribe, webgpuInfo } from "../src/gemma.js";
+  import { parseSection } from "../src/rules_parser.js";
+  import { mergeResults } from "../src/extract_client.js";
+
+  const $ = (id) => document.getElementById(id);
+  const results = (window.__gemma = { gpu: null, load: null, eval: null, asr: [] });
+
+  results.gpu = await webgpuInfo();
+  $("gpu").textContent = results.gpu.ok ? `WebGPU OK · ${results.gpu.vendor ?? ""} ${results.gpu.architecture ?? ""}` : `No WebGPU: ${results.gpu.reason}`;
+
+  $("load").onclick = async () => {
+    $("load").disabled = true;
+    $("bar").hidden = false;
+    const t0 = performance.now();
+    try {
+      const m = await loadGemma((p) => {
+        if (p.status === "progress_total" || (p.status === "progress" && p.total > 50e6)) {
+          $("bar").value = p.progress ?? 0;
+          $("loadStatus").textContent = `${p.file ?? "model"} ${Math.round(p.progress ?? 0)}%`;
+        }
+      });
+      results.load = { ok: true, seconds: (performance.now() - t0) / 1000 };
+      $("loadStatus").textContent = `Loaded in ${results.load.seconds.toFixed(0)} s`;
+      ["eval", "clip", "rec"].forEach((id) => ($(id).disabled = false));
+    } catch (err) {
+      results.load = { ok: false, error: String(err?.message ?? err) };
+      $("loadStatus").textContent = `Load failed: ${results.load.error}`;
+      $("load").disabled = false;
+    }
+  };
+
+  $("eval").onclick = async () => {
+    $("eval").disabled = true;
+    const template = await (await fetch("../assets/hbnc_home_visit.v1.json")).json();
+    const { items } = await (await fetch("transcripts.json")).json();
+    const fieldsOf = (id) => template.sections.find((s) => s.id === id).fields;
+    const score = { gemma: [0, 0, 0], hybrid: [0, 0, 0] }; // correct, total, wrongly filled
+    const rows = [];
+    const secs = [];
+    for (const [i, item] of items.entries()) {
+      $("evalStatus").textContent = `${i + 1}/${items.length}…`;
+      const fields = fieldsOf(item.section);
+      const t0 = performance.now();
+      let g;
+      try {
+        g = await extractSectionOnDevice(item.transcript, fields);
+      } catch (err) {
+        g = { values: {}, needs_review: [], raw: `ERROR ${err.message}` };
+      }
+      secs.push((performance.now() - t0) / 1000);
+      const h = mergeResults(parseSection(item.transcript, fields), g, fields.filter((f) => !f.worker_only && !f.auto));
+      const miss = [];
+      for (const [name, vals] of [["gemma", g.values], ["hybrid", h.values]]) {
+        for (const [k, want] of Object.entries(item.expected)) {
+          score[name][1]++;
+          if (vals[k] === want) score[name][0]++;
+          else if (name === "gemma") miss.push(`${k}: ${JSON.stringify(vals[k] ?? null)} ≠ ${JSON.stringify(want)}`);
+        }
+        for (const [k, v] of Object.entries(vals)) if (v !== null && v !== undefined && !(k in item.expected)) {
+          score[name][2]++;
+          if (name === "gemma") miss.push(`${k}: wrongly ${JSON.stringify(v)}`);
+        }
+      }
+      rows.push({ id: item.id, secs: secs.at(-1), miss, raw: g.raw });
+    }
+    const avg = secs.reduce((a, b) => a + b, 0) / secs.length;
+    results.eval = { gemma: score.gemma, hybrid: score.hybrid, avgSeconds: avg, rows };
+    $("evalStatus").textContent = `Gemma alone ${score.gemma[0]}/${score.gemma[1]} (wrong fills ${score.gemma[2]}) · rules + Gemma ${score.hybrid[0]}/${score.hybrid[1]} (wrong fills ${score.hybrid[2]}) · ${avg.toFixed(1)} s per section`;
+    $("evalOut").innerHTML = "";
+    const table = document.createElement("table");
+    table.innerHTML = "<tr><th>id</th><th>s</th><th>Gemma misses</th></tr>";
+    for (const r of rows) {
+      const tr = document.createElement("tr");
+      for (const v of [r.id, r.secs.toFixed(1), r.miss.join("; ") || "✓"]) {
+        const td = document.createElement("td");
+        td.textContent = v;
+        if (v !== "✓" && v === r.miss.join("; ")) td.className = "bad";
+        tr.append(td);
+      }
+      table.append(tr);
+    }
+    $("evalOut").append(table);
+    $("eval").disabled = false;
+  };
+
+  async function runAsr(audio16k, label) {
+    $("asrOut").textContent = `Transcribing ${label}…`;
+    const t0 = performance.now();
+    try {
+      const text = await transcribe(audio16k, $("lang").value);
+      const r = { label, lang: $("lang").value, text, seconds: (performance.now() - t0) / 1000, audioSeconds: audio16k.length / 16000 };
+      results.asr.push(r);
+      $("asrOut").textContent = `${label} (${r.audioSeconds.toFixed(1)} s audio) → ${r.seconds.toFixed(1)} s\n${text}`;
+    } catch (err) {
+      results.asr.push({ label, error: String(err?.message ?? err) });
+      $("asrOut").textContent = `Failed: ${err.message}`;
+    }
+  }
+
+  $("clip").onclick = async () => {
+    const buf = await (await fetch("clip_en_synthetic.wav")).arrayBuffer();
+    $("lang").value = "en-IN";
+    await runAsr(await toMono16k(buf), "synthetic English clip");
+  };
+
+  let recorder = null;
+  $("rec").onclick = async () => {
+    if (recorder?.state === "recording") return recorder.stop();
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
+    const chunks = [];
+    recorder = new MediaRecorder(stream);
+    recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    recorder.onstop = async () => {
+      stream.getTracks().forEach((t) => t.stop());
+      $("rec").textContent = "🎤 Record Tamil (up to 30 s)";
+      await runAsr(await toMono16k(new Blob(chunks)), "your recording");
+    };
+    recorder.start();
+    $("rec").textContent = "■ Stop";
+    setTimeout(() => recorder?.state === "recording" && recorder.stop(), 30000);
+  };
+</script>
+</body>
+</html>

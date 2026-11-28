@@ -1,4 +1,4 @@
-// Evaluate extraction on sample-data/transcripts.json.
+// Evaluate extraction on frontend/dev/transcripts.json.
 //
 // Prints per engine: field accuracy, wrongly filled missing fields (target 0), seconds per extraction.
 // Engines: rules (the browser parser, run here directly), llm (POST /api/extract), hybrid (the browser merge).
@@ -22,7 +22,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const root = new URL("../", import.meta.url);
 const template = JSON.parse(readFileSync(new URL("frontend/assets/hbnc_home_visit.v1.json", root), "utf8"));
-const { items } = JSON.parse(readFileSync(new URL("sample-data/transcripts.json", root), "utf8"));
+const { items } = JSON.parse(readFileSync(new URL("frontend/dev/transcripts.json", root), "utf8"));
 const sectionFields = (id) => template.sections.find((s) => s.id === id).fields;
 
 async function llm(section, transcript, retries = 2) {
