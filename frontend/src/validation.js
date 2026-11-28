@@ -51,8 +51,9 @@ export function fieldsByKey(template) {
   return Object.fromEntries(template.sections.flatMap((s) => s.fields.map((f) => [f.key, f])));
 }
 
-/** True when a field is visible given current values (template `hidden_unless`). */
+/** True when a field is visible given current values (template `hidden_unless` / `hidden_if`). */
 export function isVisible(field, values) {
+  if (field.hidden_if && Object.entries(field.hidden_if).some(([k, v]) => values[k] === v)) return false;
   if (!field.hidden_unless) return true;
   return Object.entries(field.hidden_unless).every(([k, v]) => values[k] === v);
 }

@@ -114,3 +114,14 @@ Proper fix: move the repo out of OneDrive (e.g. `C:\dev\asha-saathi`).
   - `STT_LANGUAGE=ta-IN`: Whisper **translated** the English into garbled Tamil. Forcing Tamil may hurt code-mixed speech (BCG, OPV, weight).
   - **Not yet measured: Whisper on real Tamil speech.** Test on the demo phone with both `ta-IN` and `auto`.
 - Testing note: `curl` in Git Bash on Windows garbles Tamil in `-d` JSON; use Node or Python to call the API.
+
+## 7. Phase 3 (28-29 Nov)
+
+- `danger_rules.js`: plain code over `template.danger_rules` (20 rules). Each rule has a `kind` taken from the form's action text: **refer**, **watch** (sepsis with one sign: visit every day), **advise**, **record** (newborn death). Refer signs are listed first.
+- Empty and "don't know" answers are listed as **Not checked**, never treated as safe. "Weight not gaining" compares with the previous visit's weight; on the first weighed visit it is "not checked" (newborns lose weight in week 1, so birth weight is not used).
+- Jaundice: refer if seen on day 1, present since a day-1 "yes", or on a visit after day 14 (day 21+).
+- Sepsis: count of "yes" among the 8 signs; signs 1-3 count only if they were not "yes" on the previous visit. 2+ = refer text, 1 = visit-every-day text. Medicine wording (cotrimoxazole, paracetamol, antibiotic ointment) is hidden on screen via `screen_text`.
+- Newborn death (`baby_alive = no`): sections C and E and A4-A6 are hidden (`hidden_if`), per the form ("do not perform further examination of baby").
+- Review screen: fix-list for invalid values, danger panel with the emergency number (from config, `tel:` link), **Section D for the worker** (the app never fills it), still-empty questions as follow-ups (null stays null, "don't know" stays "unknown"), counselling checklist (app addition), all answers with LLM ones flagged. Save is disabled until the worker ticks "I checked these answers with the mother". Saved screen shows the next visit date.
+- Breath timer (app addition): 60 s countdown with a tap-per-breath counter; fills the breath count, which derives E7.
+- Checked in the browser (mobile size): Meena day 7, weight 1.7 kg (day 3: 1.85) → 2 refer + 1 advise, page 20; referral ticked by the worker; record saved with danger, not-checked and counselling; next visit Day 14. Newborn death and the breath timer checked too.

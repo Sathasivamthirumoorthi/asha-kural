@@ -7,14 +7,14 @@ Voice-first HBNC (Home Based Newborn Care) home visit form for ASHA workers. The
 
 ## Status
 
-Phase 2 done. See [docs/PLAN.md](docs/PLAN.md) for scope and phases, and [docs/ANALYSIS.md](docs/ANALYSIS.md) for findings and open questions.
+Phase 3 done. See [docs/PLAN.md](docs/PLAN.md) for scope and phases, and [docs/ANALYSIS.md](docs/ANALYSIS.md) for findings and open questions.
 
 | Phase | What | State |
 | --- | --- | --- |
 | 0 | Docker scaffold, health check, speech test page | done |
 | 1 | PWA shell, IndexedDB, schedule, form renderer, PDF box measuring | done |
 | 2 | Voice, `/api/extract`, Tamil rule parser, eval | done |
-| 3 | Validation, follow-ups, danger rules, review, confirm | — |
+| 3 | Validation, follow-ups, danger rules, review, confirm | done |
 | 4 | Fill official PDF | — |
 | 5 | Sync, ANM view | — |
 | 6 | Deploy | — |

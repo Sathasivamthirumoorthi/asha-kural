@@ -84,3 +84,35 @@ input[type="text"], input[type="date"] { font: inherit; width: 100%; padding: 10
 button.link { background: none; border: none; color: var(--muted); padding: 10px 6px; }
 .keyboard-hint { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 8px; background: var(--amber-soft); color: var(--fg); font-size: 14px; }
 .voice-panel.keyboard textarea { border-color: var(--amber); }
+
+/* Danger panel, review, saved */
+.card h3 { font-size: 16px; margin: 0 0 8px; display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; }
+.danger-panel.has-refer { border-color: var(--warn); }
+.danger { border-left: 4px solid var(--line); padding: 6px 10px; margin: 8px 0; background: #fafaf7; border-radius: 4px; font-size: 15px; }
+.danger.refer { border-color: var(--warn); background: var(--warn-soft); }
+.danger.watch { border-color: var(--amber); background: var(--amber-soft); }
+.danger.advise { border-color: #6b8fb3; background: #eef3f8; }
+.danger-kind { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 2px; }
+.danger.refer .danger-kind { color: var(--warn); }
+.danger-panel.compact .danger { font-size: 14px; }
+.emergency { margin: 8px 0; font-weight: 600; }
+.emergency a, .danger-card a { color: var(--warn); }
+.not-checked summary { cursor: pointer; color: var(--muted); font-size: 14px; margin: 6px 0; }
+.error-card { border-color: var(--warn); color: var(--warn); }
+.check-row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--line); }
+.check-row input, .confirm-card input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
+.confirm-card label { display: flex; gap: 10px; align-items: flex-start; font-weight: 600; }
+.answers .kv { color: inherit; text-decoration: none; }
+.kv .en { font-size: 12px; }
+.kv.check strong { color: var(--amber); }
+.saved { text-align: center; }
+.saved .big { font-size: 48px; color: var(--accent); }
+.saved h2 { margin: 0; }
+.next .big-date { font-size: 24px; font-weight: 700; color: var(--accent); }
+.danger-card { border-color: var(--warn); background: var(--warn-soft); }
+a.button { display: inline-block; padding: 10px 14px; border-radius: 8px; background: var(--accent); color: #fff; text-decoration: none; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+.timer { white-space: nowrap; }
+.timer-panel { text-align: center; }
+.breath-count { font-size: 64px; font-weight: 700; color: var(--accent); line-height: 1.1; margin-top: 8px; }
+.breath-tap { width: 100%; padding: 28px 10px; margin: 12px 0 4px; font-size: 18px; border-radius: 14px; }

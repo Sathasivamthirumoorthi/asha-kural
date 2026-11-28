@@ -4,7 +4,8 @@
 //   #/visit/<id>/<day>      HBNC form for that visit day
 //   #/dev                   speech test (Phase 0)
 import { extractField, extractSection } from "./extract_client.js";
-import { h, renderSection } from "./form_renderer.js";
+import { checkDanger } from "./danger_rules.js";
+import { h, renderField, renderSection } from "./form_renderer.js";
 import { actionableVisit, babyDay, isoDate, nextVisit, visitPlan } from "./schedule.js";
 import * as store from "./store.js";
 import { fieldsByKey, isVisible, validateValues } from "./validation.js";
@@ -14,12 +15,14 @@ const app = document.getElementById("app");
 // Speech errors that mean "use the keyboard mic instead" (offline, blocked or missing service).
 // Server speech-to-text settings from /api/health (null = use the phone's own speech).
 let SERVER_STT = null;
+let EMERGENCY = "108";
 async function loadServerConfig() {
   if (!navigator.onLine) return;
   try {
     const r = await fetch("/api/health", { cache: "no-store" });
     const j = await r.json();
     SERVER_STT = j.stt && j.stt.provider !== "browser" ? j.stt : null;
+    if (j.emergency_number) EMERGENCY = j.emergency_number;
   } catch {
     /* offline or server down: keep the last known setting */
   }
@@ -172,12 +175,16 @@ function renderLockedVisit(b, day, visit) {
   const rows = template.sections.flatMap((s) =>
     s.fields
       .filter((f) => isVisible(f, visit.values) && visit.values[f.key] !== null && visit.values[f.key] !== undefined)
-      .map((f) => h("div", { class: "kv" }, h("span", { class: "muted" }, f.label_en), h("strong", {}, String(visit.values[f.key])))),
+      .map((f) => h("div", { class: "kv" }, h("span", {}, f.label_ta, h("span", { class: "en" }, f.label_en)), h("strong", {}, fmtAnswer(f, visit.values[f.key])))),
   );
+  const matches = visit.danger_matches ?? [];
   show(
     h("a", { href: `#/b/${b.id}`, class: "back" }, `← ${b.mother_name}`),
     h("h2", { class: "screen-title" }, `Day ${day} visit`, " ", chip("done")),
     h("p", { class: "muted" }, `Confirmed ${new Date(visit.confirmed_at).toLocaleString("en-IN")}. A confirmed visit is locked.`),
+    matches.length
+      ? h("div", { class: "card danger-panel" }, h("h3", {}, "Danger signs recorded at this visit"), matches.map((m) => h("div", { class: `danger ${m.kind}` }, h("div", { class: "danger-kind" }, `${m.kind} · form page ${m.page}`), h("div", {}, m.text))), referralNote(visit.values))
+      : null,
     h("div", { class: "card" }, rows.length ? rows : h("p", { class: "muted" }, "No values recorded.")),
     h("button", {
       class: "secondary",
@@ -213,7 +220,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
   const sectionsEl = h("div", {});
   const progress = h("span", { class: "muted" });
 
-  const save = () => store.saveDraft(id, day, state.values, state.fieldStatus, { snippets: state.snippets, capture: state.capture });
+  const save = () => store.saveDraft(id, day, state.values, state.fieldStatus, { snippets: state.snippets, capture: state.capture, counselling_given: [...(state.counselling ?? [])] });
 
   // E7 is derived from the breath count when one was taken (app addition).
   function deriveFastBreathing() {
@@ -441,38 +448,131 @@ async function renderVisit(id, day, { edit = false } = {}) {
   const voice = { onSpeakSection: (section) => openVoice({ section }), onSpeakField: (field) => openVoice({ field }) };
 
 
+  // ---- danger signs (plain code, form wording) ----
+  const previousVisits = [...latest.values()].filter((v) => v.visit_day < day).sort((a, b) => a.visit_day - b.visit_day);
+  const danger = () => checkDanger(template, state.values, { visitDay: day, previousVisits });
+  const dangerEl = h("div", {});
+  const updateDanger = () => dangerEl.replaceChildren(renderDangerPanel(danger(), { compact: true }));
+
   function updateProgress() {
     const visible = Object.values(FIELDS).filter((f) => !f.auto && isVisible(f, state.values));
     const filled = visible.filter((f) => state.values[f.key] !== null && state.values[f.key] !== undefined).length;
     progress.textContent = `${filled} of ${visible.length} filled`;
+    updateDanger();
   }
+
+  const extras = { onTimer: (field) => openBreathTimer(field, (n) => onChange(field.key, n, { rerender: true })) };
 
   function draw() {
     const y = window.scrollY;
     sectionsEl.replaceChildren(
       ...template.sections
         .filter((s) => s.fields.some((f) => !f.auto && isVisible(f, state.values)))
-        .map((s) => renderSection(s, state, onChange, voice)),
+        .map((s) => renderSection(s, state, onChange, { ...voice, ...extras })),
     );
     updateProgress();
     window.scrollTo(0, y);
   }
 
-  async function confirmAndSave() {
-    // Drop values of fields that are hidden now (e.g. death details when baby is alive).
-    const values = Object.fromEntries(Object.entries(state.values).filter(([k]) => isVisible(FIELDS[k], state.values)));
+  // Values that are saved: hidden fields dropped (e.g. death details when the baby is alive).
+  const visibleValues = () => Object.fromEntries(Object.entries(state.values).filter(([k]) => isVisible(FIELDS[k], state.values)));
+
+  // ---- review: follow-ups, danger signs, Section D, counselling, answers, confirm ----
+  state.counselling = new Set(draft?.counselling_given ?? []);
+  function showReview() {
+    window.scrollTo(0, 0);
+    const values = visibleValues();
     const errors = validateValues(Object.fromEntries(Object.entries(values).filter(([, v]) => v !== null)), FIELDS);
-    if (Object.keys(errors).length) {
-      const [k, e] = Object.entries(errors)[0];
-      toast(`${FIELDS[k].label_en}: ${e}`);
-      document.querySelector(`[data-key="${k}"]`)?.scrollIntoView({ block: "center" });
-      return;
-    }
-    const empty = Object.values(FIELDS).filter((f) => !f.worker_only && isVisible(f, values) && values[f.key] === null).length;
-    const msg = `Confirm and save the Day ${day} visit for ${b.mother_name}?` + (empty ? `\n\n${empty} questions are still empty (saved as "not asked").` : "") + "\n\nA confirmed visit is locked.";
-    if (!confirm(msg)) return;
+    const result = danger();
+    const empty = Object.values(FIELDS).filter((f) => !f.worker_only && !f.auto && isVisible(f, state.values) && state.values[f.key] === null);
+    const sectionD = template.sections.find((s) => s.id === "D");
+    const reviewChange = (k, v, o) => {
+      onChange(k, v, o);
+      if (o?.rerender) showReview();
+    };
+    const confirmBox = h("input", { type: "checkbox", id: "confirm-check" });
+    const saveBtn = h("button", { disabled: true, onclick: () => saveVisit(result) }, "Confirm and save · உறுதிசெய்");
+    confirmBox.addEventListener("change", () => (saveBtn.disabled = !confirmBox.checked || Object.keys(errors).length > 0));
+
+    show(
+      h("button", { class: "link back", onclick: () => backToForm() }, "← Back to the form"),
+      h("h2", { class: "screen-title" }, h("span", { class: "ta" }, "சரிபார்த்து உறுதிசெய்"), h("span", { class: "en" }, `Review · Day ${day} visit · ${b.mother_name}`)),
+      Object.keys(errors).length
+        ? h("div", { class: "card error-card" }, h("strong", {}, "Fix before saving:"), Object.entries(errors).map(([k, e]) => h("div", {}, h("a", { href: "#", onclick: (ev) => { ev.preventDefault(); backToForm(k); } }, FIELDS[k].label_en), `: ${e}`)))
+        : null,
+      renderDangerPanel(result),
+      h(
+        "div",
+        { class: "card" },
+        h("h3", {}, h("span", { class: "ta" }, "ஈ. பரிந்துரை · நீங்களே முடிவு செய்யுங்கள்"), h("span", { class: "en" }, "D. Referral: you decide. The app never ticks this.")),
+        renderSection(sectionD, state, reviewChange),
+      ),
+      empty.length
+        ? h(
+            "div",
+            { class: "card" },
+            h("h3", {}, h("span", { class: "ta" }, `இன்னும் பதில் இல்லை (${empty.length})`), h("span", { class: "en" }, "Still empty: ask now, or leave empty (saved as \"not asked\", never as \"no\").")),
+            empty.map((f) => renderField(f, state, reviewChange)),
+          )
+        : null,
+      renderCounselling(),
+      renderAnswers(values),
+      h(
+        "div",
+        { class: "card confirm-card" },
+        h("label", { for: "confirm-check" }, confirmBox, " ", h("span", { class: "ta" }, "இந்த பதில்களை தாயிடம் சரிபார்த்தேன்"), h("span", { class: "en" }, "I checked these answers with the mother. A confirmed visit is locked.")),
+      ),
+      h("div", { class: "save-bar" }, h("span", { class: "muted" }, `${empty.length} empty · ${result.matches.filter((m) => m.kind === "refer").length} refer signs`), saveBtn),
+    );
+  }
+
+  function renderCounselling() {
+    const c = template.counselling;
+    return h(
+      "div",
+      { class: "card" },
+      h("h3", {}, h("span", { class: "ta" }, "ஆலோசனை"), h("span", { class: "en" }, "Counselling given"), h("span", { class: "tag" }, "app addition")),
+      c.items.map((it) => {
+        const box = h("input", { type: "checkbox", checked: state.counselling.has(it.key) });
+        box.addEventListener("change", () => {
+          if (box.checked) state.counselling.add(it.key);
+          else state.counselling.delete(it.key);
+          save();
+        });
+        return h("label", { class: "check-row" }, box, h("span", {}, h("span", { class: "ta" }, it.label_ta), h("span", { class: "en" }, it.label_en)));
+      }),
+    );
+  }
+
+  function renderAnswers(values) {
+    return h(
+      "div",
+      { class: "card" },
+      h("h3", {}, h("span", { class: "ta" }, "பதில்கள்"), h("span", { class: "en" }, "Answers (tap to change)")),
+      template.sections.map((s) => {
+        const rows = s.fields.filter((f) => !f.auto && isVisible(f, values) && values[f.key] !== null && values[f.key] !== undefined);
+        if (!rows.length) return null;
+        return h(
+          "div",
+          { class: "answers" },
+          h("div", { class: "muted small" }, s.title_en),
+          rows.map((f) =>
+            h(
+              "a",
+              { href: "#", class: `kv ${String(state.fieldStatus[f.key] ?? "").endsWith("check") ? "check" : ""}`, onclick: (e) => { e.preventDefault(); backToForm(f.key); } },
+              h("span", {}, f.label_ta, h("span", { class: "en" }, f.label_en)),
+              h("strong", {}, fmtAnswer(f, values[f.key]), String(state.fieldStatus[f.key] ?? "").endsWith("check") ? " ⚠" : ""),
+            ),
+          ),
+        );
+      }),
+    );
+  }
+
+  async function saveVisit(result) {
+    const values = visibleValues();
     const now = new Date().toISOString();
-    await store.put("visits", {
+    const visit = {
       idempotency_key: crypto.randomUUID(),
       beneficiary_id: id,
       template_id: template.template_id,
@@ -482,22 +582,38 @@ async function renderVisit(id, day, { edit = false } = {}) {
       values,
       field_status: state.fieldStatus,
       snippets: state.snippets,
-      danger_matches: [], // Phase 3
-      danger_not_checked: [], // Phase 3
-      counselling_given: [], // Phase 3
+      danger_matches: result.matches.map((m) => ({ id: m.id, kind: m.kind, page: m.page, text: m.text })),
+      danger_not_checked: result.notChecked.map((n) => n.key),
+      counselling_given: [...state.counselling],
       confirmed_at: now,
       worker_name: values.asha_name,
       capture: { source: state.capture.length ? "voice+manual" : "manual", voice: state.capture },
       corrects: latest.get(day)?.idempotency_key ?? null,
       sync_status: "local",
-    });
+    };
+    await store.put("visits", visit);
     await store.clearDraft(id, day);
     const next = nextVisit(b, [...latest.keys(), day], today);
-    toast(next ? `Saved. Next visit: Day ${next.day} on ${fmtDate(next.date)}` : "Saved. HBNC visits complete.");
-    location.hash = "#/";
+    const refer = visit.danger_matches.filter((m) => m.kind === "refer");
+    show(
+      h("div", { class: "card saved" }, h("div", { class: "big" }, "✓"), h("h2", {}, "சேமிக்கப்பட்டது · Saved"), h("p", { class: "muted" }, `Day ${day} visit for ${b.mother_name} is confirmed and locked. Saved on this phone · pending sync.`)),
+      next
+        ? h("div", { class: "card next" }, h("div", { class: "muted small" }, "அடுத்த வருகை · Next visit"), h("div", { class: "big-date" }, `Day ${next.day} · ${fmtDate(next.date)}`))
+        : h("div", { class: "card next" }, "HBNC visits complete for this baby."),
+      refer.length
+        ? h("div", { class: "card danger-card" }, h("strong", {}, `${refer.length} danger sign(s) on the form say refer.`), h("div", {}, `Emergency: `, h("a", { href: `tel:${EMERGENCY}` }, EMERGENCY)), referralNote(values))
+        : null,
+      h("p", {}, h("a", { href: "#/", class: "button" }, "← Back to visits"), " ", h("a", { href: `#/visit/${id}/${day}`, class: "muted" }, "View saved visit")),
+    );
   }
 
-  show(
+  function backToForm(key) {
+    show(...formScreen);
+    draw();
+    if (key) requestAnimationFrame(() => document.querySelector(`[data-key="${key}"]`)?.scrollIntoView({ block: "center" }));
+  }
+
+  const formScreen = [
     h("a", { href: `#/b/${b.id}`, class: "back" }, `← ${b.mother_name}`),
     h(
       "h2",
@@ -522,9 +638,118 @@ async function renderVisit(id, day, { edit = false } = {}) {
       template.sections.filter((s) => s.fields.some((f) => !f.auto)).map((s) => h("a", { href: `#/visit/${id}/${day}`, onclick: (e) => { e.preventDefault(); document.getElementById(`sec-${s.id}`)?.scrollIntoView(); } }, s.id === "sign" ? "Names" : s.id)),
     ),
     sectionsEl,
-    h("div", { class: "save-bar" }, progress, h("button", { onclick: confirmAndSave }, "Confirm and save")),
-  );
+    dangerEl,
+    h("div", { class: "save-bar" }, progress, h("button", { onclick: showReview }, "Review → · சரிபார்")),
+  ];
+  show(...formScreen);
   draw();
+}
+
+// ---------- shared pieces for the visit screens ----------
+
+const YN = { yes: "ஆம் · Yes", no: "இல்லை · No", unknown: "தெரியாது · Don't know" };
+function fmtAnswer(f, v) {
+  if (f.type === "yes_no") return YN[v] ?? String(v);
+  if (v === "unknown") return YN.unknown;
+  if (f.unit) return `${v} ${f.unit === "F" ? "°F" : f.unit}`;
+  return String(v);
+}
+
+function referralNote(values) {
+  const parts = [];
+  if (values.baby_referred === "yes") parts.push("baby referral recorded");
+  if (values.mother_referred === "yes") parts.push("mother referral recorded");
+  return h("div", { class: "muted small" }, parts.length ? `Section D: ${parts.join(", ")}.` : "Section D: no referral recorded. The decision is yours.");
+}
+
+/** Danger signs from the form, plus questions that were not checked. */
+function renderDangerPanel({ matches, notChecked }, { compact = false } = {}) {
+  const KIND = {
+    refer: { icon: "⚠", ta: "பரிந்துரை", en: "Form says refer" },
+    watch: { icon: "👁", ta: "தினமும் பார்க்கவும்", en: "Form says visit every day" },
+    advise: { icon: "ℹ", ta: "ஆலோசனை", en: "Form says advise" },
+    record: { icon: "✎", ta: "பதிவு", en: "Form says record" },
+  };
+  const refer = matches.filter((m) => m.kind === "refer").length;
+  return h(
+    "div",
+    { class: `card danger-panel ${refer ? "has-refer" : ""} ${compact ? "compact" : ""}`, "aria-live": "polite" },
+    h("h3", {}, h("span", { class: "ta" }, "அபாய அறிகுறிகள் (படிவத்தின்படி)"), h("span", { class: "en" }, `Danger signs on the form${matches.length ? ` · ${matches.length}` : notChecked.length ? " · none found so far" : " · none found"}`)),
+    matches.map((m) =>
+      h(
+        "div",
+        { class: `danger ${m.kind}` },
+        h("div", { class: "danger-kind" }, `${KIND[m.kind].icon} ${KIND[m.kind].ta} · ${KIND[m.kind].en} · form page ${m.page}`),
+        h("div", {}, m.text),
+      ),
+    ),
+    refer && !compact ? h("div", { class: "emergency" }, "Emergency ambulance: ", h("a", { href: `tel:${EMERGENCY}` }, `📞 ${EMERGENCY}`), " · You decide referral in Section D.") : null,
+    notChecked.length
+      ? h(
+          "details",
+          { class: "not-checked", open: !compact },
+          h("summary", {}, `Not checked (${notChecked.length}) · சரிபார்க்கப்படவில்லை`),
+          h("div", { class: "muted small" }, notChecked.map((n) => `${n.label_en}${n.unknown ? " (don't know)" : ""}`).join(" · ")),
+        )
+      : null,
+    h("div", { class: "muted small" }, "Plain rules from the HBNC form (2014). Medicine wording is on the printed form. The worker decides."),
+  );
+}
+
+// ---------- breath timer (app addition, supports E7) ----------
+
+function openBreathTimer(field, onDone) {
+  const seconds = field.timer_seconds ?? 60;
+  let count = 0;
+  let left = seconds;
+  let timer = null;
+  const countEl = h("div", { class: "breath-count" }, "0");
+  const leftEl = h("div", { class: "muted" }, `${seconds} s`);
+  const tap = h("button", { class: "breath-tap", disabled: true }, "ஒவ்வொரு மூச்சுக்கும் தட்டவும் · Tap each breath");
+  const start = h("button", {}, "▶ Start 1 minute");
+  const cancel = h("button", { class: "link" }, "Cancel");
+  const panel = h(
+    "div",
+    { class: "voice-panel timer-panel", role: "dialog", "aria-label": "Breath counter" },
+    h("div", { class: "voice-title" }, h("span", { class: "ta" }, "⏱ மூச்சு எண்ணிக்கை"), h("span", { class: "en" }, "Count breaths for 1 minute while the baby is calm")),
+    countEl,
+    leftEl,
+    tap,
+    h("div", { class: "voice-actions" }, cancel, start),
+  );
+  const backdrop = h("div", { class: "voice-backdrop" });
+  document.body.append(backdrop, panel);
+  const close = () => {
+    clearInterval(timer);
+    panel.remove();
+    backdrop.remove();
+  };
+  cancel.onclick = close;
+  tap.onclick = () => {
+    count++;
+    countEl.textContent = String(count);
+  };
+  start.onclick = () => {
+    start.hidden = true;
+    tap.disabled = false;
+    const t0 = Date.now();
+    timer = setInterval(() => {
+      left = Math.max(0, seconds - Math.floor((Date.now() - t0) / 1000));
+      leftEl.textContent = `${left} s`;
+      if (left === 0) {
+        clearInterval(timer);
+        navigator.vibrate?.([200, 100, 200]);
+        tap.disabled = true;
+        leftEl.textContent = `Done: ${count} breaths per minute`;
+        const use = h("button", {}, `Use ${count}`);
+        use.onclick = () => {
+          close();
+          onDone(count);
+        };
+        panel.querySelector(".voice-actions").append(use);
+      }
+    }, 200);
+  };
 }
 
 // ---------- Dev: speech test ----------

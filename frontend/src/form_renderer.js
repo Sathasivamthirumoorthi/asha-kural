@@ -61,7 +61,7 @@ function yesNoControl(field, state, onChange) {
   );
 }
 
-function numberControl(field, state, onChange) {
+function numberControl(field, state, onChange, extras) {
   const v = state.values[field.key];
   const isUnknown = v === "unknown";
   const input = h("input", {
@@ -95,6 +95,9 @@ function numberControl(field, state, onChange) {
       },
       "தெரியாது",
     ),
+    field.timer_seconds && extras?.onTimer
+      ? h("button", { type: "button", class: "choice small timer", onclick: () => extras.onTimer(field) }, "⏱ 1 min")
+      : null,
   );
 }
 
@@ -114,7 +117,7 @@ export function renderField(field, state, onChange, voice) {
   const err = validateValue(field, v);
   const control =
     field.type === "yes_no" ? yesNoControl(field, state, onChange)
-    : field.type === "integer" || field.type === "number" ? numberControl(field, state, onChange)
+    : field.type === "integer" || field.type === "number" ? numberControl(field, state, onChange, voice)
     : textControl(field, state, onChange);
   const status = state.fieldStatus[field.key] ?? "";
   const snippet = state.snippets?.[field.key];

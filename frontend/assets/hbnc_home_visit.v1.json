@@ -182,7 +182,10 @@
             "வெதுவெதுப்",
             "போர்த்தி",
             "warm"
-          ]
+          ],
+          "hidden_if": {
+            "baby_alive": "no"
+          }
         },
         {
           "key": "baby_fed_properly",
@@ -197,7 +200,10 @@
             "feeding",
             "fed",
             "breastfeeding"
-          ]
+          ],
+          "hidden_if": {
+            "baby_alive": "no"
+          }
         },
         {
           "key": "baby_cry_or_low_urine",
@@ -213,7 +219,10 @@
             "cry",
             "crying",
             "urine"
-          ]
+          ],
+          "hidden_if": {
+            "baby_alive": "no"
+          }
         }
       ]
     },
@@ -327,7 +336,10 @@
             "சீழ்",
             "eye",
             "eyes"
-          ]
+          ],
+          "hidden_if": {
+            "baby_alive": "no"
+          }
         },
         {
           "key": "baby_weight_kg",
@@ -344,7 +356,10 @@
             "வெயிட்",
             "weight",
             "weighs"
-          ]
+          ],
+          "hidden_if": {
+            "baby_alive": "no"
+          }
         },
         {
           "key": "baby_temp_f",
@@ -366,7 +381,10 @@
             "temperature",
             "temp",
             "fever"
-          ]
+          ],
+          "hidden_if": {
+            "baby_alive": "no"
+          }
         },
         {
           "key": "baby_jaundice",
@@ -381,7 +399,10 @@
             "காமாலை",
             "jaundice",
             "yellow"
-          ]
+          ],
+          "hidden_if": {
+            "baby_alive": "no"
+          }
         },
         {
           "key": "baby_bcg",
@@ -394,7 +415,10 @@
           "voice_cues": [
             "bcg",
             "பிசிஜி"
-          ]
+          ],
+          "hidden_if": {
+            "baby_alive": "no"
+          }
         },
         {
           "key": "baby_opv",
@@ -409,7 +433,10 @@
             "ஓபிவி",
             "போலியோ",
             "polio"
-          ]
+          ],
+          "hidden_if": {
+            "baby_alive": "no"
+          }
         },
         {
           "key": "baby_hepb",
@@ -424,7 +451,10 @@
             "hepatitis",
             "ஹெபடைடிஸ்",
             "ஹெப்"
-          ]
+          ],
+          "hidden_if": {
+            "baby_alive": "no"
+          }
         }
       ]
     },
@@ -544,7 +574,10 @@
             "துவண்",
             "limp",
             "floppy"
-          ]
+          ],
+          "hidden_if": {
+            "baby_alive": "no"
+          }
         },
         {
           "key": "sepsis_feeding_less",
@@ -559,7 +592,10 @@
             "feed",
             "sucking"
           ],
-          "voice_polarity": "inverse"
+          "voice_polarity": "inverse",
+          "hidden_if": {
+            "baby_alive": "no"
+          }
         },
         {
           "key": "sepsis_cry_weak",
@@ -573,7 +609,10 @@
             "cry",
             "crying"
           ],
-          "voice_polarity": "inverse"
+          "voice_polarity": "inverse",
+          "hidden_if": {
+            "baby_alive": "no"
+          }
         },
         {
           "key": "sepsis_abdomen_vomit",
@@ -591,7 +630,10 @@
             "vomits",
             "vomiting",
             "distended"
-          ]
+          ],
+          "hidden_if": {
+            "baby_alive": "no"
+          }
         },
         {
           "key": "sepsis_cold_or_fever",
@@ -605,7 +647,10 @@
             "காய்ச்சல்",
             "cold",
             "fever"
-          ]
+          ],
+          "hidden_if": {
+            "baby_alive": "no"
+          }
         },
         {
           "key": "sepsis_chest_indrawing",
@@ -618,7 +663,10 @@
             "உள்ளிழு",
             "chest",
             "indrawing"
-          ]
+          ],
+          "hidden_if": {
+            "baby_alive": "no"
+          }
         },
         {
           "key": "breath_count_per_min",
@@ -635,7 +683,11 @@
             "breaths",
             "breathing",
             "respiratory"
-          ]
+          ],
+          "hidden_if": {
+            "baby_alive": "no"
+          },
+          "timer_seconds": 60
         },
         {
           "key": "sepsis_fast_breathing",
@@ -650,7 +702,10 @@
           "voice_cues": [
             "வேகமா",
             "fast"
-          ]
+          ],
+          "hidden_if": {
+            "baby_alive": "no"
+          }
         },
         {
           "key": "sepsis_umbilical_pus",
@@ -664,7 +719,10 @@
             "umbilical",
             "navel",
             "pus"
-          ]
+          ],
+          "hidden_if": {
+            "baby_alive": "no"
+          }
         }
       ]
     },
@@ -733,7 +791,8 @@
       },
       "pdf_page": 4,
       "book_page": 19,
-      "form_text": "If not, then note the Date, time and place of Death. In case of Newborn death, do not perform further examination of baby but complete the examination of the mother"
+      "form_text": "If not, then note the Date, time and place of Death. In case of Newborn death, do not perform further examination of baby but complete the examination of the mother",
+      "kind": "record"
     },
     {
       "id": "mother_meals_low",
@@ -744,7 +803,8 @@
       },
       "pdf_page": 4,
       "book_page": 19,
-      "form_text": "If less than 4 times or if meals not full, advise mother to do so."
+      "form_text": "If less than 4 times or if meals not full, advise mother to do so.",
+      "kind": "advise"
     },
     {
       "id": "mother_pads_high",
@@ -755,7 +815,8 @@
       },
       "pdf_page": 4,
       "book_page": 19,
-      "form_text": "If more than 5 pads, refer mother to hospital"
+      "form_text": "If more than 5 pads, refer mother to hospital",
+      "kind": "refer"
     },
     {
       "id": "baby_not_warm",
@@ -766,7 +827,8 @@
       },
       "pdf_page": 4,
       "book_page": 19,
-      "form_text": "Advise the mother to do so, if not being done"
+      "form_text": "Advise the mother to do so, if not being done",
+      "kind": "advise"
     },
     {
       "id": "baby_not_fed",
@@ -777,7 +839,8 @@
       },
       "pdf_page": 4,
       "book_page": 19,
-      "form_text": "Advise the mother to do so, if not being done"
+      "form_text": "Advise the mother to do so, if not being done",
+      "kind": "advise"
     },
     {
       "id": "baby_cry_urine",
@@ -788,7 +851,8 @@
       },
       "pdf_page": 4,
       "book_page": 19,
-      "form_text": "Advise mother to feed the baby after every 2 hours"
+      "form_text": "Advise mother to feed the baby after every 2 hours",
+      "kind": "advise"
     },
     {
       "id": "mother_temp_high",
@@ -801,7 +865,8 @@
       "book_page": 19,
       "form_text": "Temperature up to 102 degree F (38.9 degree C)- treat with paracetamol, and if the temperature is above it, refer to hospital",
       "screen_text": "If the temperature is above 102 degree F (38.9 degree C), refer to hospital",
-      "medicine_hidden": true
+      "medicine_hidden": true,
+      "kind": "refer"
     },
     {
       "id": "mother_discharge_fever",
@@ -812,7 +877,8 @@
       },
       "pdf_page": 4,
       "book_page": 19,
-      "form_text": "If yes, refer the mother to hospital"
+      "form_text": "If yes, refer the mother to hospital",
+      "kind": "refer"
     },
     {
       "id": "mother_fits",
@@ -823,7 +889,8 @@
       },
       "pdf_page": 4,
       "book_page": 19,
-      "form_text": "If yes, refer the mother to hospital"
+      "form_text": "If yes, refer the mother to hospital",
+      "kind": "refer"
     },
     {
       "id": "mother_low_milk",
@@ -834,7 +901,8 @@
       },
       "pdf_page": 4,
       "book_page": 19,
-      "form_text": "Ask the mother to feed the baby more often and counsel her for proper attachment and positioning during breast feeding."
+      "form_text": "Ask the mother to feed the baby more often and counsel her for proper attachment and positioning during breast feeding.",
+      "kind": "advise"
     },
     {
       "id": "mother_breast_problem",
@@ -845,7 +913,8 @@
       },
       "pdf_page": 5,
       "book_page": 20,
-      "form_text": "In case of cracked nipples, advice the mother to keep the breast clean and lubricated. If nipples are red/ shiny/ flaky/ itchy etc, and condition persists, refer to hospital. In case of engorged breasts, advice mother to feed the baby frequently to empty out the breasts. If this is not possible teach mother to express the milk herself. If breasts are hard then warm compression and gentle massage towards nipples can help. If mother has fever then, refer to hospital."
+      "form_text": "In case of cracked nipples, advice the mother to keep the breast clean and lubricated. If nipples are red/ shiny/ flaky/ itchy etc, and condition persists, refer to hospital. In case of engorged breasts, advice mother to feed the baby frequently to empty out the breasts. If this is not possible teach mother to express the milk herself. If breasts are hard then warm compression and gentle massage towards nipples can help. If mother has fever then, refer to hospital.",
+      "kind": "advise"
     },
     {
       "id": "baby_eyes_pus",
@@ -857,8 +926,9 @@
       "pdf_page": 5,
       "book_page": 20,
       "form_text": "If there is pus is the eye then antibiotic ointment can be applied",
-      "screen_text": "Pus in the eye: see form page 20",
-      "medicine_hidden": true
+      "screen_text": "Eyes swollen or with pus: see the action on the form, page 20.",
+      "medicine_hidden": true,
+      "kind": "advise"
     },
     {
       "id": "baby_weight_low",
@@ -869,7 +939,8 @@
       },
       "pdf_page": 5,
       "book_page": 20,
-      "form_text": "If the weight of the baby is less than 2.5kg, then advice the mother to provide extra warmth to the baby and feed the baby more frequently."
+      "form_text": "If the weight of the baby is less than 2.5kg, then advice the mother to provide extra warmth to the baby and feed the baby more frequently.",
+      "kind": "advise"
     },
     {
       "id": "baby_weight_very_low",
@@ -880,7 +951,8 @@
       },
       "pdf_page": 5,
       "book_page": 20,
-      "form_text": "If the weight is less than 1.8kg then refer the baby to Sick New born care unit at the nearest health facility and also conduct extra home visits as per the high risk baby form."
+      "form_text": "If the weight is less than 1.8kg then refer the baby to Sick New born care unit at the nearest health facility and also conduct extra home visits as per the high risk baby form.",
+      "kind": "refer"
     },
     {
       "id": "baby_weight_not_gaining",
@@ -890,7 +962,8 @@
       },
       "pdf_page": 5,
       "book_page": 20,
-      "form_text": "If the baby (low birth weight or normal) is not gaining weight then refer to SNCU at the nearest health facility."
+      "form_text": "If the baby (low birth weight or normal) is not gaining weight then refer to SNCU at the nearest health facility.",
+      "kind": "refer"
     },
     {
       "id": "baby_temp_low",
@@ -901,7 +974,8 @@
       },
       "pdf_page": 6,
       "book_page": 21,
-      "form_text": "If the temperature is <97 degree F then advice the mother to keep the baby warm through increasing the room temperature, providing skin to skin contact, putting the baby in warm bag and frequently feeding the baby."
+      "form_text": "If the temperature is <97 degree F then advice the mother to keep the baby warm through increasing the room temperature, providing skin to skin contact, putting the baby in warm bag and frequently feeding the baby.",
+      "kind": "advise"
     },
     {
       "id": "baby_temp_very_low",
@@ -912,7 +986,8 @@
       },
       "pdf_page": 6,
       "book_page": 21,
-      "form_text": "If the temperature is <95.9 degree F, then give the above mentioned advice and once the baby is warmer then clothe the baby and place in a pre warmed bed close to the mother."
+      "form_text": "If the temperature is <95.9 degree F, then give the above mentioned advice and once the baby is warmer then clothe the baby and place in a pre warmed bed close to the mother.",
+      "kind": "advise"
     },
     {
       "id": "baby_fever",
@@ -925,7 +1000,8 @@
       "book_page": 21,
       "form_text": "If the temperature is >99 degree F (fever) then look for signs of sepsis. In case signs of sepsis are not present manage only with 1/4th of a spoon of paracetamol and immediately refer to the SNCU at the nearest health facility.",
       "screen_text": "If the temperature is >99 degree F (fever) then look for signs of sepsis ... and immediately refer to the SNCU at the nearest health facility.",
-      "medicine_hidden": true
+      "medicine_hidden": true,
+      "kind": "refer"
     },
     {
       "id": "baby_jaundice",
@@ -935,7 +1011,8 @@
       },
       "pdf_page": 6,
       "book_page": 21,
-      "form_text": "If the baby has jaundice since first day or jaundice persists even after 14 days of birth the refer to New born stabilization corner and/ or SNCU at the nearest health facility"
+      "form_text": "If the baby has jaundice since first day or jaundice persists even after 14 days of birth the refer to New born stabilization corner and/ or SNCU at the nearest health facility",
+      "kind": "refer"
     },
     {
       "id": "sepsis",
@@ -963,7 +1040,8 @@
       "form_text_two_or_more": "If at least two criteria are present on the same day, diagnose as sepsis and start with first dose of cotrimoxazole i.e, 1/4th of teaspoon of Cotrimoxazole and refer the newborn immediately to SNCU at the nearest health facility.",
       "screen_text_two_or_more": "If at least two criteria are present on the same day, diagnose as sepsis ... and refer the newborn immediately to SNCU at the nearest health facility.",
       "form_text_one": "If only one sign is present you should visit the newborn every day (using the home visit form for high risk baby) to check appearance of any other sign. Meanwhile provide management for the existing problem.",
-      "medicine_hidden": true
+      "medicine_hidden": true,
+      "kind": "refer"
     }
   ],
   "counselling": {
@@ -1468,5 +1546,11 @@
     }
   },
   "visit_days_source": "Guidelines 2014, book p.12: home 7 visits, institutional 6 (from day 3), C-section 5 (from day 7). Day 1 = day of birth.",
-  "voice_note": "voice_cues: word stems the rule parser ties to a field (prefix match; trailing virama ignored). voice_polarity inverse: the cue describes the healthy state (e.g. 'feeding well' means 'feeding less' = no) unless a problem word such as குறைவு / less is said."
+  "voice_note": "voice_cues: word stems the rule parser ties to a field (prefix match; trailing virama ignored). voice_polarity inverse: the cue describes the healthy state (e.g. 'feeding well' means 'feeding less' = no) unless a problem word such as குறைவு / less is said.",
+  "danger_kinds": {
+    "refer": "The form says refer",
+    "advise": "The form says advise the mother",
+    "watch": "The form says visit every day",
+    "record": "The form says record"
+  }
 }
