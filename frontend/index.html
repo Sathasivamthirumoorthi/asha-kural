@@ -7,45 +7,15 @@
   <title>ASHA Saathi</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-  <style>
-    :root { --bg:#f7f5ef; --fg:#1d2a24; --muted:#5b6b63; --accent:#2f6b4f; --card:#fff; --line:#d9ddd5; --warn:#a33; }
-    * { box-sizing: border-box; }
-    body { margin:0; font:16px/1.5 system-ui, "Noto Sans Tamil", sans-serif; background:var(--bg); color:var(--fg); }
-    header { background:var(--accent); color:#fff; padding:12px 16px; display:flex; justify-content:space-between; align-items:center; }
-    header h1 { font-size:18px; margin:0; }
-    #net { font-size:13px; padding:2px 8px; border-radius:10px; background:rgba(255,255,255,.2); }
-    main { padding:16px; max-width:640px; margin:0 auto; }
-    .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:14px; }
-    .card h2 { font-size:16px; margin:0 0 8px; }
-    button { font:inherit; padding:10px 14px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; }
-    button.secondary { background:#fff; color:var(--accent); }
-    pre, #transcript { white-space:pre-wrap; word-break:break-word; font-size:14px; background:#f1f3ef; padding:8px; border-radius:6px; min-height:2.5em; }
-    .muted { color:var(--muted); font-size:14px; }
-    .err { color:var(--warn); }
-  </style>
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header>
-    <h1>ASHA Saathi · ஆஷா சாத்தி</h1>
+    <a href="#/" class="brand">ASHA Saathi · ஆஷா சாத்தி</a>
     <span id="net">…</span>
   </header>
-  <main id="app">
-    <div class="card">
-      <h2>Server</h2>
-      <pre id="health">checking…</pre>
-    </div>
-    <div class="card">
-      <h2>Phase 0: Tamil speech test · தமிழ் பேச்சு சோதனை</h2>
-      <p class="muted">Say a weight and a temperature, e.g. "எடை இரண்டரை கிலோ, வெப்பநிலை தொண்ணூற்றெட்டு புள்ளி நாலு".</p>
-      <p>
-        <button id="speak">🎤 Speak (ta-IN)</button>
-        <button id="speak-hi" class="secondary">hi-IN</button>
-      </p>
-      <div id="transcript"></div>
-      <p id="speech-status" class="muted"></p>
-    </div>
-    <p class="muted">Synthetic data only. Prototype for Build for Bharat. Visits screen comes in Phase 1.</p>
-  </main>
+  <main id="app"><p class="muted">Loading…</p></main>
+  <footer class="muted small">Prototype. Synthetic data only. The worker decides every referral.</footer>
   <script type="module" src="src/app.js"></script>
 </body>
 </html>

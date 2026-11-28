@@ -1,3 +1,130 @@
-// IndexedDB: beneficiaries, visits, filled PDFs, sync queue (Phase 1).
+// IndexedDB storage on the phone. Everything works offline; sync.js (Phase 5) uploads later.
+//
+// Stores:
+//   beneficiaries  key: id                 Annexure 1a card (mother + baby)
+//   visits         key: idempotency_key    confirmed visits (locked); index by beneficiary_id
+//   drafts         key: "<beneficiary_id>:<day>"  unsaved form values, saved on every change
+//   pdfs           key: idempotency_key    filled PDF blobs (Phase 4)
+//   meta           key: key                misc (demo seed date, worker name)
+import { addDays, isoDate } from "./schedule.js";
+
 export const DB_NAME = "asha-saathi";
 export const DB_VERSION = 1;
+
+let dbPromise;
+
+export function openDb() {
+  dbPromise ??= new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      db.createObjectStore("beneficiaries", { keyPath: "id" });
+      const visits = db.createObjectStore("visits", { keyPath: "idempotency_key" });
+      visits.createIndex("beneficiary_id", "beneficiary_id");
+      db.createObjectStore("drafts", { keyPath: "key" });
+      db.createObjectStore("pdfs", { keyPath: "idempotency_key" });
+      db.createObjectStore("meta", { keyPath: "key" });
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  return dbPromise;
+}
+
+function done(req) {
+  return new Promise((resolve, reject) => {
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function tx(store, mode = "readonly") {
+  return (await openDb()).transaction(store, mode).objectStore(store);
+}
+
+export const get = async (store, key) => done((await tx(store)).get(key));
+export const getAll = async (store) => done((await tx(store)).getAll());
+export const put = async (store, value) => done((await tx(store, "readwrite")).put(value));
+export const del = async (store, key) => done((await tx(store, "readwrite")).delete(key));
+
+export async function visitsFor(beneficiaryId) {
+  const store = await tx("visits");
+  const list = await done(store.index("beneficiary_id").getAll(beneficiaryId));
+  return list.sort((a, b) => a.visit_day - b.visit_day || a.confirmed_at.localeCompare(b.confirmed_at));
+}
+
+/** Latest confirmed visit per day (a correction is a new visit; the latest wins). */
+export function latestPerDay(visits) {
+  const byDay = new Map();
+  for (const v of visits) {
+    const prev = byDay.get(v.visit_day);
+    if (!prev || v.confirmed_at > prev.confirmed_at) byDay.set(v.visit_day, v);
+  }
+  return byDay;
+}
+
+export const draftKey = (beneficiaryId, day) => `${beneficiaryId}:${day}`;
+
+export async function saveDraft(beneficiaryId, day, values, fieldStatus) {
+  return put("drafts", { key: draftKey(beneficiaryId, day), beneficiary_id: beneficiaryId, visit_day: day, values, field_status: fieldStatus, updated_at: new Date().toISOString() });
+}
+
+export const loadDraft = (beneficiaryId, day) => get("drafts", draftKey(beneficiaryId, day));
+export const clearDraft = (beneficiaryId, day) => del("drafts", draftKey(beneficiaryId, day));
+
+async function clearAll() {
+  const db = await openDb();
+  const names = ["beneficiaries", "visits", "drafts", "pdfs", "meta"];
+  const t = db.transaction(names, "readwrite");
+  names.forEach((n) => t.objectStore(n).clear());
+  return new Promise((resolve, reject) => {
+    t.oncomplete = resolve;
+    t.onerror = () => reject(t.error);
+  });
+}
+
+/**
+ * Load the synthetic demo data. Dates are relative to today so the due list always has work.
+ * Runs once on first open; `force` wipes everything and seeds again ("Reset demo data").
+ */
+export async function seedDemo({ force = false, template } = {}) {
+  if (!force && (await get("meta", "seeded_on"))) return false;
+  if (force) await clearAll();
+  const today = isoDate();
+  const data = await (await fetch("assets/demo_beneficiaries.json")).json();
+  for (const src of data.beneficiaries) {
+    const { delivery_days_ago, discharge_mother_days_ago, discharge_baby_days_ago, past_visits = [], _demo, ...rest } = src;
+    const b = {
+      ...rest,
+      delivery_date: addDays(today, -delivery_days_ago),
+      discharge_date_mother: discharge_mother_days_ago == null ? null : addDays(today, -discharge_mother_days_ago),
+      discharge_date_baby: discharge_baby_days_ago == null ? null : addDays(today, -discharge_baby_days_ago),
+      created_at: new Date().toISOString(),
+      sync_status: "local",
+    };
+    await put("beneficiaries", b);
+    for (const pv of past_visits) {
+      const visitDate = addDays(b.delivery_date, pv.visit_day - 1);
+      await put("visits", {
+        // Stable, unique per mother + day, UUID-shaped.
+        idempotency_key: `d0000000-0000-4000-8${b.id.slice(-3)}-${String(pv.visit_day).padStart(12, "0")}`,
+        beneficiary_id: b.id,
+        template_id: template?.template_id ?? "hbnc_home_visit",
+        template_version: template?.version ?? 1,
+        visit_day: pv.visit_day,
+        visit_date: visitDate,
+        values: { visit_date: visitDate, ...pv.values },
+        field_status: {},
+        danger_matches: [],
+        danger_not_checked: [],
+        counselling_given: [],
+        confirmed_at: `${visitDate}T10:00:00.000Z`,
+        worker_name: b.asha_name,
+        capture: { source: "demo_seed" },
+        sync_status: "local",
+      });
+    }
+  }
+  await put("meta", { key: "seeded_on", value: today });
+  return true;
+}

@@ -1,5 +1,58 @@
-// Browser validation. Must match backend/app/validation.py (Phase 3).
+// Browser validation. Must match backend/app/validation.py.
 // null = never said; "unknown" = worker said "don't know". Never turn either into "no".
-export function validateValues(values, fields) {
-  throw new Error("Phase 3");
+
+const YES_NO = new Set(["yes", "no", "unknown"]);
+
+/** Error message for one value, or null when fine. */
+export function validateValue(field, value) {
+  if (value === null || value === undefined || value === "unknown") return null;
+  switch (field.type) {
+    case "yes_no":
+      return YES_NO.has(value) ? null : "must be yes / no / unknown";
+    case "integer":
+    case "number": {
+      if (typeof value !== "number" || Number.isNaN(value)) return "must be a number";
+      if (field.type === "integer" && !Number.isInteger(value)) return "must be a whole number";
+      if (field.min !== undefined && value < field.min) return `below ${field.min}`;
+      if (field.max !== undefined && value > field.max) return `above ${field.max}`;
+      return null;
+    }
+    case "text":
+    case "date":
+      if (typeof value !== "string") return "must be text";
+      if (value.length > (field.max_len ?? 200)) return "too long";
+      return null;
+    default:
+      return `unsupported type ${field.type}`;
+  }
+}
+
+/** { key: error } for all values; empty object means valid. */
+export function validateValues(values, fieldsByKey, { fromExtraction = false } = {}) {
+  const errors = {};
+  for (const [key, value] of Object.entries(values)) {
+    const field = fieldsByKey[key];
+    if (!field) {
+      errors[key] = "unknown field";
+      continue;
+    }
+    if (fromExtraction && field.worker_only && value !== null && value !== undefined) {
+      errors[key] = "worker-only field cannot be filled by extraction";
+      continue;
+    }
+    const err = validateValue(field, value);
+    if (err) errors[key] = err;
+  }
+  return errors;
+}
+
+/** Map of key -> field for a template. */
+export function fieldsByKey(template) {
+  return Object.fromEntries(template.sections.flatMap((s) => s.fields.map((f) => [f.key, f])));
+}
+
+/** True when a field is visible given current values (template `hidden_unless`). */
+export function isVisible(field, values) {
+  if (!field.hidden_unless) return true;
+  return Object.entries(field.hidden_unless).every(([k, v]) => values[k] === v);
 }

@@ -1,14 +1,16 @@
 // Service worker: cache the app shell, template, blank PDF and font so the app works offline.
 // Bump VERSION on every deploy (Phase 6: service worker versioning).
-const VERSION = "v0.1.0";
+const VERSION = "v0.2.0";
 const CACHE = `asha-saathi-${VERSION}`;
 const SHELL = [
   "./",
   "index.html",
+  "styles.css",
   "manifest.webmanifest",
   "assets/icon.svg",
   "assets/hbnc_home_visit.v1.json",
   "assets/HBNC_Blank_Forms_Annexure_1a_1b_1c.pdf",
+  "assets/demo_beneficiaries.json",
   "src/app.js",
   "src/schedule.js",
   "src/form_renderer.js",
@@ -37,6 +39,16 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.pathname.startsWith("/api/")) return; // network only
-  // Cache first for the shell, fall back to network.
-  e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request)));
+  // Network first (so a redeploy shows at once), cache as the offline fallback.
+  e.respondWith(
+    fetch(e.request)
+      .then((res) => {
+        if (res.ok && url.origin === location.origin) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(e.request, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || caches.match("index.html")))
+  );
 });

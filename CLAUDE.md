@@ -6,4 +6,5 @@
 - Hard rules: `null` (never said) and `"unknown"` (don't know) are never turned into `"no"`. Section D / `worker_only` fields never come from extraction. Danger display uses form wording only; medicine wording hidden on screen. Synthetic data only.
 - Blank-forms PDF pages are upright landscape 792 × 612 pt, origin bottom-left, no `/Rotate`. Rebuild with `python scripts/make_blank_forms.py`.
 - Frontend is plain ES modules, no build step. Bump `VERSION` in `frontend/sw.js` when shell files change.
-- Run: `docker compose up --build` (uses host Ollama via host.docker.internal). Tests: `cd backend; ..\.venv\Scripts\python -m pytest -q`.
+- Run: `docker compose up --build` (uses host Ollama via host.docker.internal). Tests: `cd backend; ..\.venv\Scripts\python -m pytest -q` and `node --test "frontend/tests/*.test.mjs"`.
+- `pdf_layout` in the template is generated: `python scripts/measure_layout.py` (needs pymupdf). Do not hand-edit it.

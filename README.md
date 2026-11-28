@@ -7,12 +7,12 @@ Voice-first HBNC (Home Based Newborn Care) home visit form for ASHA workers. The
 
 ## Status
 
-Phase 0 scaffold. See [docs/PLAN.md](docs/PLAN.md) for scope and phases, and [docs/ANALYSIS.md](docs/ANALYSIS.md) for findings and open questions.
+Phase 1 done. See [docs/PLAN.md](docs/PLAN.md) for scope and phases, and [docs/ANALYSIS.md](docs/ANALYSIS.md) for findings and open questions.
 
 | Phase | What | State |
 | --- | --- | --- |
 | 0 | Docker scaffold, health check, speech test page | done |
-| 1 | PWA shell, IndexedDB, schedule, form renderer, PDF box measuring | — |
+| 1 | PWA shell, IndexedDB, schedule, form renderer, PDF box measuring | done |
 | 2 | Voice, `/api/extract`, Tamil rule parser, eval | — |
 | 3 | Validation, follow-ups, danger rules, review, confirm | — |
 | 4 | Fill official PDF | — |
@@ -49,6 +49,14 @@ python -m venv .venv
 cd backend; ..\.venv\Scripts\python -m pytest -q
 ```
 
+```powershell
+node --test "frontend/tests/*.test.mjs"
+```
+
+### Demo data
+
+On first open the app loads 6 synthetic mothers from `frontend/assets/demo_beneficiaries.json`, dated relative to today: 5 are due today (days 1, 3, 7, 7, 14) and 1 is between visits. "Reset demo data" on the home screen re-seeds them.
+
 ## Layout
 
 ```
@@ -64,9 +72,10 @@ frontend/           PWA (plain ES modules, no build step)
   assets/hbnc_home_visit.v1.json              template: fields, danger rules, counselling, pdf_layout
   assets/HBNC_Blank_Forms_Annexure_1a_1b_1c.pdf  official blank forms, upright
   src/*.js          one module per concern (see docs/PLAN.md section 6)
-sample-data/        synthetic beneficiaries, test transcripts
+sample-data/        test transcripts for the extraction eval
 scripts/
   make_blank_forms.py   rebuilds the blank-forms PDF from the guidelines
+  measure_layout.py     reads the form's cell grid into template.pdf_layout (--check renders overlays)
   eval_extraction.py    accuracy numbers for the deck
 docs/               plan, analysis, source guidelines PDF
 ```
