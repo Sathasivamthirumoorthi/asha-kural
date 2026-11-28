@@ -1,0 +1,54 @@
+"""Server-side speech-to-text: Groq Whisper (free tier, for building) or Sarvam Saaras (Indic).
+
+The phone records a short clip (one section, < 30 s) and posts it to /api/transcribe. The API key
+stays on the server. Switching provider is a config change: STT_PROVIDER, STT_API_KEY, STT_MODEL.
+"""
+import httpx
+
+from .config import get_settings
+
+DEFAULT_MODELS = {"groq": "whisper-large-v3", "sarvam": "saaras:v4"}
+GROQ_URL = "https://api.groq.com/openai/v1/audio/transcriptions"
+SARVAM_URL = "https://api.sarvam.ai/speech-to-text"
+
+
+class SttError(Exception):
+    pass
+
+
+def enabled() -> bool:
+    s = get_settings()
+    return s.stt_provider in DEFAULT_MODELS and bool(s.stt_api_key)
+
+
+def model_name() -> str:
+    s = get_settings()
+    return s.stt_model or DEFAULT_MODELS.get(s.stt_provider, "")
+
+
+async def transcribe(audio: bytes, filename: str, content_type: str) -> str:
+    s = get_settings()
+    if not enabled():
+        raise SttError("server speech-to-text is not configured")
+    files = {"file": (filename, audio, content_type or "application/octet-stream")}
+    async with httpx.AsyncClient(timeout=s.stt_timeout_seconds) as client:
+        if s.stt_provider == "groq":
+            r = await client.post(
+                GROQ_URL,
+                headers={"Authorization": f"Bearer {s.stt_api_key}"},
+                files=files,
+                # Whisper wants ISO-639-1 ("ta"), not "ta-IN".
+                data={"model": model_name(), "language": s.stt_language.split("-")[0], "response_format": "json", "temperature": "0"},
+            )
+            r.raise_for_status()
+            return (r.json().get("text") or "").strip()
+        # Sarvam: "transcribe" mode normalises spoken numbers to digits.
+        r = await client.post(
+            SARVAM_URL,
+            headers={"api-subscription-key": s.stt_api_key},
+            files=files,
+            data={"model": model_name(), "mode": "transcribe", "language_code": s.stt_language},
+        )
+        r.raise_for_status()
+        body = r.json()
+        return (body.get("transcript") or body.get("text") or "").strip()

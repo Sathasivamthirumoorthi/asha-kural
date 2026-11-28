@@ -8,11 +8,23 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    llm_provider: str = "ollama"  # ollama | openai_compatible
+    # LLM (transcript -> form values)
+    llm_provider: str = "ollama"  # ollama | openai_compatible (Groq, Sarvam, OpenAI, ...)
     llm_base_url: str = "http://localhost:11434"
     llm_model: str = "qwen3:1.7b"
     llm_timeout_seconds: float = 15
     llm_api_key: str = ""
+    # openai_compatible only. "" = do not send; "null" = send null (Sarvam: reasoning off); else e.g. "low"
+    llm_reasoning_effort: str = ""
+    llm_json_strict: bool = True  # response_format json_schema with strict: true
+
+    # Speech-to-text on the server. "browser" = the phone's own Web Speech, nothing on the server.
+    stt_provider: str = "browser"  # browser | groq | sarvam
+    stt_api_key: str = ""
+    stt_model: str = ""  # default per provider: groq whisper-large-v3, sarvam saaras:v4
+    stt_language: str = "ta-IN"
+    stt_timeout_seconds: float = 30
+    stt_max_seconds: int = 28  # the phone stops recording here (Sarvam REST limit is 30 s)
 
     demo_anm_pin: str = ""
     max_transcript_chars: int = 2000

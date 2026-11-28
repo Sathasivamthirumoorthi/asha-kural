@@ -8,4 +8,5 @@
 - Frontend is plain ES modules, no build step. Bump `VERSION` in `frontend/sw.js` when shell files change.
 - Run: `docker compose up --build` (uses host Ollama via host.docker.internal). Tests: `cd backend; ..\.venv\Scripts\python -m pytest -q` and `node --test "frontend/tests/*.test.mjs"`.
 - Extraction: `frontend/src/rules_parser.js` (Tamil/English numbers, yes/no, cue words from the template's `voice_cues`) is the main path for numbers; the LLM only fills gaps (`extract_client.js` `mergeResults`). Eval: `node scripts/eval_extraction.mjs [--llm] --verbose`.
+- Providers are config only: LLM via `llm.py` (Ollama or OpenAI-compatible: Groq now, Sarvam later), server speech-to-text via `stt.py` + `/api/transcribe` (Groq Whisper / Sarvam Saaras; `STT_PROVIDER=browser` = phone speech). Keys live in `.env` only.
 - `pdf_layout` in the template is generated: `python scripts/measure_layout.py` (needs pymupdf). Do not hand-edit it.

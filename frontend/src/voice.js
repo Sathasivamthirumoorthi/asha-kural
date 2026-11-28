@@ -125,3 +125,74 @@ export function createRecognizer({ lang = "ta-IN", onText, onError, onEnd } = {}
   rec.onend = () => onEnd?.();
   return rec;
 }
+
+// ---------------------------------------------------------------- server speech-to-text
+
+/** True when this browser can record audio for server speech-to-text. */
+export function recordingSupported() {
+  return Boolean(globalThis.MediaRecorder && navigator.mediaDevices?.getUserMedia);
+}
+
+/**
+ * Record one clip for /api/transcribe (Groq Whisper or Sarvam). Stops itself at maxSeconds.
+ * onTick(seconds), onStop(blob), onError(message, code).
+ */
+export function createRecorder({ maxSeconds = 28, onTick, onStop, onError } = {}) {
+  let rec = null;
+  let stream = null;
+  let timer = null;
+  const chunks = [];
+  const cleanup = () => {
+    clearInterval(timer);
+    stream?.getTracks().forEach((t) => t.stop());
+  };
+  return {
+    async start() {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, noiseSuppression: true, echoCancellation: true } });
+      } catch (err) {
+        const code = err.name === "NotAllowedError" ? "not-allowed" : "audio-capture";
+        onError?.(code === "not-allowed" ? ERRORS["not-allowed"] : ERRORS["audio-capture"], code);
+        return;
+      }
+      const type = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"].find((t) => MediaRecorder.isTypeSupported?.(t)) ?? "";
+      rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+      rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+      rec.onstop = () => {
+        cleanup();
+        onStop?.(new Blob(chunks, { type: rec.mimeType || "audio/webm" }));
+      };
+      rec.start();
+      const t0 = Date.now();
+      timer = setInterval(() => {
+        const s = Math.floor((Date.now() - t0) / 1000);
+        onTick?.(s);
+        if (s >= maxSeconds) this.stop();
+      }, 250);
+    },
+    stop() {
+      if (rec?.state === "recording") rec.stop();
+    },
+    abort() {
+      if (rec) rec.onstop = cleanup;
+      if (rec?.state === "recording") rec.stop();
+      else cleanup();
+    },
+  };
+}
+
+/** Upload a clip; returns the text. Throws on any failure (the panel then falls back). */
+export async function transcribeOnServer(blob, { timeoutMs = 35000 } = {}) {
+  const ext = blob.type.includes("mp4") ? "m4a" : blob.type.includes("ogg") ? "ogg" : "webm";
+  const form = new FormData();
+  form.append("file", blob, `clip.${ext}`);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const r = await fetch("/api/transcribe", { method: "POST", body: form, signal: ctrl.signal });
+    if (!r.ok) throw new Error(`server ${r.status}`);
+    return (await r.json()).text ?? "";
+  } finally {
+    clearTimeout(timer);
+  }
+}

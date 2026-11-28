@@ -21,7 +21,15 @@ Phase 2 done. See [docs/PLAN.md](docs/PLAN.md) for scope and phases, and [docs/A
 
 ## Run locally
 
-Needs Docker Desktop. For extraction, [Ollama](https://ollama.com) running on your machine with a model pulled (`ollama pull qwen3:1.7b`).
+Needs Docker Desktop. The LLM and server speech-to-text are set in `.env` (see [.env.example](.env.example)):
+
+| Use | `.env` | Key |
+| --- | --- | --- |
+| Building / testing (now) | Groq: `LLM_MODEL=openai/gpt-oss-120b`, `STT_PROVIDER=groq` (Whisper large-v3) | Groq API key in `LLM_API_KEY` and `STT_API_KEY` |
+| Later | Sarvam: `LLM_MODEL=sarvam-105b`, `STT_PROVIDER=sarvam` (Saaras v4) | Sarvam key |
+| Free, local | Ollama `qwen3:1.7b` | none (weak on Tamil) |
+
+Without keys the app still works: the phone uses its own speech recognition and the rule parser. After editing `.env`, restart with `docker compose up -d --force-recreate`.
 
 ```powershell
 copy .env.example .env      # then set DEMO_ANM_PIN

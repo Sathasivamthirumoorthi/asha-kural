@@ -1,6 +1,6 @@
 """ASHA Saathi API + static frontend.
 
-Working: /api/health, /api/extract (Phase 2). Other routes are stubs that return 501
+Working: /api/health, /api/extract, /api/transcribe (Phase 2). Other routes are stubs that return 501
 and name the phase that builds them (see docs/PLAN.md section 12).
 """
 import time
@@ -8,10 +8,10 @@ from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 
 import httpx
-from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi import FastAPI, File, Header, HTTPException, Request, UploadFile
 from fastapi.staticfiles import StaticFiles
 
-from . import extraction, llm
+from . import extraction, llm, stt
 from .config import get_settings
 from .db import init_db
 from .models import Beneficiary, ExtractRequest, ExtractResponse
@@ -46,6 +46,8 @@ async def health():
         "status": "ok",
         "template": f"{t['template_id']}.v{t['version']}",
         "llm": {"provider": s.llm_provider, "model": s.llm_model, "reachable": await llm.ping()},
+        # The phone records audio for the server only when this is enabled; else it uses its own speech.
+        "stt": {"provider": s.stt_provider if stt.enabled() else "browser", "model": stt.model_name() if stt.enabled() else None, "language": s.stt_language, "max_seconds": s.stt_max_seconds},
         "emergency_number": s.emergency_number,
     }
 
@@ -90,6 +92,24 @@ async def extract(req: ExtractRequest, request: Request):
     except (httpx.HTTPError, KeyError, ValueError) as e:
         # The phone falls back to its rule parser.
         raise HTTPException(status_code=503, detail=f"LLM unavailable: {type(e).__name__}") from None
+
+
+@app.post("/api/transcribe")
+async def transcribe(request: Request, file: UploadFile = File(...)):
+    """Audio clip (one section) -> text, via the configured provider. The key never leaves the server."""
+    if not stt.enabled():
+        raise HTTPException(status_code=404, detail="Server speech-to-text is off (STT_PROVIDER=browser)")
+    audio = await file.read(get_settings().max_upload_mb * 1024 * 1024 + 1)
+    if len(audio) > get_settings().max_upload_mb * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Audio too large")
+    if not audio:
+        raise HTTPException(status_code=400, detail="Empty audio")
+    rate_limit(request)
+    try:
+        text = await stt.transcribe(audio, file.filename or "clip.webm", file.content_type or "audio/webm")
+    except (httpx.HTTPError, stt.SttError, ValueError) as e:
+        raise HTTPException(status_code=503, detail=f"Speech-to-text unavailable: {type(e).__name__}") from None
+    return {"text": text, "provider": get_settings().stt_provider, "model": stt.model_name()}
 
 
 @app.post("/api/visits")

@@ -92,3 +92,9 @@ tar --exclude=./.git --exclude=./.venv --exclude=./data -cf - . | docker build -
 docker compose up -d --no-build
 ```
 Proper fix: move the repo out of OneDrive (e.g. `C:\dev\asha-saathi`).
+
+### Providers (decided 28 Nov, late)
+- Build and test on **Groq free tier**: LLM `openai/gpt-oss-120b` (strict JSON schema, reasoning low), speech-to-text `whisper-large-v3` via `/api/transcribe`.
+- Switch to **Sarvam** when the key arrives: `sarvam-105b` (reasoning off) and Saaras v4 (`mode=transcribe` normalises numbers to digits). Config only; request formats are covered by tests with mocked calls, not yet by a live Sarvam call.
+- With server speech-to-text on, the phone records a clip (≤ 28 s), uploads it, and shows the text for checking before Fill form. No live text while speaking in this mode. Offline or on failure: keyboard-mic mode.
+- Grok (xAI) skipped: text only, no confirmed free tier. Local `qwen3:1.7b` dropped after the eval.

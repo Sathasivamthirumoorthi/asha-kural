@@ -8,10 +8,22 @@ import { h, renderSection } from "./form_renderer.js";
 import { actionableVisit, babyDay, isoDate, nextVisit, visitPlan } from "./schedule.js";
 import * as store from "./store.js";
 import { fieldsByKey, isVisible, validateValues } from "./validation.js";
-import { createRecognizer, createSession, speechSupported } from "./voice.js";
+import { createRecognizer, createRecorder, createSession, recordingSupported, speechSupported, transcribeOnServer } from "./voice.js";
 
 const app = document.getElementById("app");
 // Speech errors that mean "use the keyboard mic instead" (offline, blocked or missing service).
+// Server speech-to-text settings from /api/health (null = use the phone's own speech).
+let SERVER_STT = null;
+async function loadServerConfig() {
+  if (!navigator.onLine) return;
+  try {
+    const r = await fetch("/api/health", { cache: "no-store" });
+    const j = await r.json();
+    SERVER_STT = j.stt && j.stt.provider !== "browser" ? j.stt : null;
+  } catch {
+    /* offline or server down: keep the last known setting */
+  }
+}
 const KEYBOARD_ERRORS = new Set(["network", "service-not-allowed", "language-not-supported", "unsupported", "not-allowed", "audio-capture"]);
 /** Replace the screen; accepts nested arrays and skips null/false. */
 const show = (...nodes) => app.replaceChildren(...nodes.flat(Infinity).filter((n) => n !== null && n !== undefined && n !== false));
@@ -280,6 +292,46 @@ async function renderVisit(id, day, { edit = false } = {}) {
 
     let typed = false;
     textarea.addEventListener("input", () => (typed = true));
+
+    // Engine 1: server speech-to-text (Groq Whisper now, Sarvam later): record a clip, upload, show text.
+    const useServer = Boolean(SERVER_STT) && navigator.onLine && recordingSupported();
+    let asr = useServer ? `${SERVER_STT.provider}:${SERVER_STT.model}` : `web-speech:${lang}`;
+    const fmtSecs = (s) => `0:${String(s).padStart(2, "0")}`;
+    const makeRecorder = () =>
+      createRecorder({
+        maxSeconds: SERVER_STT?.max_seconds ?? 28,
+        onTick: (s) => {
+          statusEl.className = "muted small";
+          statusEl.textContent = `● Recording ${fmtSecs(s)} / ${fmtSecs(SERVER_STT?.max_seconds ?? 28)} · பேசுங்கள், முடிந்ததும் Stop`;
+        },
+        onError: (msg) => keyboardMode(msg),
+        onStop: async (blob) => {
+          panel.classList.remove("listening");
+          stopBtn.hidden = true;
+          statusEl.textContent = `Transcribing… (${SERVER_STT.provider})`;
+          try {
+            const text = await transcribeOnServer(blob);
+            if (!panel.isConnected) return;
+            textarea.value = [textarea.value.trim(), text].filter(Boolean).join(" ");
+            againBtn.hidden = false;
+            statusEl.textContent = text ? "Check the text, fix it if needed, then Fill form." : "Nothing heard. Speak again or type.";
+          } catch (err) {
+            if (panel.isConnected) keyboardMode(`Server speech-to-text failed (${err.message}).`);
+          }
+        },
+      });
+    let recorder = null;
+    function startRecording() {
+      kb = false;
+      panel.classList.remove("keyboard");
+      panel.classList.add("listening");
+      stopBtn.hidden = false;
+      againBtn.hidden = true;
+      recorder = makeRecorder();
+      recorder.start();
+    }
+
+    // Engine 2: the phone's own Web Speech (live text).
     const session = createSession({
       lang,
       onText: (fin, interim) => {
@@ -322,13 +374,15 @@ async function renderVisit(id, day, { edit = false } = {}) {
     }
     const close = () => {
       session.abort();
+      recorder?.abort();
       panel.remove();
       backdrop.remove();
     };
-    stopBtn.onclick = () => session.stop();
+    stopBtn.onclick = () => (useServer ? recorder?.stop() : session.stop());
     againBtn.onclick = () => {
       typed = false;
-      session.start();
+      if (useServer) startRecording();
+      else session.start();
     };
     cancelBtn.onclick = close;
     backdrop.onclick = close;
@@ -338,15 +392,18 @@ async function renderVisit(id, day, { edit = false } = {}) {
         statusEl.textContent = "Nothing heard yet. Speak or type first.";
         return;
       }
+      if (kb) asr = "keyboard";
       close();
-      runExtraction(transcript, { section, field, lang });
+      runExtraction(transcript, { section, field, lang, asr });
     };
-    if (!navigator.onLine || !speechSupported()) keyboardMode(navigator.onLine ? "This browser has no speech recognition." : "");
+    if (!navigator.onLine) keyboardMode("");
+    else if (useServer) startRecording();
+    else if (!speechSupported()) keyboardMode("This browser has no speech recognition.");
     else session.start();
   }
 
-  async function runExtraction(transcript, { section, field, lang }) {
-    const entry = { at: new Date().toISOString(), lang, transcript, section: section?.id ?? null, field: field?.key ?? null };
+  async function runExtraction(transcript, { section, field, lang, asr }) {
+    const entry = { at: new Date().toISOString(), lang, asr, transcript, section: section?.id ?? null, field: field?.key ?? null };
     state.capture.push(entry);
     if (field) {
       const r = extractField(transcript, field);
@@ -430,7 +487,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
       counselling_given: [], // Phase 3
       confirmed_at: now,
       worker_name: values.asha_name,
-      capture: { source: state.capture.length ? "voice+manual" : "manual", asr: state.capture.length ? `web-speech ${template.language?.primary ?? "ta-IN"}` : null, voice: state.capture },
+      capture: { source: state.capture.length ? "voice+manual" : "manual", voice: state.capture },
       corrects: latest.get(day)?.idempotency_key ?? null,
       sync_status: "local",
     });
@@ -541,6 +598,8 @@ function showNet() {
 
 async function main() {
   addEventListener("online", showNet);
+  addEventListener("online", loadServerConfig);
+  loadServerConfig();
   addEventListener("offline", showNet);
   showNet();
   template = await (await fetch("assets/hbnc_home_visit.v1.json")).json();
