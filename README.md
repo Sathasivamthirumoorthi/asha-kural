@@ -7,7 +7,7 @@ Voice-first HBNC (Home Based Newborn Care) home visit form for ASHA workers. The
 
 ## Status
 
-Phase 3 done. See [docs/PLAN.md](docs/PLAN.md) for scope and phases, and [docs/ANALYSIS.md](docs/ANALYSIS.md) for findings and open questions.
+Phase 4 done. See [docs/PLAN.md](docs/PLAN.md) for scope and phases, and [docs/ANALYSIS.md](docs/ANALYSIS.md) for findings and open questions.
 
 | Phase | What | State |
 | --- | --- | --- |
@@ -15,7 +15,7 @@ Phase 3 done. See [docs/PLAN.md](docs/PLAN.md) for scope and phases, and [docs/A
 | 1 | PWA shell, IndexedDB, schedule, form renderer, PDF box measuring | done |
 | 2 | Voice, `/api/extract`, Tamil rule parser, eval | done |
 | 3 | Validation, follow-ups, danger rules, review, confirm | done |
-| 4 | Fill official PDF | — |
+| 4 | Fill official PDF | done |
 | 5 | Sync, ANM view | — |
 | 6 | Deploy | — |
 
@@ -74,6 +74,10 @@ node scripts/eval_extraction.mjs --verbose          # rule parser only
 node scripts/eval_extraction.mjs --llm --verbose    # + Ollama via /api/extract, and the merged result (server running)
 ```
 
+### Official PDF
+
+Saving a visit fills the official form on the phone (pdf-lib, offline): the 1a card (top copy) and the 1c form pages, one day column per visit, all earlier visits of the baby included. Sample output: [day 7, low-weight baby](docs/images/filled_1c_page19_meena_day7.png), [referral row](docs/images/filled_1c_page21_referral.png), [1a card](docs/images/filled_1a_card_meena.png). Regenerate samples: `node scripts/sample_pdf.mjs <out_dir>`.
+
 ### Demo data
 
 On first open the app loads 6 synthetic mothers from `frontend/assets/demo_beneficiaries.json`, dated relative to today: 5 are due today (days 1, 3, 7, 7, 14) and 1 is between visits. "Reset demo data" on the home screen re-seeds them.
@@ -97,6 +101,7 @@ sample-data/        test transcripts for the extraction eval
 scripts/
   make_blank_forms.py   rebuilds the blank-forms PDF from the guidelines
   measure_layout.py     reads the form's cell grid into template.pdf_layout (--check renders overlays)
+  sample_pdf.mjs        fills the official PDF for 3 synthetic visits (alignment check)
   eval_extraction.mjs    accuracy numbers for the deck (rules / llm / hybrid)
 docs/               plan, analysis, source guidelines PDF
 ```

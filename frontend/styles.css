@@ -116,3 +116,4 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .timer-panel { text-align: center; }
 .breath-count { font-size: 64px; font-weight: 700; color: var(--accent); line-height: 1.1; margin-top: 8px; }
 .breath-tap { width: 100%; padding: 28px 10px; margin: 12px 0 4px; font-size: 18px; border-radius: 14px; }
+.pdf-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }

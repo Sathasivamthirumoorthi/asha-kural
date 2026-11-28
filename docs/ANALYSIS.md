@@ -125,3 +125,13 @@ Proper fix: move the repo out of OneDrive (e.g. `C:\dev\asha-saathi`).
 - Review screen: fix-list for invalid values, danger panel with the emergency number (from config, `tel:` link), **Section D for the worker** (the app never fills it), still-empty questions as follow-ups (null stays null, "don't know" stays "unknown"), counselling checklist (app addition), all answers with LLM ones flagged. Save is disabled until the worker ticks "I checked these answers with the mother". Saved screen shows the next visit date.
 - Breath timer (app addition): 60 s countdown with a tap-per-breath counter; fills the breath count, which derives E7.
 - Checked in the browser (mobile size): Meena day 7, weight 1.7 kg (day 3: 1.85) → 2 refer + 1 advise, page 20; referral ticked by the worker; record saved with danger, not-checked and counselling; next visit Day 14. Newborn death and the breath timer checked too.
+
+## 8. Phase 4: official PDF (28 Nov, night)
+
+- `pdf_fill.js` fills page 1 (1a card, top copy) and pages 4-7 (1c). 1b (Day 1 first exam) is left out (out of scope), so the PDF has 5 pages, ~290 KB.
+- Day column per visit; earlier visits of the same baby fill their own columns. Y / N / ? / blank. Values shrink to fit; long text wraps, never overflows.
+- **Referral details** (date, reason, place) do not fit a 24-pt day cell; the form's "Action taken by ASHA" column is blank on D1/D2, so they go there as "Day 7: 28/11/2026 · reason · place".
+- **1a choices** (place, sex, mode, still birth, breastfeeding, registration) are marked with an oval around the printed option. Option positions were found by clustering the glyph outlines (`CARD_OPTIONS` in `measure_layout.py`).
+- **Tamil text:** pdf-lib does no complex-script shaping (prebase vowel signs would print in the wrong order), so non-Latin text is drawn by the browser on a canvas and embedded as a PNG. Checked: "தொப்புள் சிவப்பு" renders correctly. No font download needed.
+- Checked: 3 synthetic cases rendered with Node (`scripts/sample_pdf.mjs`), every value inside its cell; in the browser, save → PDF built in 0.8 s and stored in IndexedDB for sync. The browser pane cannot display PDFs, so the browser-made file was checked by structure (5 pages, title, one embedded Tamil image on the Section D page), not visually.
+- Vendored: `frontend/vendor/pdf-lib.min.js` (pdf-lib 1.17.1, MIT, 525 KB), cached by the service worker for offline use.

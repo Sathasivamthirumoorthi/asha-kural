@@ -6,6 +6,7 @@
 import { extractField, extractSection } from "./extract_client.js";
 import { checkDanger } from "./danger_rules.js";
 import { h, renderField, renderSection } from "./form_renderer.js";
+import { buildPdfForBaby } from "./pdf_fill.js";
 import { actionableVisit, babyDay, isoDate, nextVisit, visitPlan } from "./schedule.js";
 import * as store from "./store.js";
 import { fieldsByKey, isVisible, validateValues } from "./validation.js";
@@ -148,6 +149,7 @@ async function renderBeneficiary(id) {
     h("a", { href: "#/", class: "back" }, "← Visits"),
     h("h2", { class: "screen-title" }, b.mother_name),
     cardSummary(b),
+    pdfButtons(b, null),
     h(
       "div",
       { class: "card" },
@@ -170,6 +172,46 @@ function emptyValues() {
   return Object.fromEntries(Object.keys(FIELDS).map((k) => [k, null]));
 }
 
+// ---------- official PDF ----------
+
+/** Fill the official form for this baby (all confirmed visits, latest per day). */
+async function pdfForBaby(b) {
+  const visits = await store.visitsFor(b.id);
+  return buildPdfForBaby(template, b, visits);
+}
+
+const pdfName = (b, day) => `HBNC_${b.mother_name.replace(/\W+/g, "_")}_${day ? `day${day}` : "all"}_SYNTHETIC.pdf`;
+
+/** "Open PDF" / "Download" buttons. `preset` = a Blob already made (e.g. right after saving). */
+function pdfButtons(b, day, preset = null) {
+  let blob = preset;
+  const status = h("span", { class: "muted small" });
+  const get = async () => {
+    if (blob) return blob;
+    status.textContent = "Preparing the official form…";
+    try {
+      blob = await pdfForBaby(b);
+      status.textContent = "";
+      return blob;
+    } catch (err) {
+      status.textContent = `Could not make the PDF: ${err.message}`;
+      throw err;
+    }
+  };
+  const open = h("button", { type: "button", onclick: async () => window.open(URL.createObjectURL(await get()), "_blank") }, "📄 Open official form (PDF)");
+  const dl = h("button", {
+    type: "button",
+    class: "secondary",
+    onclick: async () => {
+      const a = h("a", { href: URL.createObjectURL(await get()), download: pdfName(b, day) });
+      document.body.append(a);
+      a.click();
+      a.remove();
+    },
+  }, "⬇ Download");
+  return h("div", { class: "pdf-actions" }, open, dl, status);
+}
+
 /** Read-only view of a confirmed (locked) visit. */
 function renderLockedVisit(b, day, visit) {
   const rows = template.sections.flatMap((s) =>
@@ -186,6 +228,7 @@ function renderLockedVisit(b, day, visit) {
       ? h("div", { class: "card danger-panel" }, h("h3", {}, "Danger signs recorded at this visit"), matches.map((m) => h("div", { class: `danger ${m.kind}` }, h("div", { class: "danger-kind" }, `${m.kind} · form page ${m.page}`), h("div", {}, m.text))), referralNote(visit.values))
       : null,
     h("div", { class: "card" }, rows.length ? rows : h("p", { class: "muted" }, "No values recorded.")),
+    pdfButtons(b, day),
     h("button", {
       class: "secondary",
       onclick: async () => {
@@ -593,6 +636,14 @@ async function renderVisit(id, day, { edit = false } = {}) {
     };
     await store.put("visits", visit);
     await store.clearDraft(id, day);
+    // Fill the official form now and keep it on the phone (uploaded with the visit in Phase 5).
+    let pdfBlob = null;
+    try {
+      pdfBlob = await pdfForBaby(b);
+      await store.put("pdfs", { idempotency_key: visit.idempotency_key, beneficiary_id: id, visit_day: day, blob: pdfBlob, created_at: new Date().toISOString() });
+    } catch (err) {
+      console.warn("PDF fill failed", err);
+    }
     const next = nextVisit(b, [...latest.keys(), day], today);
     const refer = visit.danger_matches.filter((m) => m.kind === "refer");
     show(
@@ -603,6 +654,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
       refer.length
         ? h("div", { class: "card danger-card" }, h("strong", {}, `${refer.length} danger sign(s) on the form say refer.`), h("div", {}, `Emergency: `, h("a", { href: `tel:${EMERGENCY}` }, EMERGENCY)), referralNote(values))
         : null,
+      h("div", { class: "card" }, h("div", { class: "muted small" }, "Official HBNC form (Annexure 1a + 1c), filled for all visits of this baby"), pdfButtons(b, day, pdfBlob)),
       h("p", {}, h("a", { href: "#/", class: "button" }, "← Back to visits"), " ", h("a", { href: `#/visit/${id}/${day}`, class: "muted" }, "View saved visit")),
     );
   }
