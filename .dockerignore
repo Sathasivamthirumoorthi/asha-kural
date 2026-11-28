@@ -9,3 +9,4 @@ scripts
 backend/tests
 .venv
 venv
+models

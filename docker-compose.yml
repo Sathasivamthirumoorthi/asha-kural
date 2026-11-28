@@ -11,6 +11,9 @@ services:
       - "8000:8000"
     volumes:
       - data:/data
+      # Optional on-device AI: Gemma model files served at /models/ (keep them outside OneDrive).
+      # Set GEMMA_MODELS_DIR in .env, e.g. C:/Users/Admin/gemma-models
+      - ${GEMMA_MODELS_DIR:-./models}:/app/frontend/models:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"  # reach host Ollama on Linux too
     restart: unless-stopped

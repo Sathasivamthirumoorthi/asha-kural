@@ -71,8 +71,8 @@
           $("loadStatus").textContent = `${p.file ?? "model"} ${Math.round(p.progress ?? 0)}%`;
         }
       });
-      results.load = { ok: true, seconds: (performance.now() - t0) / 1000 };
-      $("loadStatus").textContent = `Loaded in ${results.load.seconds.toFixed(0)} s`;
+      results.load = { ok: true, seconds: (performance.now() - t0) / 1000, source: m.source };
+      $("loadStatus").textContent = `Loaded in ${results.load.seconds.toFixed(0)} s (from ${m.source})`;
       ["eval", "clip", "rec"].forEach((id) => ($(id).disabled = false));
     } catch (err) {
       results.load = { ok: false, error: String(err?.message ?? err) };

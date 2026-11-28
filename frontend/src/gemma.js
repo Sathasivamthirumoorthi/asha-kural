@@ -26,14 +26,36 @@ export async function webgpuInfo() {
   }
 }
 
+/** True when our own server has the model files (/models/<id>/...): no Hugging Face needed. */
+async function localModelAvailable() {
+  try {
+    const r = await fetch(`/models/${MODEL_ID}/config.json`, { method: "HEAD", cache: "no-store" });
+    return r.ok;
+  } catch {
+    return false;
+  }
+}
+
+export let modelSource = null;
+
 /** Load once. onProgress({status, file, progress, loaded, total}). */
 export function loadGemma(onProgress = () => {}) {
   loaded ??= (async () => {
     lib = await import(/* @vite-ignore */ TRANSFORMERS_URL);
+    if (await localModelAvailable()) {
+      // Served by our own server (offline-capable, no 3.4 GB internet download).
+      lib.env.localModelPath = new URL("/models/", location.href).href;
+      lib.env.allowLocalModels = true;
+      lib.env.allowRemoteModels = false;
+      lib.env.useBrowserCache = false; // the files are already on this device; avoid a second 3.4 GB copy
+      modelSource = "local server";
+    } else {
+      modelSource = "huggingface.co";
+    }
     const t0 = performance.now();
     const processor = await lib.AutoProcessor.from_pretrained(MODEL_ID);
     const model = await lib.Gemma4ForConditionalGeneration.from_pretrained(MODEL_ID, { dtype: "q4f16", device: "webgpu", progress_callback: onProgress });
-    return { processor, model, loadSeconds: (performance.now() - t0) / 1000 };
+    return { processor, model, loadSeconds: (performance.now() - t0) / 1000, source: modelSource };
   })();
   loaded.catch(() => (loaded = null)); // allow a retry after a failure
   return loaded;
