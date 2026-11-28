@@ -98,3 +98,19 @@ Proper fix: move the repo out of OneDrive (e.g. `C:\dev\asha-saathi`).
 - Switch to **Sarvam** when the key arrives: `sarvam-105b` (reasoning off) and Saaras v4 (`mode=transcribe` normalises numbers to digits). Config only; request formats are covered by tests with mocked calls, not yet by a live Sarvam call.
 - With server speech-to-text on, the phone records a clip (≤ 28 s), uploads it, and shows the text for checking before Fill form. No live text while speaking in this mode. Offline or on failure: keyboard-mic mode.
 - Grok (xAI) skipped: text only, no confirmed free tier. Local `qwen3:1.7b` dropped after the eval.
+
+### Groq results (28 Nov, night) — `node scripts/eval_extraction.mjs --llm --delay 13000 --verbose`
+
+| Engine | Field accuracy | Wrongly filled | Time per section |
+| --- | --- | --- | --- |
+| Rule parser | 45/45 | 0 | ~2 ms |
+| Groq `openai/gpt-oss-120b` (reasoning low, strict JSON) | 43/45 (96%) | 0 | 1.8 s |
+| Rules + Groq (what the app does) | 45/45 | 0 | 1.8 s |
+
+- Groq misses: B-04 self-correction "நூத்தி ரெண்டு இல்ல சாரி நூறு" → **92** (want 100); B-01 "வலிப்பு எதுவும் இல்லை" → null. Confirms: numbers from the rule parser, LLM fills gaps and is marked "check this".
+- **Free-tier quota: 8,000 tokens/min and 1,000 requests/day for gpt-oss-120b; one section ≈ 1,400 tokens → about 5 sections/min.** Enough for one worker doing a visit; not for many judges at once. On quota the server returns 429 and the phone uses the rule parser. Eval needs `--delay 13000`.
+- Speech-to-text (Groq `whisper-large-v3`), checked with a synthetic **English** clip (no Tamil TTS voice on this PC):
+  - `STT_LANGUAGE=auto`: "Weight 2.5 kilograms. Temperature 98.4. No yellowness in the eyes. BCG given." → extraction 2.5 kg, 98.4 °F, jaundice no, BCG yes. 6 s for a 470 KB WAV.
+  - `STT_LANGUAGE=ta-IN`: Whisper **translated** the English into garbled Tamil. Forcing Tamil may hurt code-mixed speech (BCG, OPV, weight).
+  - **Not yet measured: Whisper on real Tamil speech.** Test on the demo phone with both `ta-IN` and `auto`.
+- Testing note: `curl` in Git Bash on Windows garbles Tamil in `-d` JSON; use Node or Python to call the API.

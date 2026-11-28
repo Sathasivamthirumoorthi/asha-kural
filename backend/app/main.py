@@ -89,6 +89,10 @@ async def extract(req: ExtractRequest, request: Request):
     rate_limit(request)
     try:
         return await extraction.extract(req.section, req.transcript)
+    except httpx.HTTPStatusError as e:
+        if e.response.status_code == 429:  # provider quota (Groq free tier: 8K tokens/min)
+            raise HTTPException(status_code=429, detail="LLM rate limit, try again shortly") from None
+        raise HTTPException(status_code=503, detail=f"LLM unavailable: HTTP {e.response.status_code}") from None
     except (httpx.HTTPError, KeyError, ValueError) as e:
         # The phone falls back to its rule parser.
         raise HTTPException(status_code=503, detail=f"LLM unavailable: {type(e).__name__}") from None

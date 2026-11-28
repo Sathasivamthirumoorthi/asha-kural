@@ -7,6 +7,7 @@
 //   node scripts/eval_extraction.mjs                       # rules only
 //   node scripts/eval_extraction.mjs --llm                 # + llm and hybrid, server at http://localhost:8000
 //   node scripts/eval_extraction.mjs --llm --base-url http://localhost:8000 --verbose
+//   node scripts/eval_extraction.mjs --llm --delay 13000 --verbose   # Groq free tier pacing
 import { readFileSync } from "node:fs";
 import { mergeResults } from "../frontend/src/extract_client.js";
 import { parseSection } from "../frontend/src/rules_parser.js";
@@ -15,18 +16,25 @@ const args = process.argv.slice(2);
 const useLlm = args.includes("--llm");
 const verbose = args.includes("--verbose");
 const baseUrl = args.includes("--base-url") ? args[args.indexOf("--base-url") + 1] : "http://localhost:8000";
+// Pause between LLM calls (ms). Groq free tier: 8K tokens/min, ~1.4K tokens per call -> use --delay 13000.
+const delayMs = args.includes("--delay") ? Number(args[args.indexOf("--delay") + 1]) : 0;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const root = new URL("../", import.meta.url);
 const template = JSON.parse(readFileSync(new URL("frontend/assets/hbnc_home_visit.v1.json", root), "utf8"));
 const { items } = JSON.parse(readFileSync(new URL("sample-data/transcripts.json", root), "utf8"));
 const sectionFields = (id) => template.sections.find((s) => s.id === id).fields;
 
-async function llm(section, transcript) {
+async function llm(section, transcript, retries = 2) {
   const r = await fetch(`${baseUrl}/api/extract`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ section, transcript }),
   });
+  if (r.status === 429 && retries > 0) {
+    await sleep(20000); // provider quota window
+    return llm(section, transcript, retries - 1);
+  }
   if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
   return r.json();
 }
@@ -62,6 +70,7 @@ for (const item of items) {
   score("rules", item, rules.values);
 
   if (useLlm) {
+    if (delayMs) await sleep(delayMs);
     t0 = performance.now();
     try {
       const out = await llm(item.section, item.transcript);

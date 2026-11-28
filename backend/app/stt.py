@@ -32,14 +32,12 @@ async def transcribe(audio: bytes, filename: str, content_type: str) -> str:
         raise SttError("server speech-to-text is not configured")
     files = {"file": (filename, audio, content_type or "application/octet-stream")}
     async with httpx.AsyncClient(timeout=s.stt_timeout_seconds) as client:
+        auto = s.stt_language in ("", "auto")
         if s.stt_provider == "groq":
-            r = await client.post(
-                GROQ_URL,
-                headers={"Authorization": f"Bearer {s.stt_api_key}"},
-                files=files,
-                # Whisper wants ISO-639-1 ("ta"), not "ta-IN".
-                data={"model": model_name(), "language": s.stt_language.split("-")[0], "response_format": "json", "temperature": "0"},
-            )
+            data = {"model": model_name(), "response_format": "json", "temperature": "0"}
+            if not auto:
+                data["language"] = s.stt_language.split("-")[0]  # Whisper wants ISO-639-1 ("ta")
+            r = await client.post(GROQ_URL, headers={"Authorization": f"Bearer {s.stt_api_key}"}, files=files, data=data)
             r.raise_for_status()
             return (r.json().get("text") or "").strip()
         # Sarvam: "transcribe" mode normalises spoken numbers to digits.
@@ -47,7 +45,7 @@ async def transcribe(audio: bytes, filename: str, content_type: str) -> str:
             SARVAM_URL,
             headers={"api-subscription-key": s.stt_api_key},
             files=files,
-            data={"model": model_name(), "mode": "transcribe", "language_code": s.stt_language},
+            data={"model": model_name(), "mode": "transcribe", **({} if auto else {"language_code": s.stt_language})},
         )
         r.raise_for_status()
         body = r.json()

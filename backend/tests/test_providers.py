@@ -68,6 +68,19 @@ def test_transcribe_providers(client, env, monkeypatch, provider, model, url_par
         assert seen["data"]["language_code"] == "ta-IN" and seen["data"]["mode"] == "transcribe"
 
 
+def test_transcribe_auto_language(client, env, monkeypatch):
+    env(stt_provider="groq", stt_api_key="k", stt_language="auto")
+    seen = {}
+
+    async def fake_post(self, url, headers=None, files=None, data=None):
+        seen.update(data=data)
+        return httpx.Response(200, json={"text": "ok"}, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", fake_post)
+    assert client.post("/api/transcribe", files={"file": ("a.webm", b"x", "audio/webm")}).status_code == 200
+    assert "language" not in seen["data"]
+
+
 def test_transcribe_errors(client, env, monkeypatch):
     env(stt_provider="groq", stt_api_key="k", max_upload_mb="1")
     assert client.post("/api/transcribe", files={"file": ("a.webm", b"", "audio/webm")}).status_code == 400

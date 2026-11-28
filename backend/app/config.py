@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     stt_provider: str = "browser"  # browser | groq | sarvam
     stt_api_key: str = ""
     stt_model: str = ""  # default per provider: groq whisper-large-v3, sarvam saaras:v4
-    stt_language: str = "ta-IN"
+    stt_language: str = "ta-IN"  # "auto" = let the provider detect (better for English / code-mixed speech)
     stt_timeout_seconds: float = 30
     stt_max_seconds: int = 28  # the phone stops recording here (Sarvam REST limit is 30 s)
 
