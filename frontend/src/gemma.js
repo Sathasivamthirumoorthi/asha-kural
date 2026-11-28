@@ -44,7 +44,7 @@ export function loadGemma(onProgress = () => {}) {
     lib = await import(/* @vite-ignore */ TRANSFORMERS_URL);
     if (await localModelAvailable()) {
       // Served by our own server (offline-capable, no 3.4 GB internet download).
-      lib.env.localModelPath = new URL("/models/", location.href).href;
+      lib.env.localModelPath = "/models/"; // a path, not a full URL (a full URL breaks tokenizer loading)
       lib.env.allowLocalModels = true;
       lib.env.allowRemoteModels = false;
       lib.env.useBrowserCache = false; // the files are already on this device; avoid a second 3.4 GB copy
