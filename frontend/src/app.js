@@ -130,8 +130,20 @@ async function renderHome() {
       ? h("div", { class: "card stale-banner" }, h("span", {}, `Demo data is from ${fmtDate(seededOn)}. Reset it so today's visits are correct.`), h("button", { class: "secondary", onclick: resetDemo }, "Reset demo data"))
       : null;
 
+  // Without the model, voice in a no-signal village falls back to the keyboard mic: ask once, early.
+  await refreshOnDevice().catch(() => {});
+  const voiceBanner = ON_DEVICE.ready
+    ? null
+    : h(
+        "div",
+        { class: "card voice-setup-banner" },
+        h("span", {}, h("strong", { class: "ta" }, "🎤 இணையம் இல்லாமல் பேச"), h("span", { class: "en" }, "Speak even with no internet: download offline voice once, on Wi-Fi.")),
+        h("a", { class: "button", href: "#/voice-setup" }, "Set up"),
+      );
+
   show(
     staleBanner,
+    voiceBanner,
     h("h2", { class: "screen-title" }, h("span", { class: "ta" }, "இன்றைய வருகைகள்"), h("span", { class: "en" }, `Visits due today · ${fmtDate(today)}`)),
     due.length ? due.map(card) : h("p", { class: "muted" }, "No visits due today."),
     h("h2", { class: "screen-title" }, h("span", { class: "ta" }, "மற்ற தாய்மார்கள்"), h("span", { class: "en" }, "Other mothers")),
@@ -465,11 +477,32 @@ async function renderVisit(id, day, { edit = false } = {}) {
       panel.classList.add("keyboard");
       interimEl.textContent = "";
       statusEl.className = "keyboard-hint";
-      statusEl.replaceChildren(
-        h("strong", {}, navigator.onLine ? "⌨️🎤 விசைப்பலகை மைக் · Use the keyboard mic" : "⌨️🎤 இணையம் இல்லை · Offline voice"),
-        h("span", {}, "Tap the 🎤 on your keyboard and speak in Tamil, then press Fill form. விசைப்பலகையில் உள்ள 🎤 ஐ அழுத்திப் பேசுங்கள்."),
-        reason ? h("span", { class: "muted small" }, reason) : null,
+      panel.insertBefore(statusEl, textarea); // steps first, then the box they point to
+      const step = (n, ta, en) => h("li", {}, h("span", { class: "step-n" }, n), h("span", {}, h("span", { class: "ta" }, ta), h("span", { class: "en" }, en)));
+      // A picture of the keyboard's top row with its mic ringed: words alone were not clear enough.
+      const keyboardPic = h(
+        "div",
+        { class: "kb-pic", "aria-hidden": "true" },
+        h("div", { class: "kb-bar" }, h("span", {}, "☺"), h("span", {}, "⚙"), h("span", {}, "…"), h("span", { class: "kb-mic" }, "🎤")),
+        h("div", { class: "kb-keys" }, "அ  ஆ  இ  ஈ  உ  ஊ  எ"),
       );
+      statusEl.replaceChildren(...[
+        h("strong", {}, navigator.onLine ? "🎤 விசைப்பலகை மைக் மூலம் பேசுங்கள் · Speak using the keyboard mic" : "📴 இணையம் இல்லை · No internet: speak using the keyboard mic"),
+        h(
+          "ol",
+          { class: "kb-steps" },
+          step("1", "கீழே உள்ள பெட்டியைத் தட்டுங்கள்", "Tap the white box below. The keyboard opens."),
+          step("2", "விசைப்பலகையின் மேலே உள்ள 🎤 ஐ அழுத்துங்கள்", "Press the 🎤 at the top of the keyboard (see picture)."),
+          step("3", "தமிழில் பேசுங்கள், எழுத்து பெட்டியில் வரும்", "Speak in Tamil. The words appear in the box."),
+          step("4", "\"நிரப்பு\" பொத்தானை அழுத்துங்கள்", "Press Fill form · நிரப்பு."),
+        ),
+        keyboardPic,
+        h("span", { class: "muted small" }, "No 🎤 on the keyboard, or it needs internet? Just type the answers in the box."),
+        !ON_DEVICE.ready
+          ? h("span", { class: "small" }, "💡 Speak without the keyboard, even offline: on Wi-Fi go to Home → ", h("a", { href: "#/voice-setup", onclick: () => close() }, "Offline voice"), " and download it once.")
+          : null,
+        reason ? h("span", { class: "muted small" }, reason) : null,
+      ].filter(Boolean));
       textarea.focus();
     }
     const close = () => {
@@ -497,7 +530,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
       runExtraction(transcript, { section, field, lang, asr });
     };
     if (useRecorder) startRecording();
-    else if (!navigator.onLine) keyboardMode(ON_DEVICE.ready ? "" : "Tip: download Offline voice (home screen) to speak without internet.");
+    else if (!navigator.onLine) keyboardMode("");
     else if (!speechSupported()) keyboardMode("This browser has no speech recognition.");
     else session.start();
   }
