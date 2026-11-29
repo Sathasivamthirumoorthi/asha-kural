@@ -55,8 +55,6 @@ function label(field, voice) {
       : null,
     h("span", { class: "ta" }, field.label_ta),
     h("span", { class: "en" }, field.label_en, field.unit ? ` (${field.unit === "F" ? "°F" : field.unit})` : ""),
-    field.worker_only ? h("span", { class: "tag" }, "worker only") : null,
-    field.app_addition ? h("span", { class: "tag" }, "app addition") : null,
   );
 }
 
@@ -166,7 +164,7 @@ export function renderSection(section, state, onChange, voice) {
       "h2",
       {},
       h("span", { class: "ta" }, section.title_ta),
-      h("span", { class: "en" }, `${section.title_en} · form page ${section.book_page}`),
+      h("span", { class: "en" }, section.title_en),
       h("span", { class: "count" }, `${filled}/${visible.length}`),
     ),
     voice?.onSpeakSection && visible.some(canSpeak)

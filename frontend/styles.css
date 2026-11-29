@@ -238,3 +238,14 @@ html[data-lang="en"] .speak-text .en { color: #fff; }
 @media (prefers-reduced-motion: reduce) {
   .voice-wave i, .speak-wave i, .voice-orb, .voice-orb::after { animation: none !important; transition: none !important; }
 }
+
+/* Testing tools are hidden from the ASHA (tap the version line 5 times) */
+.tools-only { display: none; }
+html.tools .tools-only { display: block; }
+.version-line { padding: 14px 0 6px; text-align: center; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); user-select: none; }
+.tools-title { margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 10px; }
+.tools-card { border-style: dashed; }
+.ready-line { font-weight: 600; color: var(--accent); }
+.ready-line .ta, .ready-line .en { display: inline; }
+.ready-line .en::before { content: " · "; }
+html[data-lang="en"] .ready-line .en::before { content: ""; }

@@ -85,6 +85,17 @@ async function clearAll() {
 }
 
 /**
+ * True when the demo data is from an earlier day and the phone holds only demo data: no visit
+ * the worker made, no form half-filled. Then it is safe to load the demo again for today.
+ */
+export async function onlyDemoData() {
+  const seeded = (await get("meta", "seeded_on"))?.value;
+  if (!seeded || seeded === isoDate()) return false;
+  const [visits, drafts] = await Promise.all([getAll("visits"), getAll("drafts")]);
+  return drafts.length === 0 && visits.every((v) => v.capture?.source === "demo_seed");
+}
+
+/**
  * Load the synthetic demo data. Dates are relative to today so the due list always has work.
  * Runs once on first open; `force` wipes everything and seeds again ("Reset demo data").
  */

@@ -18,6 +18,28 @@ import { BACKUP, MODELS, chosenModel, clearGpuFailure, deviceInfo, isDownloaded,
 
 const app = document.getElementById("app");
 // Speech errors that mean "use the keyboard mic instead" (offline, blocked or missing service).
+// Testing tools (reset demo data, speech test, voice details) are hidden from the ASHA.
+// Turn on: tap the version line in "More" 5 times, or open the app with ?tools=1.
+const TOOLS_KEY = "asha-saathi-tools";
+const APP_VERSION = "1.6";
+function toolsOn() {
+  try {
+    if (new URLSearchParams(location.search).get("tools") === "1") localStorage.setItem(TOOLS_KEY, "1");
+    return localStorage.getItem(TOOLS_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+function setTools(on) {
+  try {
+    if (on) localStorage.setItem(TOOLS_KEY, "1");
+    else localStorage.removeItem(TOOLS_KEY);
+  } catch {
+    /* ignore */
+  }
+  document.documentElement.classList.toggle("tools", on);
+}
+
 // "Install app": Chrome fires beforeinstallprompt when the PWA can be installed (HTTPS, manifest, SW).
 let installPrompt = null;
 addEventListener("beforeinstallprompt", (e) => {
@@ -127,7 +149,7 @@ async function renderHome() {
     route();
   };
   const staleBanner =
-    seededOn && seededOn !== today
+    toolsOn() && seededOn && seededOn !== today
       ? h("div", { class: "card stale-banner" }, h("span", {}, `Demo data is from ${fmtDate(seededOn)}. Reset it so today's visits are correct.`), h("button", { class: "secondary", onclick: resetDemo }, "Reset demo data"))
       : null;
 
@@ -172,10 +194,36 @@ async function renderHome() {
       h("div", { class: "more-title" }, "More · மேலும்"),
       h("button", { class: "install-app", hidden: !installPrompt, onclick: installApp }, "📲 Install app · செயலியாக நிறுவு"),
       h("a", { href: "#/voice-setup", class: "more-row" }, h("span", {}, "🎤 Offline voice"), h("span", { class: "muted small" }, ON_DEVICE.ready ? "Ready ✓" : "Not set up")),
-      h("a", { href: "#/anm", class: "more-row" }, h("span", {}, "🧑‍⚕️ ANM view (supervisor)"), h("span", { class: "muted small" }, "PIN")),
-      h("button", { class: "more-row", type: "button", onclick: resetDemo }, h("span", {}, "↺ Reset demo data"), h("span", { class: "muted small" }, "this phone")),
-      h("a", { href: "#/dev", class: "more-row" }, h("span", {}, "🧪 Speech test"), h("span", { class: "muted small" }, "for testing")),
+      h("a", { href: "#/anm", class: "more-row" }, h("span", {}, "🧑‍⚕️ Supervisor (ANM)"), h("span", { class: "muted small" }, "PIN")),
+      toolsOn() ? h("div", { class: "more-title tools-title" }, "Testing tools") : null,
+      toolsOn() ? h("button", { class: "more-row", type: "button", onclick: resetDemo }, h("span", {}, "↺ Reset demo data"), h("span", { class: "muted small" }, "this phone")) : null,
+      toolsOn() ? h("a", { href: "#/dev", class: "more-row" }, h("span", {}, "🧪 Speech test"), h("span", { class: "muted small" }, "")) : null,
+      versionLine(),
     ),
+  );
+}
+
+/** "ASHA Saathi 1.6": tapping it 5 times turns the hidden testing tools on or off. */
+function versionLine() {
+  let taps = 0;
+  let timer = null;
+  return h(
+    "div",
+    {
+      class: "version-line",
+      onclick: () => {
+        taps++;
+        clearTimeout(timer);
+        timer = setTimeout(() => (taps = 0), 1500);
+        if (taps < 5) return;
+        taps = 0;
+        const on = !toolsOn();
+        setTools(on);
+        toast(on ? "Testing tools on" : "Testing tools off");
+        route();
+      },
+    },
+    `ASHA Saathi ${APP_VERSION}`,
   );
 }
 
@@ -278,7 +326,7 @@ function cardSummary(b) {
   return h(
     "div",
     { class: "card summary" },
-    h("div", { class: "muted small" }, "Mother-Newborn Home Visit Card (Annexure 1a)"),
+    h("div", { class: "muted small" }, "Mother-Newborn Home Visit Card"),
     h(
       "div",
       { class: "grid2" },
@@ -379,7 +427,7 @@ function renderLockedVisit(b, day, visit) {
     h("h2", { class: "screen-title" }, `Day ${day} visit`, " ", chip("done")),
     h("p", { class: "muted" }, `Confirmed ${new Date(visit.confirmed_at).toLocaleString("en-IN")}. A confirmed visit is locked. `, syncLine(visit.idempotency_key)),
     matches.length
-      ? h("div", { class: "card danger-panel" }, h("h3", {}, "Danger signs recorded at this visit"), matches.map((m) => h("div", { class: `danger ${m.kind}` }, h("div", { class: "danger-kind" }, `${m.kind} · form page ${m.page}`), h("div", {}, m.text))), referralNote(visit.values))
+      ? h("div", { class: "card danger-panel" }, h("h3", {}, "Danger signs recorded at this visit"), matches.map((m) => h("div", { class: `danger ${m.kind}` }, h("div", { class: "danger-kind" }, KIND[m.kind] ? `${KIND[m.kind].icon} ${KIND[m.kind].ta} · ${KIND[m.kind].en}` : m.kind), h("div", {}, m.text))), referralNote(visit.values))
       : null,
     h("div", { class: "card" }, rows.length ? rows : h("p", { class: "muted" }, "No values recorded.")),
     pdfButtons(b, day),
@@ -625,7 +673,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
               statusEl.textContent = "";
             }
           } catch (err) {
-            if (panel.isConnected) keyboardMode(`${onDevice ? "On-device" : "Server"} speech-to-text failed (${err.message}).`);
+            if (panel.isConnected) keyboardMode(`Voice could not be written down this time.${toolsOn() ? ` (${onDevice ? "on-device" : "server"}: ${err.message})` : ""}`);
           }
         },
       });
@@ -882,7 +930,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
     return h(
       "div",
       { class: "card" },
-      h("h3", {}, h("span", { class: "ta" }, "ஆலோசனை"), h("span", { class: "en" }, "Counselling given"), h("span", { class: "tag" }, "app addition")),
+      h("h3", {}, h("span", { class: "ta" }, "ஆலோசனை"), h("span", { class: "en" }, "Counselling given")),
       c.items.map((it) => {
         const box = h("input", { type: "checkbox", checked: state.counselling.has(it.key) });
         box.addEventListener("change", () => {
@@ -963,7 +1011,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
       refer.length
         ? h("div", { class: "card danger-card" }, h("strong", {}, `${refer.length} danger sign(s) on the form say refer.`), h("div", {}, `Emergency: `, h("a", { href: `tel:${EMERGENCY}` }, EMERGENCY)), referralNote(values))
         : null,
-      h("div", { class: "card" }, h("div", { class: "muted small" }, "Full official HBNC form (Annexure 1a, 1b, 1c), filled for all visits of this baby"), pdfButtons(b, day, pdfBlob)),
+      h("div", { class: "card" }, h("div", { class: "muted small" }, "Official HBNC form, filled for all visits of this baby"), pdfButtons(b, day, pdfBlob)),
       h("p", {}, h("a", { href: "#/", class: "button" }, "← Back to visits"), " ", h("a", { href: `#/visit/${id}/${day}`, class: "muted" }, "View saved visit")),
     );
   }
@@ -1023,14 +1071,16 @@ function referralNote(values) {
   return h("div", { class: "muted small" }, parts.length ? `Section D: ${parts.join(", ")}.` : "Section D: no referral recorded. The decision is yours.");
 }
 
+/** How each kind of danger sign is shown (the form's own wording follows it). */
+const KIND = {
+  refer: { icon: "⚠", ta: "பரிந்துரை", en: "Form says refer" },
+  watch: { icon: "👁", ta: "தினமும் பார்க்கவும்", en: "Form says visit every day" },
+  advise: { icon: "ℹ", ta: "ஆலோசனை", en: "Form says advise" },
+  record: { icon: "✎", ta: "பதிவு", en: "Form says record" },
+};
+
 /** Danger signs from the form, plus questions that were not checked. */
 function renderDangerPanel({ matches, notChecked }, { compact = false } = {}) {
-  const KIND = {
-    refer: { icon: "⚠", ta: "பரிந்துரை", en: "Form says refer" },
-    watch: { icon: "👁", ta: "தினமும் பார்க்கவும்", en: "Form says visit every day" },
-    advise: { icon: "ℹ", ta: "ஆலோசனை", en: "Form says advise" },
-    record: { icon: "✎", ta: "பதிவு", en: "Form says record" },
-  };
   const refer = matches.filter((m) => m.kind === "refer").length;
   return h(
     "div",
@@ -1040,7 +1090,7 @@ function renderDangerPanel({ matches, notChecked }, { compact = false } = {}) {
       h(
         "div",
         { class: `danger ${m.kind}` },
-        h("div", { class: "danger-kind" }, `${KIND[m.kind].icon} ${KIND[m.kind].ta} · ${KIND[m.kind].en} · form page ${m.page}`),
+        h("div", { class: "danger-kind" }, `${KIND[m.kind].icon} ${KIND[m.kind].ta} · ${KIND[m.kind].en}`),
         h("div", {}, m.text),
       ),
     ),
@@ -1171,8 +1221,8 @@ function showSyncState(state) {
   const el = document.getElementById("sync");
   el.hidden = false;
   el.className = `sync-badge ${running ? "running" : pending ? "pending" : rejected ? "rejected" : "done"}`;
-  el.textContent = running ? "↻ Syncing…" : pending ? `↻ ${pending} to sync` : rejected ? `⚠ ${rejected} refused` : "✓ Synced";
-  el.title = navigator.onLine ? "Tap to sync now" : "Offline: will sync when online";
+  el.textContent = running ? "↻ Sending…" : pending ? `↻ ${pending} to send` : rejected ? `⚠ ${rejected} not sent` : "✓ Synced";
+  el.title = navigator.onLine ? "Tap to send now" : "No internet: will send when online";
   document.querySelectorAll("[data-sync-status]").forEach((n) => n.dispatchEvent(new CustomEvent("syncchange")));
 }
 
@@ -1185,11 +1235,11 @@ function syncLine(visitKey) {
     const v = await store.get("visits", visitKey);
     if (mine !== seq) return; // a newer refresh started: never show an older state
     if (!v) el.textContent = "";
-    else if (v.sync_status === "synced") el.textContent = "✓ Synced to the server";
-    else if (v.sync_status === "rejected") el.textContent = `⚠ Server refused this visit: ${v.sync_error ?? ""}`;
-    else if (!navigator.onLine) el.textContent = "Saved on this phone · will sync when online";
-    else if (SYNC_STATE.running) el.textContent = "↻ Saved on this phone · syncing…";
-    else el.textContent = "Saved on this phone · server not reachable, will retry (tap ↻ to try now)";
+    else if (v.sync_status === "synced") el.textContent = "✓ Sent to your supervisor";
+    else if (v.sync_status === "rejected") el.textContent = `⚠ This visit could not be sent. Tell your supervisor.${toolsOn() ? ` (${v.sync_error ?? ""})` : ""}`;
+    else if (!navigator.onLine) el.textContent = "Saved on this phone · will send when there is internet";
+    else if (SYNC_STATE.running) el.textContent = "↻ Saved on this phone · sending…";
+    else el.textContent = "Saved on this phone · will send when the network works";
   };
   el.addEventListener("syncchange", refresh);
   refresh();
@@ -1267,7 +1317,7 @@ async function renderAnm() {
       onclick: async () => {
         verifyBtn.disabled = true;
         try {
-          await anmFetch(`/api/visits/${v.id}/verify`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ verified_by: "ANM (demo)" }) });
+          await anmFetch(`/api/visits/${v.id}/verify`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ verified_by: "ANM" }) });
           renderAnm();
         } catch (err) {
           status.textContent = err.message;
@@ -1310,7 +1360,7 @@ async function renderAnm() {
 
   show(
     h("a", { href: "#/", class: "back" }, "← Visits"),
-    h("h2", { class: "screen-title" }, h("span", { class: "ta" }, "ANM பார்வை"), h("span", { class: "en" }, `ANM view · ${current} visits · ${verifiedCount} verified`)),
+    h("h2", { class: "screen-title" }, h("span", { class: "ta" }, "ANM பார்வை"), h("span", { class: "en" }, `Supervisor (ANM) · ${current} visits · ${verifiedCount} verified`)),
     visits.length ? null : h("p", { class: "card muted" }, "No visits synced yet."),
     [...byMother.values()].map((m) => h("div", { class: "card" }, h("h3", {}, m.name), m.visits.sort((a, b) => a.visit_day - b.visit_day || b.confirmed_at.localeCompare(a.confirmed_at)).map(row))),
     h(
@@ -1318,7 +1368,7 @@ async function renderAnm() {
       { class: "footer-actions" },
       h("button", { class: "secondary", onclick: () => renderAnm() }, "↻ Refresh"),
       h("button", { class: "link", onclick: () => { setPin(null); location.hash = "#/"; } }, "Lock"),
-      h("button", {
+      !toolsOn() ? null : h("button", {
         class: "link",
         onclick: async (e) => {
           const btn = e.currentTarget;
@@ -1392,7 +1442,9 @@ async function renderVoiceSetup() {
         const progress = (label) => (p) => {
           if (p.status === "progress" && p.total > 5e6) {
             bar.value = p.progress ?? 0;
-            status.textContent = `${label}${p.file?.split("/").pop()} · ${Math.round((p.loaded ?? 0) / 1e6)} / ${Math.round((p.total ?? 0) / 1e6)} MB`;
+            status.textContent = toolsOn()
+              ? `${label}${p.file?.split("/").pop()} · ${Math.round((p.loaded ?? 0) / 1e6)} / ${Math.round((p.total ?? 0) / 1e6)} MB`
+              : `Downloading… ${Math.round(p.progress ?? 0)}% · keep this screen open`;
           }
         };
         await loadWhisper(key, progress(""));
@@ -1402,11 +1454,11 @@ async function renderVoiceSetup() {
         status.textContent = `✓ Ready offline (${((performance.now() - t0) / 1000).toFixed(0)} s).`;
         renderVoiceSetup();
       } catch (err) {
-        status.textContent = `Download failed: ${err.message}. Try again on Wi-Fi.`;
+        status.textContent = `Download stopped. Check the Wi-Fi and try again.${toolsOn() ? ` (${err.message})` : ""}`;
         download.disabled = false;
       }
     },
-  }, `⬇ Download for offline use · ${m.sizeMB + (m.device === "webgpu" ? MODELS[BACKUP].sizeMB : 0)} MB`);
+  }, `⬇ Download · ${m.sizeMB + (m.device === "webgpu" ? MODELS[BACKUP].sizeMB : 0)} MB (use Wi-Fi)`);
 
   let rec = null;
   const testBtn = h("button", {
@@ -1423,56 +1475,57 @@ async function renderVoiceSetup() {
         },
         onStop: async (blob) => {
           rec = null;
-          testBtn.textContent = "🎤 Test: speak in Tamil";
-          status.textContent = "Transcribing on this phone…";
+          testBtn.textContent = "🎤 Try it: speak in Tamil";
+          status.textContent = "Writing it down on this phone…";
           try {
             const r = await transcribeOnDevice(await toMono16k(blob), { lang: "ta-IN", model: key });
             result.hidden = false;
-            result.textContent = `${r.text || "(nothing heard)"}\n\n${MODELS[r.model].label} · ${r.seconds.toFixed(1)} s${r.fellBack ? " · the phone's graphics chip stopped, so a CPU model was used" : ""}`;
+            result.textContent = (r.text || "(nothing heard, try again)") + (toolsOn() ? `\n\n${MODELS[r.model].label} · ${r.seconds.toFixed(1)} s${r.fellBack ? " · GPU stopped, CPU model used" : ""}` : "");
             const parsed = numbersIn(r.text);
-            status.textContent = parsed.length ? `Numbers the form would read: ${parsed.join(", ")}` : "";
+            status.textContent = toolsOn() && parsed.length ? `Numbers the form would read: ${parsed.join(", ")}` : r.text ? "✓ Voice works on this phone without internet." : "";
           } catch (err) {
-            status.textContent = `Failed: ${err.message}`;
+            status.textContent = `Voice could not be written down. Try again.${toolsOn() ? ` (${err.message})` : ""}`;
           }
         },
       });
       testBtn.textContent = "■ Stop";
       rec.start();
     },
-  }, "🎤 Test: speak in Tamil");
+  }, "🎤 Try it: speak in Tamil");
 
+  const tools = toolsOn();
   show(
     h("a", { href: "#/", class: "back" }, "← Visits"),
-    h("h2", { class: "screen-title" }, h("span", { class: "ta" }, "இணையம் இல்லாத குரல்"), h("span", { class: "en" }, "Offline voice · Whisper on this phone")),
+    h("h2", { class: "screen-title" }, h("span", { class: "ta" }, "இணையம் இல்லாமல் குரல்"), h("span", { class: "en" }, "Voice without internet")),
     h(
       "div",
       { class: "card" },
-      h("div", {}, dev.webgpu ? `✓ WebGPU${dev.f16 ? " with 16-bit floats" : " (no 16-bit floats)"}${dev.gpu ? ` · ${dev.gpu}` : ""}` : "No WebGPU: voice runs on the CPU"),
-      h("div", { class: "muted small" }, dev.isolated ? `CPU: ${dev.cores ?? "?"} cores · multi-core voice on` : "CPU: one core only (multi-core not available in this browser)"),
-      dev.memoryGB ? h("div", { class: "muted small" }, `Device memory: about ${dev.memoryGB} GB`) : null,
-      h("div", { class: "muted small" }, `Recommended for this phone: ${MODELS[dev.recommended].label}`),
-      dev.gpuFailed
-        ? h(
-            "div",
-            { class: "small gpu-note" },
-            "⚠ This phone's graphics chip stopped while running the turbo model, so a CPU model is used. ",
-            h("button", { class: "link", type: "button", onclick: () => { clearGpuFailure(); location.reload(); } }, "Try the accurate model again"),
-          )
-        : null,
-      h("p", {}, h("label", {}, "Model ", choice)),
-      h("p", { class: ON_DEVICE.ready ? "" : "muted" }, ON_DEVICE.ready ? `✓ ${m.label} is on this phone: voice works in airplane mode.` : `${m.label} is not downloaded yet.`),
-      ON_DEVICE.ready ? null : download,
+      h("p", {}, h("span", { class: "ta" }, "ஒரு முறை Wi-Fi-இல் பதிவிறக்கவும். பிறகு இணையம் இல்லாத இடத்திலும் நீங்கள் பேசுவதை போனே எழுதும்."), h("span", { class: "en" }, "Download once on Wi-Fi. After that, the phone writes down what you say even where there is no signal.")),
+      ON_DEVICE.ready
+        ? h("p", { class: "ready-line" }, "✓ ", h("span", { class: "ta" }, "இந்த போனில் தயார்"), h("span", { class: "en" }, "Ready on this phone"))
+        : download,
       bar,
       status,
     ),
-    h(
-      "div",
-      { class: "card" },
-      h("label", { class: "check-row" }, always, h("span", {}, h("span", { class: "ta" }, "இணையம் இருந்தாலும் இதைப் பயன்படுத்து"), h("span", { class: "en" }, "Use on-device voice even when online (otherwise only when offline)"))),
-      h("p", {}, testBtn),
-      result,
-    ),
-    h("p", { class: "muted small" }, "The model is stored in this browser. Nothing you say leaves the phone in this mode. If the browser clears its storage, download again."),
+    ON_DEVICE.ready ? h("div", { class: "card" }, h("p", {}, testBtn), result) : null,
+    h("p", { class: "muted small" }, "What you say stays on this phone in this mode."),
+    tools
+      ? h(
+          "div",
+          { class: "card tools-card" },
+          h("div", { class: "more-title" }, "Testing tools · voice details"),
+          h("div", {}, dev.webgpu ? `✓ WebGPU${dev.f16 ? " with 16-bit floats" : " (no 16-bit floats)"}${dev.gpu ? ` · ${dev.gpu}` : ""}` : "No WebGPU: voice runs on the CPU"),
+          h("div", { class: "muted small" }, dev.isolated ? `CPU: ${dev.cores ?? "?"} cores · multi-core voice on` : "CPU: one core only (not cross-origin isolated)"),
+          dev.memoryGB ? h("div", { class: "muted small" }, `Device memory: about ${dev.memoryGB} GB`) : null,
+          h("div", { class: "muted small" }, `Recommended: ${MODELS[dev.recommended].label} · in use: ${m.label}${ON_DEVICE.ready ? " (downloaded)" : ""}`),
+          dev.gpuFailed
+            ? h("div", { class: "small" }, "⚠ GPU stopped with the turbo model earlier. ", h("button", { class: "link", type: "button", onclick: () => { clearGpuFailure(); location.reload(); } }, "Try turbo again"))
+            : null,
+          h("p", {}, h("label", {}, "Model ", choice)),
+          h("label", { class: "check-row" }, always, h("span", {}, "Use on-device voice even when online")),
+          ON_DEVICE.ready ? null : h("p", {}, testBtn),
+        )
+      : null,
   );
 }
 
@@ -1515,7 +1568,11 @@ async function main() {
   }
   template = await (await fetch(activeForm()?.template ?? "assets/hbnc_home_visit.v1.json")).json();
   FIELDS = fieldsByKey(template);
+  setTools(toolsOn());
   await store.seedDemo({ template });
+  // Demo mothers are dated from the day they were loaded. On a later day, load them again for
+  // today, but only when the phone holds nothing but demo data (never touch real work).
+  if (await store.onlyDemoData()) await store.seedDemo({ force: true, template });
   addEventListener("hashchange", route);
   onSyncChange(showSyncState);
   document.getElementById("lang")?.addEventListener("click", () => openLangPicker());
