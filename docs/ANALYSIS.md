@@ -173,3 +173,11 @@ Bugs found while testing offline:
 Bug found and fixed: the service worker's update cleanup deleted **every** other cache, including `transformers-cache` (the downloaded Whisper model), so each app update silently removed offline voice. Now it deletes only old `asha-saathi-*` caches; verified by shipping an update (model kept) and guarded by `sw_shell.test.mjs`.
 UX fix: the voice panel now says "Allow the microphone if Chrome asks" until recording starts.
 Still to do by a person: speak into the 🎤 in the visit form (live microphone), and the same flow on the Samsung S23 in airplane mode after deploy.
+
+## 11. Phase 6: live on Render (29 Nov)
+
+- **https://asha-saathi-1eih.onrender.com** — Render Blueprint (`render.yaml`): free Docker web service + free Postgres (1 GB, deleted 30 days after creation), Singapore, from `main` (commit 3cd6e94). Secrets (Groq key x2, ANM PIN) entered by the user in Render; never in the repo.
+- Storage moved to Postgres when `DATABASE_URL` is set; filled PDFs are stored in the database (free disk is wiped on restart). All 24 backend tests pass on SQLite and on a real Postgres 16.
+- **Checked on the live link:** health OK, Groq reachable; Groq extraction 1.3 s (2.5 kg, 98.4 °F, jaundice no); beneficiary + visit with PDF stored (201), same visit again → 200 "already stored" (no duplicate); **after a service restart (Render event 4:31 PM) the visit and its PDF were still there**; app served over HTTPS with the service worker active, demo data synced, and Chrome showed the "Install app" button.
+- Known: free plan sleeps after 15 min idle (~1 min wake-up); Groq free tier ~5 extractions/min; Whisper models download from Hugging Face on first use of "Offline voice".
+- A synthetic test mother "Test Live" was created by the live test; remove it with the ANM view's "Reset server demo data" before judging.

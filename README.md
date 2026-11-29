@@ -19,6 +19,10 @@ Phase 5 done. See [docs/PLAN.md](docs/PLAN.md) for scope and phases, and [docs/A
 | 5 | Sync, ANM view | done |
 | 6 | Deploy | — |
 
+## Live link
+
+**https://asha-saathi-1eih.onrender.com** (Render free plan, Singapore; synthetic data only). It sleeps after 15 min without visitors: the first request then takes about a minute.
+
 ## Deploy
 
 Render (free): see [docs/DEPLOY.md](docs/DEPLOY.md). `render.yaml` creates the web service and a free Postgres database.
