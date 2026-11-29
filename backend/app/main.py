@@ -3,6 +3,7 @@
 Routes: health, extract (LLM), transcribe (speech-to-text), and sync: beneficiaries and visits
 (idempotent, client UUIDs), plus the ANM view (PIN): visit list, PDFs, verify. See docs/PLAN.md section 11.
 """
+import secrets
 import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
@@ -30,9 +31,20 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="ASHA Saathi", version="0.1.0", lifespan=lifespan)
 
 
+_pin_fails: deque = deque()
+PIN_FAILS_PER_MIN = 10
+
+
 def require_pin(x_anm_pin: str | None) -> None:
+    """A 4-digit PIN is guessable: after 10 wrong tries in a minute, every PIN try waits (429)."""
     pin = get_settings().demo_anm_pin
-    if not pin or x_anm_pin != pin:
+    now = time.monotonic()
+    while _pin_fails and now - _pin_fails[0] > 60:
+        _pin_fails.popleft()
+    if len(_pin_fails) >= PIN_FAILS_PER_MIN:
+        raise HTTPException(status_code=429, detail="Too many wrong PINs, wait a minute")
+    if not pin or not x_anm_pin or not secrets.compare_digest(x_anm_pin, pin):
+        _pin_fails.append(now)
         raise HTTPException(status_code=401, detail="ANM PIN required")
 
 
@@ -61,22 +73,25 @@ async def list_beneficiaries(x_anm_pin: str | None = Header(default=None)):
 
 
 @app.post("/api/beneficiaries")
-async def create_beneficiary(b: Beneficiary, response: Response):
+async def create_beneficiary(b: Beneficiary, request: Request, response: Response):
     """Idempotent: the phone's UUID is the key. Same id again returns the stored record (200)."""
+    rate_limit(request, "sync", SYNC_PER_MIN)
     record, created = records.upsert_beneficiary(b)
     response.status_code = 201 if created else 200
     return {"created": created, "beneficiary": record}
 
 
 _hits: dict[str, deque] = defaultdict(deque)
+SYNC_PER_MIN = 120  # a phone with a week of offline visits syncs ~30 records at once
 
 
-def rate_limit(request: Request) -> None:
-    """Simple per-IP limit for the LLM route (in memory; one server process)."""
-    limit = get_settings().rate_limit_per_min
+def rate_limit(request: Request, bucket: str = "ai", per_min: int | None = None) -> None:
+    """Simple per-IP limit (in memory; one server process). Behind Render's proxy the client IP
+    comes from X-Forwarded-For (uvicorn --proxy-headers)."""
+    limit = per_min or get_settings().rate_limit_per_min
     ip = request.client.host if request.client else "?"
     now = time.monotonic()
-    q = _hits[ip]
+    q = _hits[f"{bucket}:{ip}"]
     while q and now - q[0] > 60:
         q.popleft()
     if len(q) >= limit:
@@ -123,8 +138,9 @@ async def transcribe(request: Request, file: UploadFile = File(...)):
 
 
 @app.post("/api/visits")
-async def upload_visit(response: Response, visit: str = Form(...), pdf: UploadFile | None = File(default=None)):
+async def upload_visit(request: Request, response: Response, visit: str = Form(...), pdf: UploadFile | None = File(default=None)):
     """Multipart: `visit` (JSON) + optional `pdf`. Idempotent on idempotency_key: no duplicates."""
+    rate_limit(request, "sync", SYNC_PER_MIN)
     try:
         raw = json.loads(visit)
     except json.JSONDecodeError:

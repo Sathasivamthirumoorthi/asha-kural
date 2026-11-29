@@ -117,7 +117,21 @@ async function renderHome() {
       ),
     );
 
+  // Demo mothers are seeded relative to the day they were created; a day later the plan looks wrong.
+  const seededOn = (await store.get("meta", "seeded_on"))?.value;
+  const resetDemo = async () => {
+    if (!confirm("Reset demo data? All visits on this phone will be deleted.")) return;
+    await store.seedDemo({ force: true, template });
+    toast("Demo data reset");
+    route();
+  };
+  const staleBanner =
+    seededOn && seededOn !== today
+      ? h("div", { class: "card stale-banner" }, h("span", {}, `Demo data is from ${fmtDate(seededOn)}. Reset it so today's visits are correct.`), h("button", { class: "secondary", onclick: resetDemo }, "Reset demo data"))
+      : null;
+
   show(
+    staleBanner,
     h("h2", { class: "screen-title" }, h("span", { class: "ta" }, "இன்றைய வருகைகள்"), h("span", { class: "en" }, `Visits due today · ${fmtDate(today)}`)),
     due.length ? due.map(card) : h("p", { class: "muted" }, "No visits due today."),
     h("h2", { class: "screen-title" }, h("span", { class: "ta" }, "மற்ற தாய்மார்கள்"), h("span", { class: "en" }, "Other mothers")),
@@ -125,15 +139,7 @@ async function renderHome() {
     h(
       "div",
       { class: "footer-actions" },
-      h("button", {
-        class: "secondary",
-        onclick: async () => {
-          if (!confirm("Reset demo data? All visits on this phone will be deleted.")) return;
-          await store.seedDemo({ force: true, template });
-          toast("Demo data reset");
-          route();
-        },
-      }, "Reset demo data"),
+      h("button", { class: "secondary", onclick: resetDemo }, "Reset demo data"),
       h("button", { class: "install-app", hidden: !installPrompt, onclick: installApp }, "📲 Install app · செயலியாக நிறுவு"),
       h("a", { href: "#/voice-setup", class: "muted" }, "Offline voice"),
       h("a", { href: "#/anm", class: "muted" }, "ANM view"),
@@ -389,9 +395,19 @@ async function renderVisit(id, day, { edit = false } = {}) {
           stopBtn.hidden = true;
           statusEl.textContent = onDevice ? "இந்த போனிலேயே எழுதுகிறது · Transcribing on this phone (offline)…" : `Transcribing… (${SERVER_STT.provider})`;
           try {
-            const text = onDevice
-              ? (await transcribeOnDevice(await toMono16k(blob), { lang, model: ON_DEVICE.model })).text
-              : await transcribeOnServer(blob);
+            let text;
+            if (onDevice) text = (await transcribeOnDevice(await toMono16k(blob), { lang, model: ON_DEVICE.model })).text;
+            else {
+              try {
+                text = await transcribeOnServer(blob);
+              } catch (err) {
+                // Server busy, rate-limited or asleep: use the same clip on the phone if the model is here.
+                if (!ON_DEVICE.ready) throw err;
+                statusEl.textContent = "Server slow · இந்த போனிலேயே எழுதுகிறது · Transcribing on this phone…";
+                text = (await transcribeOnDevice(await toMono16k(blob), { lang, model: ON_DEVICE.model })).text;
+                asr = `whisper-on-device:${ON_DEVICE.model}`;
+              }
+            }
             if (!panel.isConnected) return;
             textarea.value = [textarea.value.trim(), text].filter(Boolean).join(" ");
             againBtn.hidden = false;
@@ -1229,9 +1245,32 @@ async function main() {
   refreshOnDevice(); // is offline Whisper already on this phone?
   document.getElementById("sync").addEventListener("click", () => runSync());
   addEventListener("online", () => runSync());
+  // Unsynced visits live only on this phone until they upload: ask the browser never to clear them.
+  navigator.storage?.persist?.().catch(() => {});
   await route();
   runSync(); // on open: upload anything saved while offline
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch((e) => console.warn("SW registration failed", e));
+  // On a flaky network the "online" event may never fire: retry every 3 minutes while anything waits.
+  setInterval(() => {
+    if (navigator.onLine && (SYNC_STATE.pending > 0 || SYNC_STATE.lastError)) runSync();
+  }, 180000);
+  if ("serviceWorker" in navigator) {
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (hadController) showUpdateBanner(); // a new version took over while this page was open
+    });
+    navigator.serviceWorker.register("sw.js").catch((e) => console.warn("SW registration failed", e));
+  }
+}
+
+function showUpdateBanner() {
+  if (document.querySelector(".update-banner")) return;
+  const bar = h(
+    "div",
+    { class: "update-banner", role: "status" },
+    h("span", {}, "புதிய பதிப்பு தயார் · New version ready"),
+    h("button", { onclick: () => location.reload() }, "Reload"),
+  );
+  document.body.append(bar);
 }
 
 main();

@@ -12,6 +12,8 @@ RUN pip install --no-cache-dir -r backend/requirements.txt
 
 COPY backend/app backend/app
 COPY frontend frontend
+# Dev-only pages and tests are not part of the app (also listed in .dockerignore).
+RUN rm -rf frontend/dev frontend/tests frontend/src/gemma.js
 
 RUN useradd --create-home --uid 1000 app && mkdir -p /data && chown app:app /data
 USER app

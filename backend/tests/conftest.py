@@ -15,7 +15,11 @@ def client(tmp_path, monkeypatch):
     from app.config import get_settings
 
     get_settings.cache_clear()
+    from app import main
     from app.main import app
+
+    main._hits.clear()  # rate limits are per process: start each test fresh
+    main._pin_fails.clear()
 
     with TestClient(app) as c:
         if os.environ.get("TEST_DATABASE_URL"):

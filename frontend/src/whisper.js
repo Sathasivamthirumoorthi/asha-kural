@@ -60,7 +60,9 @@ export async function deviceInfo() {
   } catch {
     /* no WebGPU */
   }
-  info.recommended = info.webgpu && info.f16 ? "turbo" : "base";
+  // Turbo needs ~1.5 GB while running: a phone with less than 6 GB RAM would kill the tab.
+  const enoughMemory = info.memoryGB == null || info.memoryGB >= 6;
+  info.recommended = info.webgpu && info.f16 && enoughMemory ? "turbo" : "base";
   return info;
 }
 

@@ -97,3 +97,48 @@ def test_visit_without_pdf_and_demo_reset(client):
     assert client.post("/api/demo/reset").status_code == 401
     assert client.post("/api/demo/reset", headers=PIN).status_code == 200
     assert client.get("/api/visits", headers=PIN).json() == []
+
+
+def test_wrong_pins_lock_out_for_a_minute(client):
+    for _ in range(10):
+        assert client.get("/api/visits", headers={"X-ANM-PIN": "0000"}).status_code == 401
+    assert client.get("/api/visits", headers={"X-ANM-PIN": "0000"}).status_code == 429
+    assert client.get("/api/visits", headers=PIN).status_code == 429  # guessing the right one now does not help
+
+
+def test_duplicate_insert_race_returns_stored_record(client, monkeypatch):
+    """A retry racing the first upload: the second INSERT hits the primary key; answer 200, not 500."""
+    from app import records
+
+    client.post("/api/beneficiaries", json=beneficiary())
+    assert post_visit(client, visit()).status_code == 201
+    real_connect = records.connect
+    calls = {"n": 0}
+
+    class Racing:
+        """First call: pretend the row is not there yet (the race), so the INSERT collides."""
+        def __init__(self, conn):
+            self.conn = conn
+
+        def execute(self, sql, params=()):
+            if sql.lstrip().startswith("SELECT") and calls["n"] == 1:
+                class Empty:
+                    def fetchone(self):
+                        return None
+                calls["n"] += 1
+                return Empty()
+            return self.conn.execute(sql, params)
+
+    from contextlib import contextmanager
+
+    @contextmanager
+    def racing_connect():
+        calls["n"] += 1
+        with real_connect() as conn:
+            yield Racing(conn) if calls["n"] == 1 else conn
+
+    monkeypatch.setattr(records, "connect", racing_connect)
+    r = post_visit(client, visit())
+    assert r.status_code == 200 and r.json()["created"] is False
+    monkeypatch.setattr(records, "connect", real_connect)
+    assert len(client.get("/api/visits", headers=PIN).json()) == 1

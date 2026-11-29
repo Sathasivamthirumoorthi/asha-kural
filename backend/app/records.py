@@ -9,6 +9,7 @@ Sync rules:
 - A confirmed visit is never changed. A correction is a new visit for the same day; the latest wins.
 """
 import json
+import sqlite3
 from datetime import UTC, datetime
 
 from .db import connect
@@ -24,12 +25,34 @@ class SyncError(Exception):
         self.detail = detail
 
 
+def _is_duplicate(e: Exception) -> bool:
+    """Two uploads of the same record at once (a retry racing the first try): the loser's INSERT
+    hits the primary key. That is not an error: the record is stored, so answer with it."""
+    if isinstance(e, sqlite3.IntegrityError):
+        return "UNIQUE" in str(e) or "PRIMARY KEY" in str(e)
+    return type(e).__name__ == "UniqueViolation"  # psycopg.errors.UniqueViolation (Postgres)
+
+
+def _once_more_on_duplicate(fn):
+    def wrapper(*args, **kwargs):
+        try:
+            return fn(*args, **kwargs)
+        except Exception as e:
+            if not _is_duplicate(e):
+                raise
+            return fn(*args, **kwargs)  # now finds the stored row and returns (record, False)
+
+    wrapper.__name__, wrapper.__doc__ = fn.__name__, fn.__doc__
+    return wrapper
+
+
 def now() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
 
 
 # ---------------------------------------------------------------- beneficiaries
 
+@_once_more_on_duplicate
 def upsert_beneficiary(b: Beneficiary) -> tuple[dict, bool]:
     """Returns (record, created). Same id again = the stored record, unchanged."""
     with connect() as conn:
@@ -65,6 +88,7 @@ def check_visit(raw: dict) -> Visit:
     return v
 
 
+@_once_more_on_duplicate
 def save_visit(raw: dict, pdf: bytes | None) -> tuple[dict, bool]:
     """Returns (summary, created). Same idempotency_key again = stored record, no duplicate."""
     v = check_visit(raw)

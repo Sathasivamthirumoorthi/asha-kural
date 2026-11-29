@@ -1,0 +1,17 @@
+# Render's free plan sleeps after 15 minutes idle and then takes ~1 minute to wake.
+# During judging (until 3 Dec 2026) ping the health route so a judge's first tap is fast.
+# Costs ~1 Actions minute per run; it stops itself after the judging window.
+name: keep-awake
+on:
+  schedule:
+    - cron: "*/12 * * * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping /api/health
+        run: |
+          if [ "$(date -u +%Y%m%d)" -gt 20261203 ]; then echo "Judging window over, skipping."; exit 0; fi
+          curl -fsS --retry 3 --retry-delay 20 --max-time 90 https://asha-saathi-1eih.onrender.com/api/health

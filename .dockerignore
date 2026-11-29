@@ -10,3 +10,7 @@ backend/tests
 .venv
 venv
 models
+frontend/dev
+frontend/src/gemma.js
+frontend/tests
+.github

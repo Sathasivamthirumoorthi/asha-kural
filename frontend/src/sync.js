@@ -30,8 +30,21 @@ async function notify() {
   for (const fn of listeners) fn({ ...counts, running: Boolean(running), lastError, lastSyncAt });
 }
 
+// A village network often hangs instead of failing. Without a timeout one stuck upload would keep
+// the sync "running" forever and nothing would ever retry. A free server waking up takes ~1 min.
+export const SYNC_TIMEOUT_MS = 75000;
+
 async function post(url, init) {
-  const r = await fetch(url, init);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), SYNC_TIMEOUT_MS);
+  let r;
+  try {
+    r = await fetch(url, { ...init, signal: ctrl.signal });
+  } catch (err) {
+    throw new Error(err.name === "AbortError" ? `${url}: no answer in ${SYNC_TIMEOUT_MS / 1000} s` : `${url}: ${err.message}`);
+  } finally {
+    clearTimeout(timer);
+  }
   if (r.status === 200 || r.status === 201) return r.json();
   const detail = await r.text().catch(() => "");
   const err = new Error(`${url} ${r.status} ${detail.slice(0, 160)}`);
