@@ -145,3 +145,31 @@ progress { width: 100%; }
 @keyframes kb-pulse { 50% { box-shadow: 0 0 0 5px rgba(217,48,37,.25); } }
 .kb-keys { padding: 8px 12px; letter-spacing: 2px; color: #3c4043; }
 .voice-setup-banner { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; border-left: 4px solid var(--accent); background: var(--accent-soft); }
+
+/* Home: what the ASHA sees first */
+.hello { background: var(--accent); color: #fff; margin: -12px -16px 14px; padding: 14px 16px 16px; border-radius: 0 0 16px 16px; }
+.hello .en { color: rgba(255,255,255,.85); }
+.hello-name .ta { font-size: 20px; font-weight: 700; }
+.form-switch { width: 100%; display: flex; align-items: center; gap: 12px; margin: 12px 0; padding: 10px 12px; text-align: left; background: #fff; color: var(--fg); border: 0; border-radius: 12px; }
+.form-switch .en { color: var(--muted); }
+.form-icon { font-size: 28px; line-height: 1; }
+.form-names { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.form-names strong { font-size: 16px; }
+.form-change { font-size: 13px; font-weight: 600; color: var(--accent); white-space: nowrap; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stat { background: rgba(255,255,255,.14); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; }
+.stat strong { font-size: 22px; line-height: 1.1; }
+.stat .ta { font-size: 13px; }
+.stat .en { font-size: 12px; }
+.stat.amber { background: #f0b429; color: #1d2a24; }
+.hello .stat.amber .en { color: #1d2a24; }
+.card.person { min-height: 64px; }
+.more { margin-top: 24px; padding: 6px 14px; }
+.more-title { font-size: 13px; color: var(--muted); padding: 6px 0; }
+.more-row { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 12px 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; min-height: 48px; }
+button.more-row { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; color: inherit; text-align: left; font: inherit; }
+.more .install-app { width: 100%; margin: 6px 0 10px; }
+.form-option { width: 100%; display: flex; align-items: center; gap: 12px; margin: 8px 0 0; padding: 10px 12px; text-align: left; background: #fff; color: var(--fg); border: 1px solid var(--line); border-radius: 10px; }
+.form-option .en { color: var(--muted); font-size: 12px; }
+.form-option.current { border: 2px solid var(--accent); background: var(--accent-soft); }
+.form-option.soon { opacity: .65; }

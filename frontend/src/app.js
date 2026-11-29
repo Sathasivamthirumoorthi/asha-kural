@@ -141,23 +141,93 @@ async function renderHome() {
         h("a", { class: "button", href: "#/voice-setup" }, "Set up"),
       );
 
+  const ashaName = people.find((b) => b.asha_name)?.asha_name;
+  const overdue = due.filter((r) => r.act.status === "overdue").length;
+  const stat = (n, ta, en, cls = "") => h("div", { class: `stat ${cls}` }, h("strong", {}, String(n)), h("span", { class: "ta" }, ta), h("span", { class: "en" }, en));
+
   show(
+    h(
+      "section",
+      { class: "hello" },
+      h("div", { class: "hello-name" }, h("span", { class: "ta" }, `வணக்கம்${ashaName ? `, ${ashaName}` : ""} 🙏`), h("span", { class: "en" }, `ASHA · ${fmtDate(today)}`)),
+      formSwitcher(),
+      h(
+        "div",
+        { class: "stats" },
+        stat(due.length - overdue, "இன்று", "Due today"),
+        stat(overdue, "தாமதம்", "Overdue", overdue ? "amber" : ""),
+        stat(SYNC_STATE.pending, "அனுப்ப", "To sync", SYNC_STATE.pending ? "amber" : ""),
+      ),
+    ),
     staleBanner,
     voiceBanner,
-    h("h2", { class: "screen-title" }, h("span", { class: "ta" }, "இன்றைய வருகைகள்"), h("span", { class: "en" }, `Visits due today · ${fmtDate(today)}`)),
-    due.length ? due.map(card) : h("p", { class: "muted" }, "No visits due today."),
-    h("h2", { class: "screen-title" }, h("span", { class: "ta" }, "மற்ற தாய்மார்கள்"), h("span", { class: "en" }, "Other mothers")),
+    h("h2", { class: "screen-title" }, h("span", { class: "ta" }, "இன்றைய வருகைகள்"), h("span", { class: "en" }, "Visits due today")),
+    due.length ? due.map(card) : h("p", { class: "card muted" }, "இன்று வருகை இல்லை · No visits due today."),
+    rest.length ? h("h2", { class: "screen-title" }, h("span", { class: "ta" }, "மற்ற தாய்மார்கள்"), h("span", { class: "en" }, "Other mothers")) : null,
     rest.map(card),
     h(
-      "div",
-      { class: "footer-actions" },
-      h("button", { class: "secondary", onclick: resetDemo }, "Reset demo data"),
+      "section",
+      { class: "card more" },
+      h("div", { class: "more-title" }, "More · மேலும்"),
       h("button", { class: "install-app", hidden: !installPrompt, onclick: installApp }, "📲 Install app · செயலியாக நிறுவு"),
-      h("a", { href: "#/voice-setup", class: "muted" }, "Offline voice"),
-      h("a", { href: "#/anm", class: "muted" }, "ANM view"),
-      h("a", { href: "#/dev", class: "muted" }, "Speech test"),
+      h("a", { href: "#/voice-setup", class: "more-row" }, h("span", {}, "🎤 Offline voice"), h("span", { class: "muted small" }, ON_DEVICE.ready ? "Ready ✓" : "Not set up")),
+      h("a", { href: "#/anm", class: "more-row" }, h("span", {}, "🧑‍⚕️ ANM view (supervisor)"), h("span", { class: "muted small" }, "PIN")),
+      h("button", { class: "more-row", type: "button", onclick: resetDemo }, h("span", {}, "↺ Reset demo data"), h("span", { class: "muted small" }, "this phone")),
+      h("a", { href: "#/dev", class: "more-row" }, h("span", {}, "🧪 Speech test"), h("span", { class: "muted small" }, "for testing")),
     ),
   );
+}
+
+// ---------- Forms: one app for every ASHA form; each form is a template (assets/forms.json) ----------
+
+let FORMS = { default: "hbnc_home_visit", forms: [] };
+const activeForm = () => FORMS.forms.find((f) => f.id === FORMS.default) ?? FORMS.forms[0];
+
+function formSwitcher() {
+  const f = activeForm();
+  if (!f) return null;
+  return h(
+    "button",
+    { class: "form-switch", type: "button", onclick: openFormPicker, "aria-label": "Change form" },
+    h("span", { class: "form-icon" }, f.icon),
+    h("span", { class: "form-names" }, h("span", { class: "en" }, "Form you are filling · படிவம்"), h("strong", { class: "ta" }, f.name_ta), h("span", { class: "en" }, f.name_en)),
+    h("span", { class: "form-change" }, "Change ▾"),
+  );
+}
+
+function openFormPicker() {
+  const close = () => {
+    sheet.remove();
+    backdrop.remove();
+  };
+  const row = (f) => {
+    const ready = f.status === "ready";
+    const current = f.id === activeForm()?.id;
+    return h(
+      "button",
+      {
+        type: "button",
+        class: `form-option${current ? " current" : ""}${ready ? "" : " soon"}`,
+        onclick: () => {
+          if (!ready) return toast(`${f.name_en}: coming soon. This prototype has the HBNC form.`);
+          close();
+        },
+      },
+      h("span", { class: "form-icon" }, f.icon),
+      h("span", { class: "form-names" }, h("strong", { class: "ta" }, f.name_ta), h("span", { class: "en" }, f.name_en), h("span", { class: "en" }, f.detail_en)),
+      h("span", { class: `chip ${ready ? "" : "missed"}` }, current ? "✓ Open" : ready ? "Open" : "விரைவில் · Soon"),
+    );
+  };
+  const backdrop = h("div", { class: "voice-backdrop", onclick: close });
+  const sheet = h(
+    "div",
+    { class: "voice-panel form-sheet", role: "dialog", "aria-label": "Choose a form" },
+    h("div", { class: "voice-title" }, h("span", { class: "ta" }, "படிவத்தைத் தேர்ந்தெடுங்கள்"), h("span", { class: "en" }, "Choose a form · one app for every ASHA form")),
+    ...FORMS.forms.map(row),
+    h("p", { class: "muted small" }, "Each form is one template (questions, voice words, danger signs, official PDF), so a new form needs no new app. This prototype has HBNC."),
+    h("div", { class: "voice-actions" }, h("button", { type: "button", class: "link", onclick: close }, "Close")),
+  );
+  document.body.append(backdrop, sheet);
 }
 
 // ---------- Beneficiary card + plan ----------
@@ -1270,7 +1340,12 @@ async function main() {
   loadServerConfig();
   addEventListener("offline", showNet);
   showNet();
-  template = await (await fetch("assets/hbnc_home_visit.v1.json")).json();
+  try {
+    FORMS = await (await fetch("assets/forms.json")).json();
+  } catch {
+    /* keep the built-in default */
+  }
+  template = await (await fetch(activeForm()?.template ?? "assets/hbnc_home_visit.v1.json")).json();
   FIELDS = fieldsByKey(template);
   await store.seedDemo({ template });
   addEventListener("hashchange", route);

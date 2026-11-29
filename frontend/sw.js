@@ -1,6 +1,6 @@
 // Service worker: cache the app shell, template, blank PDF and font so the app works offline.
 // Bump VERSION on every deploy (Phase 6: service worker versioning).
-const VERSION = "v1.1.2";
+const VERSION = "v1.2.0";
 const CACHE = `asha-saathi-${VERSION}`;
 const NETWORK_TIMEOUT_MS = 3000;
 const SHELL = [
@@ -11,6 +11,7 @@ const SHELL = [
   "assets/icon.svg",
   "assets/icon-192.png",
   "assets/icon-512.png",
+  "assets/forms.json",
   "assets/hbnc_home_visit.v1.json",
   "assets/HBNC_Blank_Forms_Annexure_1a_1b_1c.pdf",
   "assets/demo_beneficiaries.json",

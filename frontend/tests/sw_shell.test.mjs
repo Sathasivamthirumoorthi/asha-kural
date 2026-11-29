@@ -28,7 +28,7 @@ test("every statically imported module is cached for offline use", () => {
 
 test("offline voice runtime and page assets are in the shell", () => {
   const shell = shellList();
-  for (const f of ["index.html", "styles.css", "assets/hbnc_home_visit.v1.json", "vendor/pdf-lib.min.js", "vendor/transformers/transformers.min.js", "vendor/ort/ort-wasm-simd-threaded.asyncify.mjs"]) {
+  for (const f of ["index.html", "styles.css", "assets/forms.json", "assets/hbnc_home_visit.v1.json", "vendor/pdf-lib.min.js", "vendor/transformers/transformers.min.js", "vendor/ort/ort-wasm-simd-threaded.asyncify.mjs"]) {
     assert.ok(shell.has(f), `${f} missing from SHELL`);
   }
 });

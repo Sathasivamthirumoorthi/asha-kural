@@ -1,0 +1,55 @@
+{
+  "_note": "Every ASHA form is one template file (fields, voice cues, danger rules, PDF layout). Adding a form = adding its template here; the app code stays the same. The prototype ships one form: HBNC.",
+  "default": "hbnc_home_visit",
+  "forms": [
+    {
+      "id": "hbnc_home_visit",
+      "icon": "👶",
+      "name_ta": "பிறந்த குழந்தை வீட்டு வருகை",
+      "name_en": "Newborn home visits (HBNC)",
+      "detail_en": "Mother and newborn check on days 1, 3, 7, 14, 21, 28, 42 · Annexure 1a/1c",
+      "status": "ready",
+      "template": "assets/hbnc_home_visit.v1.json"
+    },
+    {
+      "id": "anc_pregnancy",
+      "icon": "🤰",
+      "name_ta": "கர்ப்பகால பரிசோதனை",
+      "name_en": "Pregnancy check-ups (ANC)",
+      "detail_en": "Registration, 4 ANC visits, danger signs, MCP card",
+      "status": "soon"
+    },
+    {
+      "id": "hbyc_child",
+      "icon": "🧒",
+      "name_ta": "சிறு குழந்தை வீட்டு பராமரிப்பு",
+      "name_en": "Young child home visits (HBYC)",
+      "detail_en": "Visits at 3, 6, 9, 12 and 15 months",
+      "status": "soon"
+    },
+    {
+      "id": "immunisation",
+      "icon": "💉",
+      "name_ta": "தடுப்பூசி பட்டியல்",
+      "name_en": "Immunisation due list",
+      "detail_en": "Who is due for which vaccine this week",
+      "status": "soon"
+    },
+    {
+      "id": "eligible_couple",
+      "icon": "👪",
+      "name_ta": "குடும்ப நலத் திட்டம்",
+      "name_en": "Family planning (eligible couples)",
+      "detail_en": "Eligible couple register and follow-up",
+      "status": "soon"
+    },
+    {
+      "id": "ncd_cbac",
+      "icon": "🩺",
+      "name_ta": "தொற்றா நோய் பரிசோதனை",
+      "name_en": "NCD screening (CBAC)",
+      "detail_en": "Community based assessment checklist, age 30+",
+      "status": "soon"
+    }
+  ]
+}
