@@ -184,10 +184,11 @@ export function createRecorder({ maxSeconds = 28, onTick, onStop, onError, onSta
 }
 
 /** Upload a clip; returns the text. Throws on any failure (the panel then falls back). */
-export async function transcribeOnServer(blob, { timeoutMs = 35000 } = {}) {
+export async function transcribeOnServer(blob, { timeoutMs = 35000, lang = null } = {}) {
   const ext = blob.type.includes("mp4") ? "m4a" : blob.type.includes("ogg") ? "ogg" : "webm";
   const form = new FormData();
   form.append("file", blob, `clip.${ext}`);
+  if (lang) form.append("language", lang); // the app language: English mode listens in English
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {

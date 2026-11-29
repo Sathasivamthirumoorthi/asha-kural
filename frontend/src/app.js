@@ -254,6 +254,12 @@ function formSwitcher() {
 
 // ---------- App language (setting; see i18n.js) ----------
 
+/** Voice listens in the app language: English mode = English, Tamil mode = the form's language. */
+function voiceLang() {
+  return currentLang() === "en" ? "en-IN" : template?.language?.primary ?? "ta-IN";
+}
+const LANG_NAME = { "ta-IN": "Tamil", "en-IN": "English", "hi-IN": "Hindi" };
+
 function showLangButton() {
   const btn = document.getElementById("lang");
   if (!btn) return;
@@ -286,7 +292,7 @@ function openLangPicker({ firstRun = false } = {}) {
   const sheet = h(
     "div",
     { class: "voice-panel form-sheet lang-sheet", role: "dialog", "aria-label": "Language", "data-keep-lang": "" },
-    h("div", { class: "voice-title" }, h("span", {}, "மொழி · Language"), h("span", { class: "en" }, firstRun ? "Choose the app language. You can change it any time from 🌐 at the top." : "App language (screens and forms). Voice still listens in Tamil.")),
+    h("div", { class: "voice-title" }, h("span", {}, "மொழி · Language"), h("span", { class: "en" }, firstRun ? "Choose the app language. You can change it any time from 🌐 at the top." : "App language for screens, forms and voice.")),
     ...LANGS.map(row),
   );
   document.body.append(backdrop, sheet);
@@ -395,7 +401,7 @@ async function renderBeneficiary(id) {
  * `onTranscript(text, {lang, asr})` fills the form.
  */
 function openVoicePanel({ title, subtitle, example = null, onTranscript }) {
-  const lang = template.language?.primary ?? "ta-IN";
+  const lang = voiceLang(); // the app language: English mode listens in English
   const textarea = h("textarea", { rows: 3, placeholder: "பேசுங்கள் அல்லது இங்கே தட்டச்சு செய்யுங்கள் · Speak, or type here", "aria-label": "Transcript" });
   const interimEl = h("div", { class: "interim muted" });
   const statusEl = h("div", { class: "muted small voice-hint" });
@@ -500,7 +506,7 @@ function openVoicePanel({ title, subtitle, example = null, onTranscript }) {
     createRecorder({
       maxSeconds: SERVER_STT?.max_seconds ?? 28,
       onStart: (stream) => {
-        setState("listen", "பேசுங்கள் · Listening… tap the mic when done");
+        setState("listen", `பேசுங்கள் · Listening (${LANG_NAME[lang] ?? lang})… tap the mic when done`);
         statusEl.textContent = "";
         startMeter(stream);
       },
@@ -527,7 +533,7 @@ function openVoicePanel({ title, subtitle, example = null, onTranscript }) {
           }
           else {
             try {
-              text = await transcribeOnServer(blob);
+              text = await transcribeOnServer(blob, { lang });
             } catch (err) {
               // Server busy, rate-limited or asleep: use the same clip on the phone if the model is here.
               if (!ON_DEVICE.ready) throw err;
@@ -590,7 +596,7 @@ function openVoicePanel({ title, subtitle, example = null, onTranscript }) {
       stopBtn.hidden = !listening;
       againBtn.hidden = listening;
       const heard = textarea.value.trim();
-      if (listening) setState("listen", "பேசுங்கள் · Listening… tap the mic when done");
+      if (listening) setState("listen", `பேசுங்கள் · Listening (${LANG_NAME[lang] ?? lang})… tap the mic when done`);
       else setState(heard ? "done" : "empty", heard ? "சரிபார்க்கவும் · Done · check the words below" : msg || "Tap the mic to speak");
       statusEl.textContent = st === "error" ? msg : "";
       statusEl.className = st === "error" ? "error small" : "muted small voice-hint";
@@ -628,7 +634,7 @@ function openVoicePanel({ title, subtitle, example = null, onTranscript }) {
         { class: "kb-steps" },
         step("1", "கீழே உள்ள பெட்டியைத் தட்டுங்கள்", "Tap the white box below. The keyboard opens."),
         step("2", "விசைப்பலகையின் மேலே உள்ள 🎤 ஐ அழுத்துங்கள்", "Press the 🎤 at the top of the keyboard (see picture)."),
-        step("3", "தமிழில் பேசுங்கள், எழுத்து பெட்டியில் வரும்", "Speak in Tamil. The words appear in the box."),
+        step("3", "தமிழில் பேசுங்கள், எழுத்து பெட்டியில் வரும்", `Speak in ${LANG_NAME[lang] ?? "your language"}. The words appear in the box.`),
         step("4", "\"நிரப்பு\" பொத்தானை அழுத்துங்கள்", "Press Fill form · நிரப்பு."),
       ),
       keyboardPic,
@@ -1745,10 +1751,10 @@ async function renderVoiceSetup() {
         },
         onStop: async (blob) => {
           rec = null;
-          testBtn.textContent = "🎤 Try it: speak in Tamil";
+          testBtn.textContent = `🎤 Try it: speak in ${LANG_NAME[voiceLang()]}`;
           status.textContent = "Writing it down on this phone…";
           try {
-            const r = await transcribeOnDevice(await toMono16k(blob), { lang: "ta-IN", model: key });
+            const r = await transcribeOnDevice(await toMono16k(blob), { lang: voiceLang(), model: key });
             result.hidden = false;
             result.textContent = (r.text || "(nothing heard, try again)") + (toolsOn() ? `\n\n${MODELS[r.model].label} · ${r.seconds.toFixed(1)} s${r.fellBack ? " · GPU stopped, CPU model used" : ""}` : "");
             const parsed = numbersIn(r.text);
@@ -1761,7 +1767,7 @@ async function renderVoiceSetup() {
       testBtn.textContent = "■ Stop";
       rec.start();
     },
-  }, "🎤 Try it: speak in Tamil");
+  }, `🎤 Try it: speak in ${LANG_NAME[voiceLang()]}`);
 
   const tools = toolsOn();
   show(

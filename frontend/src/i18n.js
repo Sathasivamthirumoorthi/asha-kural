@@ -6,7 +6,8 @@
 // - Other Indian languages are listed as coming soon: each needs its labels in the form template.
 //
 // What the ASHA types or says (transcripts, names, notes) is never changed: textarea, input,
-// pre, .transcript and [data-keep-lang] are skipped. Voice still listens in the form's language.
+// pre, .transcript and [data-keep-lang] are skipped. Voice listens in the chosen language too
+// (app.js voiceLang: English mode = en-IN, sent to the server and to on-device Whisper).
 
 const KEY = "asha-saathi-lang";
 const TAMIL = /[஀-௿]/;

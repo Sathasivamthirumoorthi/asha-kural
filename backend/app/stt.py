@@ -26,17 +26,23 @@ def model_name() -> str:
     return s.stt_model or DEFAULT_MODELS.get(s.stt_provider, "")
 
 
-async def transcribe(audio: bytes, filename: str, content_type: str) -> str:
+# Languages the phone may ask for (the app language). Anything else falls back to the setting.
+LANGUAGES = {"ta-IN", "en-IN", "hi-IN"}
+
+
+async def transcribe(audio: bytes, filename: str, content_type: str, language: str | None = None) -> str:
+    """language: the app language of this clip ("en-IN" when the worker chose English), else STT_LANGUAGE."""
     s = get_settings()
     if not enabled():
         raise SttError("server speech-to-text is not configured")
+    lang = language if language in LANGUAGES else s.stt_language
     files = {"file": (filename, audio, content_type or "application/octet-stream")}
     async with httpx.AsyncClient(timeout=s.stt_timeout_seconds) as client:
-        auto = s.stt_language in ("", "auto")
+        auto = lang in ("", "auto")
         if s.stt_provider == "groq":
             data = {"model": model_name(), "response_format": "json", "temperature": "0"}
             if not auto:
-                data["language"] = s.stt_language.split("-")[0]  # Whisper wants ISO-639-1 ("ta")
+                data["language"] = lang.split("-")[0]  # Whisper wants ISO-639-1 ("ta")
             r = await client.post(GROQ_URL, headers={"Authorization": f"Bearer {s.stt_api_key}"}, files=files, data=data)
             r.raise_for_status()
             return (r.json().get("text") or "").strip()
@@ -45,7 +51,7 @@ async def transcribe(audio: bytes, filename: str, content_type: str) -> str:
             SARVAM_URL,
             headers={"api-subscription-key": s.stt_api_key},
             files=files,
-            data={"model": model_name(), "mode": "transcribe", **({} if auto else {"language_code": s.stt_language})},
+            data={"model": model_name(), "mode": "transcribe", **({} if auto else {"language_code": lang})},
         )
         r.raise_for_status()
         body = r.json()

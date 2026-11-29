@@ -120,7 +120,7 @@ async def extract(req: ExtractRequest, request: Request):
 
 
 @app.post("/api/transcribe")
-async def transcribe(request: Request, file: UploadFile = File(...)):
+async def transcribe(request: Request, file: UploadFile = File(...), language: str | None = Form(default=None)):
     """Audio clip (one section) -> text, via the configured provider. The key never leaves the server."""
     if not stt.enabled():
         raise HTTPException(status_code=404, detail="Server speech-to-text is off (STT_PROVIDER=browser)")
@@ -131,7 +131,7 @@ async def transcribe(request: Request, file: UploadFile = File(...)):
         raise HTTPException(status_code=400, detail="Empty audio")
     rate_limit(request)
     try:
-        text = await stt.transcribe(audio, file.filename or "clip.webm", file.content_type or "audio/webm")
+        text = await stt.transcribe(audio, file.filename or "clip.webm", file.content_type or "audio/webm", language)
     except (httpx.HTTPError, stt.SttError, ValueError) as e:
         raise HTTPException(status_code=503, detail=f"Speech-to-text unavailable: {type(e).__name__}") from None
     return {"text": text, "provider": get_settings().stt_provider, "model": stt.model_name()}
