@@ -388,6 +388,9 @@ async function renderVisit(id, day, { edit = false } = {}) {
       panel.classList.add("listening");
       stopBtn.hidden = false;
       againBtn.hidden = true;
+      // Shown until recording really starts (Chrome may first ask for the microphone).
+      statusEl.className = "muted small";
+      statusEl.textContent = "🎤 மைக் அனுமதி கேட்டால் Allow அழுத்தவும் · Allow the microphone if Chrome asks";
       recorder = makeRecorder();
       recorder.start();
     }

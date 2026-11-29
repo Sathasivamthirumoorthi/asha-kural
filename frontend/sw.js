@@ -1,6 +1,6 @@
 // Service worker: cache the app shell, template, blank PDF and font so the app works offline.
 // Bump VERSION on every deploy (Phase 6: service worker versioning).
-const VERSION = "v0.9.3";
+const VERSION = "v0.9.6";
 const CACHE = `asha-saathi-${VERSION}`;
 const NETWORK_TIMEOUT_MS = 3000;
 const SHELL = [
@@ -37,9 +37,12 @@ self.addEventListener("install", (e) => {
 });
 
 self.addEventListener("activate", (e) => {
+  // Delete only OLD COPIES OF THIS APP's files. Never touch other caches: "transformers-cache" holds
+  // the downloaded offline-voice model (hundreds of MB); deleting it would silently break offline voice
+  // after every update (this happened once, see sw_shell.test.mjs).
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("asha-saathi-") && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });

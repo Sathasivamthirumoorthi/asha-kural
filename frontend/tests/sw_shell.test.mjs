@@ -32,3 +32,12 @@ test("offline voice runtime and page assets are in the shell", () => {
     assert.ok(shell.has(f), `${f} missing from SHELL`);
   }
 });
+
+test("an app update never deletes the downloaded voice model", () => {
+  // The activate handler may only delete old copies of the app's own cache ("asha-saathi-<version>"),
+  // never "transformers-cache" (the Whisper model). A blanket `k !== CACHE` delete wiped it once.
+  const src = read("../sw.js");
+  const activate = src.slice(src.indexOf('addEventListener("activate"'), src.indexOf('addEventListener("fetch"'));
+  assert.match(activate, /startsWith\("asha-saathi-"\)/, "activate must only delete asha-saathi-* caches");
+  assert.ok(src.includes("const CACHE = `asha-saathi-${VERSION}`"), "app cache name must start with asha-saathi-");
+});

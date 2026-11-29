@@ -161,3 +161,15 @@ Bugs found while testing offline:
 - `app.js` imported `whisper.js`/`gemma.js` but they were not in the service worker's SHELL, so **the whole app failed to start offline**. Fixed, and `frontend/tests/sw_shell.test.mjs` now fails the build if any imported module is missing.
 - The service worker waited forever on a network that hangs ("lie-fi"); it now falls back to the cached copy after 3 s.
 - On this PC `localhost:8000` (IPv6 `::1`) is taken by `wslrelay` (WSL); use `http://127.0.0.1:8000` locally.
+
+### Full offline visit test (29 Nov) — server unreachable (connections refused, like airplane mode)
+1. App reloaded with no server: home and Kavitha's day-1 form opened from the service worker.
+2. Voice panel opened in on-device Whisper mode (recording waited on Chrome's microphone permission prompt, so the transcript was typed as the worker could edit it).
+3. Rule parser filled 11 answers correctly (alive, 3 meals, 6 pads, warm, feeding well, mother 100.4 °F, no fits, 2.5 kg, 98.4 °F, no jaundice, no pus); the server AI was skipped cleanly ("Failed to fetch").
+4. Danger panel: refer (6 pads, p.19) and advise (3 meals). Worker ticked the mother's referral; counselling ticked; confirmed and saved.
+5. Official PDF built on the device offline (284 KB, 1.8 s) and stored; status "server not reachable, will retry"; next visit Day 3 · 1 Dec.
+6. Server back → ↻ → synced; a deliberate second upload still left **1 copy**; ANM got the same 284 KB PDF.
+
+Bug found and fixed: the service worker's update cleanup deleted **every** other cache, including `transformers-cache` (the downloaded Whisper model), so each app update silently removed offline voice. Now it deletes only old `asha-saathi-*` caches; verified by shipping an update (model kept) and guarded by `sw_shell.test.mjs`.
+UX fix: the voice panel now says "Allow the microphone if Chrome asks" until recording starts.
+Still to do by a person: speak into the 🎤 in the visit form (live microphone), and the same flow on the Samsung S23 in airplane mode after deploy.
