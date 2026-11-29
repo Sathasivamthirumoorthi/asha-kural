@@ -128,7 +128,7 @@ Proper fix: move the repo out of OneDrive (e.g. `C:\dev\asha-saathi`).
 
 ## 8. Phase 4: official PDF (28 Nov, night)
 
-- `pdf_fill.js` fills page 1 (1a card, top copy) and pages 4-7 (1c). 1b (Day 1 first exam) is left out (out of scope), so the PDF has 5 pages, ~290 KB.
+- `pdf_fill.js` fills page 1 (1a card, top copy) and pages 4-7 (1c). Since 29 Nov the output is the full 7-page form set in the official order; the 1b pages (Day 1 first exam) stay blank for the ASHA to fill by hand.
 - Day column per visit; earlier visits of the same baby fill their own columns. Y / N / ? / blank. Values shrink to fit; long text wraps, never overflows.
 - **Referral details** (date, reason, place) do not fit a 24-pt day cell; the form's "Action taken by ASHA" column is blank on D1/D2, so they go there as "Day 7: 28/11/2026 · reason · place".
 - **1a choices** (place, sex, mode, still birth, breastfeeding, registration) are marked with an oval around the printed option. Option positions were found by clustering the glyph outlines (`CARD_OPTIONS` in `measure_layout.py`).

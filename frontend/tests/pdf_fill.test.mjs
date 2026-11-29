@@ -41,12 +41,12 @@ test("layout covers every 1c form row the template uses", () => {
   }
 });
 
-test("fills a 5-page PDF (1a + 1c) for a series of visits", async () => {
+test("fills the full 7-page form (1a + blank 1b + 1c) for a series of visits", async () => {
   const blankPdf = new Uint8Array(read("../assets/HBNC_Blank_Forms_Annexure_1a_1b_1c.pdf"));
   const b = { mother_name: "Test", village: "Pudur", delivery_date: "2026-11-22", baby_sex: "female", delivery_mode: "normal", still_birth: false, birth_registration: true };
   const visits = [3, 7].map((d) => ({ visit_day: d, confirmed_at: `2026-11-2${d}T10:00:00Z`, values: { baby_alive: "yes", baby_weight_kg: 2.5 + d / 100 } }));
   const bytes = await fillVisitPdf({ PDFLib, template, beneficiary: b, visits, blankPdf });
   const doc = await PDFLib.PDFDocument.load(bytes);
-  assert.equal(doc.getPageCount(), 5);
+  assert.equal(doc.getPageCount(), 7); // whole form set, same order as the paper
   assert.match(doc.getTitle(), /synthetic/);
 });

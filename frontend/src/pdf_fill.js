@@ -6,12 +6,14 @@
 // - Text is shrunk to fit its cell, never overflowing.
 // - pdf-lib cannot shape Tamil (vowel signs would print in the wrong order), so any non-Latin text is
 //   drawn by the browser (canvas, correct shaping) and placed as an image: `textImage` hook.
-// - Output: page 1 (1a card) + pages 4-7 (1c form). The 1b pages (Day 1 first exam) are out of scope.
+// - Output: the full form set, all 7 pages in the official order (1a card, 1b Day 1 exam, 1c form),
+//   so the ASHA keeps and uses the same paper she knows. 1b is not filled (out of scope): left blank
+//   for her to fill by hand.
 //
 // Works in the browser (window.PDFLib from vendor/pdf-lib.min.js) and in Node (tests, sample script).
 
 const LATIN = /^[\x20-\x7E°·]*$/; // printable with the PDF standard font (WinAnsi)
-const OUTPUT_PAGES = [1, 4, 5, 6, 7];
+const OUTPUT_PAGES = [1, 2, 3, 4, 5, 6, 7];
 const INK = [0.05, 0.15, 0.55]; // blue pen
 const FOOTER = "Filled from voice and entry, confirmed by the ASHA. Synthetic data. ASHA Saathi prototype.";
 

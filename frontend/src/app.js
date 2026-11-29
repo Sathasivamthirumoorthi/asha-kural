@@ -705,7 +705,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
       refer.length
         ? h("div", { class: "card danger-card" }, h("strong", {}, `${refer.length} danger sign(s) on the form say refer.`), h("div", {}, `Emergency: `, h("a", { href: `tel:${EMERGENCY}` }, EMERGENCY)), referralNote(values))
         : null,
-      h("div", { class: "card" }, h("div", { class: "muted small" }, "Official HBNC form (Annexure 1a + 1c), filled for all visits of this baby"), pdfButtons(b, day, pdfBlob)),
+      h("div", { class: "card" }, h("div", { class: "muted small" }, "Full official HBNC form (Annexure 1a, 1b, 1c), filled for all visits of this baby"), pdfButtons(b, day, pdfBlob)),
       h("p", {}, h("a", { href: "#/", class: "button" }, "← Back to visits"), " ", h("a", { href: `#/visit/${id}/${day}`, class: "muted" }, "View saved visit")),
     );
   }
