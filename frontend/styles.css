@@ -275,3 +275,14 @@ a.speak-section.new-birth { text-decoration: none; padding: 12px 14px; margin: 4
 .speak-dot.plus { font-size: 26px; font-weight: 700; line-height: 1; }
 .new-birth .speak-text .ta { font-size: 18px; }
 .voice-example { margin: 6px 0 0; }
+
+/* Sending to the supervisor (sync) */
+.sync-explain .ta { font-weight: 600; }
+.sync-status { margin: 10px 0; padding: 10px 12px; border-radius: 12px; display: flex; flex-direction: column; gap: 2px; }
+.sync-status.ok { background: var(--accent-soft); color: var(--accent); }
+.sync-status.waiting { background: var(--amber-soft); color: var(--amber); }
+.sync-status .small { color: var(--fg); }
+.sync-list { margin: 6px 0 4px; padding-left: 20px; font-size: 15px; }
+.sync-list li { padding: 3px 0; }
+.sync-refused { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: var(--warn-soft); color: var(--warn); }
+.sync-refused .sync-list, .sync-refused .small { color: var(--fg); }

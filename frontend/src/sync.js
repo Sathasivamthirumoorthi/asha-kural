@@ -25,9 +25,9 @@ export async function syncCounts() {
   return { pending: bs.filter(isPending).length + vs.filter(isPending).length, rejected: vs.filter((v) => v.sync_status === "rejected").length };
 }
 
-async function notify() {
+async function notify(over = {}) {
   const counts = await syncCounts();
-  for (const fn of listeners) fn({ ...counts, running: Boolean(running), lastError, lastSyncAt });
+  for (const fn of listeners) fn({ ...counts, running: Boolean(running), lastError, lastSyncAt, ...over });
 }
 
 // A village network often hangs instead of failing. Without a timeout one stuck upload would keep
@@ -60,7 +60,11 @@ export function syncNow({ makePdf } = {}) {
   if (running) return running;
   running = (async () => {
     const result = { beneficiaries: 0, visits: 0, failed: 0 };
-    if (typeof navigator !== "undefined" && !navigator.onLine) return result;
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      await notify({ running: false }); // offline: nothing is sent now, but show what is waiting ("📤 1 waiting")
+      running = null; // finished: without this every later sync returned this stale run and never sent
+      return result;
+    }
     lastError = null;
     await notify();
     try {

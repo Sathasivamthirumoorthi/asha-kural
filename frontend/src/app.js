@@ -181,7 +181,7 @@ async function renderHome() {
         { class: "stats" },
         stat(due.length - overdue, "இன்று", "Due today"),
         stat(overdue, "தாமதம்", "Overdue", overdue ? "amber" : ""),
-        stat(SYNC_STATE.pending, "அனுப்ப", "To sync", SYNC_STATE.pending ? "amber" : ""),
+        stat(SYNC_STATE.pending, "காத்திருப்பு", "Waiting to send", SYNC_STATE.pending ? "amber" : ""),
       ),
     ),
     staleBanner,
@@ -1491,15 +1491,90 @@ const runSync = () => syncNow({ makePdf: (b) => pdfForBaby(b) });
 
 let SYNC_STATE = { pending: 0, rejected: 0, running: false, lastError: null };
 
+const LAST_SENT_KEY = "asha-saathi-last-sent";
+function lastSent() {
+  try {
+    return localStorage.getItem(LAST_SENT_KEY);
+  } catch {
+    return null;
+  }
+}
+
 function showSyncState(state) {
   SYNC_STATE = state;
   const { pending, rejected, running } = state;
+  if (state.lastSyncAt) {
+    try {
+      localStorage.setItem(LAST_SENT_KEY, state.lastSyncAt);
+    } catch {
+      /* ignore */
+    }
+  }
   const el = document.getElementById("sync");
   el.hidden = false;
   el.className = `sync-badge ${running ? "running" : pending ? "pending" : rejected ? "rejected" : "done"}`;
-  el.textContent = running ? "↻ Sending…" : pending ? `↻ ${pending} to send` : rejected ? `⚠ ${rejected} not sent` : "✓ Synced";
-  el.title = navigator.onLine ? "Tap to send now" : "No internet: will send when online";
+  // Plain words: has her work reached the supervisor? Tap for the details.
+  el.textContent = running ? "↻ Sending…" : pending ? `📤 ${pending} waiting` : rejected ? `⚠ ${rejected} not sent` : "✓ All sent";
+  el.setAttribute("aria-label", "Sending to your supervisor: tap for details");
   document.querySelectorAll("[data-sync-status]").forEach((n) => n.dispatchEvent(new CustomEvent("syncchange")));
+  if (document.querySelector(".sync-sheet")) openSyncSheet(); // keep the open sheet up to date
+}
+
+/** What "sending" means, what is waiting, when it last worked, and "Send now". */
+async function openSyncSheet() {
+  const [bs, vs] = await Promise.all([store.getAll("beneficiaries"), store.getAll("visits")]);
+  const name = (id) => bs.find((b) => b.id === id)?.mother_name ?? "—";
+  const waiting = [
+    ...bs.filter((b) => b.sync_status !== "synced").map((b) => ({ label: `${b.mother_name} · card (birth details)`, at: b.updated_at ?? b.created_at ?? "" })),
+    ...vs.filter((v) => v.sync_status !== "synced" && v.sync_status !== "rejected").map((v) => ({ label: `${name(v.beneficiary_id)} · Day ${v.visit_day} visit`, at: v.confirmed_at ?? "" })),
+  ].sort((a, b) => a.at.localeCompare(b.at));
+  const refused = vs.filter((v) => v.sync_status === "rejected").map((v) => `${name(v.beneficiary_id)} · Day ${v.visit_day} visit`);
+  const online = navigator.onLine;
+  const last = lastSent();
+  const fmtWhen = (iso) => {
+    const d = new Date(iso);
+    const time = d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+    return isoDate(d) === isoDate() ? `today ${time}` : `${fmtDate(isoDate(d))} ${time}`;
+  };
+
+  document.querySelector(".sync-sheet")?.remove();
+  document.querySelector(".sync-backdrop")?.remove();
+  const close = () => {
+    sheet.remove();
+    backdrop.remove();
+  };
+  const backdrop = h("div", { class: "voice-backdrop sync-backdrop", onclick: close });
+  const sendBtn = h(
+    "button",
+    { type: "button", disabled: !online || SYNC_STATE.running || !waiting.length, onclick: () => runSync() },
+    SYNC_STATE.running ? "↻ Sending…" : "📤 Send now",
+  );
+  const sheet = h(
+    "div",
+    { class: "voice-panel sync-sheet", role: "dialog", "aria-label": "Sending to your supervisor" },
+    h("div", { class: "voice-title" }, h("span", { class: "ta" }, "மேற்பார்வையாளருக்கு அனுப்புதல்"), h("span", { class: "en" }, "Sending to your supervisor (ANM)")),
+    h(
+      "p",
+      { class: "sync-explain" },
+      h("span", { class: "ta" }, "உங்கள் வருகைகள் முதலில் இந்த போனில் சேமிக்கப்படும். இணையம் கிடைத்ததும் தானாகவே ANM-க்கு அனுப்பப்படும்."),
+      h("span", { class: "en" }, "Your visits are saved on this phone first. When there is internet, they are sent to your ANM by themselves."),
+    ),
+    h(
+      "div",
+      { class: `sync-status ${waiting.length ? "waiting" : "ok"}` },
+      waiting.length
+        ? h("strong", {}, `📤 ${waiting.length} waiting to send`)
+        : h("strong", {}, "✓ Everything is sent"),
+      h("div", { class: "small" }, online ? "Internet: yes" : "No internet now · will send by itself when it comes back"),
+      h("div", { class: "small muted" }, last ? `Last sent: ${fmtWhen(last)}` : "Not sent yet from this phone"),
+    ),
+    waiting.length ? h("ul", { class: "sync-list" }, waiting.map((w) => h("li", {}, w.label))) : null,
+    refused.length
+      ? h("div", { class: "sync-refused" }, h("strong", {}, `⚠ ${refused.length} not sent`), h("div", { class: "small" }, "Tell your supervisor:"), h("ul", { class: "sync-list" }, refused.map((r) => h("li", {}, r))))
+      : null,
+    h("div", { class: "voice-actions" }, h("button", { type: "button", class: "link", onclick: close }, "Close"), sendBtn),
+  );
+  document.body.append(backdrop, sheet);
 }
 
 /** A small live line: "Saved on this phone · pending sync" -> "Synced to the server ✓". */
@@ -1856,7 +1931,11 @@ async function main() {
   document.getElementById("lang")?.addEventListener("click", () => openLangPicker());
   showLangButton();
   refreshOnDevice(); // is offline Whisper already on this phone?
-  document.getElementById("sync").addEventListener("click", () => runSync());
+  document.getElementById("sync").addEventListener("click", () => {
+    if (navigator.onLine) runSync(); // try now, and show what it means
+    openSyncSheet();
+  });
+  addEventListener("offline", () => document.querySelector(".sync-sheet") && openSyncSheet());
   addEventListener("online", () => runSync());
   // Unsynced visits live only on this phone until they upload: ask the browser never to clear them.
   navigator.storage?.persist?.().catch(() => {});
