@@ -24,11 +24,13 @@ class Beneficiary(BaseModel):
     birth_registration: bool | None = None
     mcts_id: str | None = None  # synthetic only
     created_at: str | None = None
+    updated_at: str | None = None  # set by "Edit card"; a newer one replaces the stored card
 
 
 class ExtractRequest(BaseModel):
     section: str
     transcript: str
+    today: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")  # the phone's date: "yesterday" etc. (card only)
 
 
 class ExtractResponse(BaseModel):

@@ -1,8 +1,12 @@
 // Screens and navigation (hash routes):
 //   #/                      visits due today + other mothers
+//   #/new                   new birth: open an HBNC card (Annexure 1a)
 //   #/b/<id>                mother/baby card and visit plan
+//   #/b/<id>/edit           correct the card
 //   #/visit/<id>/<day>      HBNC form for that visit day
 //   #/dev                   speech test (Phase 0)
+import { extractCard } from "./card_voice.js";
+import { ANNEX_1A, DISCHARGE_ROW, PROFILE_FIELDS, SCHEDULE_FIELDS, blankCard, cardAnswer, cardRecord, cleanCard, validateCard } from "./beneficiary.js";
 import { extractField, extractSection } from "./extract_client.js";
 import { numbersIn } from "./rules_parser.js";
 import { checkDanger } from "./danger_rules.js";
@@ -87,8 +91,6 @@ const STATUS = {
   upcoming: { ta: "வரவிருக்கிறது", en: "Upcoming" },
   missed: { ta: "தவறியது", en: "Missed" },
 };
-const PLACE = { home: "Home", public: "Public facility", private: "Private facility" };
-const MODE = { normal: "Normal", assisted: "Assisted", c_section: "C-section" };
 
 function fmtDate(iso) {
   if (!iso) return "—";
@@ -143,7 +145,7 @@ async function renderHome() {
   // Demo mothers are seeded relative to the day they were created; a day later the plan looks wrong.
   const seededOn = (await store.get("meta", "seeded_on"))?.value;
   const resetDemo = async () => {
-    if (!confirm("Reset demo data? All visits on this phone will be deleted.")) return;
+    if (!confirm("Reset demo data? All mothers and visits on this phone will be deleted, including new births you added.")) return;
     await store.seedDemo({ force: true, template });
     toast("Demo data reset");
     route();
@@ -184,6 +186,12 @@ async function renderHome() {
     ),
     staleBanner,
     voiceBanner,
+    h(
+      "a",
+      { class: "speak-section new-birth", href: "#/new" },
+      h("span", { class: "speak-dot plus", "aria-hidden": "true" }, "+"),
+      h("span", { class: "speak-text" }, h("span", { class: "ta" }, "புதிய பிறப்பு"), h("span", { class: "en" }, "New birth · open an HBNC card")),
+    ),
     h("h2", { class: "screen-title" }, h("span", { class: "ta" }, "இன்றைய வருகைகள்"), h("span", { class: "en" }, "Visits due today")),
     due.length ? due.map(card) : h("p", { class: "card muted" }, "இன்று வருகை இல்லை · No visits due today."),
     rest.length ? h("h2", { class: "screen-title" }, h("span", { class: "ta" }, "மற்ற தாய்மார்கள்"), h("span", { class: "en" }, "Other mothers")) : null,
@@ -321,36 +329,47 @@ function openFormPicker() {
 
 // ---------- Beneficiary card + plan ----------
 
-function cardSummary(b) {
-  const item = (k, v) => h("div", {}, h("span", { class: "muted" }, k), " ", v ?? "—");
+/**
+ * The Annexure 1a card as on the official form: every field, same order and English wording, "—" when empty.
+ * `collapsed` (visit screen): a one-line header that opens to the full card.
+ */
+function cardSummary(b, { collapsed = false } = {}) {
+  // Three cells per row, like the paper card; the discharge row starts with its title.
+  const cells = ANNEX_1A.flatMap((f) => [
+    f.key === "discharge_date_mother" ? h("div", { class: "card-cell row-title" }, h("span", { class: "muted" }, DISCHARGE_ROW)) : null,
+    h("div", { class: "card-cell" }, h("span", { class: "muted" }, f.short ?? f.en), h("strong", {}, cardAnswer(f, b[f.key]))),
+  ]);
+  const title = h("div", { class: "muted small" }, "Mother-Newborn Home Visit Card");
+  if (!collapsed) return h("div", { class: "card summary" }, title, h("div", { class: "card-grid" }, cells));
+  const place = ANNEX_1A.find((f) => f.key === "delivery_place");
   return h(
-    "div",
+    "details",
     { class: "card summary" },
-    h("div", { class: "muted small" }, "Mother-Newborn Home Visit Card"),
-    h(
-      "div",
-      { class: "grid2" },
-      item("Mother", b.mother_name),
-      item("Father", b.father_name),
-      item("Village", b.village),
-      item("ASHA", b.asha_name),
-      item("Delivery", `${fmtDate(b.delivery_date)} · ${PLACE[b.delivery_place] ?? "—"}`),
-      item("Mode", MODE[b.delivery_mode]),
-      item("Baby", b.baby_sex === "female" ? "Girl" : b.baby_sex === "male" ? "Boy" : "—"),
-      item("Birth weight", b.birth_weight_g ? `${b.birth_weight_g} g` : "—"),
-      item("MCTS ID", b.mcts_id),
-    ),
+    h("summary", {}, title, h("div", {}, `${b.mother_name} · ${cardAnswer({ kind: "date" }, b.delivery_date)} · ${cardAnswer(place, b.delivery_place)}`)),
+    h("div", { class: "card-grid" }, cells),
   );
 }
 
 async function renderBeneficiary(id) {
   const b = await store.get("beneficiaries", id);
   if (!b) return notFound();
-  const plan = visitPlan(b, await doneDays(id));
+  const done = await doneDays(id);
+  const plan = visitPlan(b, done);
+  const act = actionableVisit(b, done, isoDate());
+  const next = nextVisit(b, done, isoDate());
   show(
     h("a", { href: "#/", class: "back" }, "← Visits"),
     h("h2", { class: "screen-title" }, b.mother_name),
+    act
+      ? h("a", { class: "button start-visit", href: `#/visit/${id}/${act.day}` }, `▶ ${DAY_LABEL_TA(act.day)} · Start Day ${act.day} visit`)
+      : h("p", { class: "card muted" }, next ? `Next visit: Day ${next.day} on ${fmtDate(next.date)} · அடுத்த வருகை` : "HBNC visits complete"),
     cardSummary(b),
+    h(
+      "div",
+      { class: "pdf-actions" },
+      h("a", { class: "button secondary", href: `#/b/${id}/edit` }, "✏ Edit card · திருத்து"),
+      syncLine(id, "beneficiaries"),
+    ),
     pdfButtons(b, null),
     h(
       "div",
@@ -366,6 +385,538 @@ async function renderBeneficiary(id) {
       ),
     ),
   );
+}
+
+// ---------- Voice panel (visit sections, single questions, new-birth card) ----------
+
+/**
+ * Speak (or type) one answer or a whole section. Engines: Whisper on this phone (offline), server
+ * speech-to-text, the phone's Web Speech, or the keyboard mic. The worker checks the text, then
+ * `onTranscript(text, {lang, asr})` fills the form.
+ */
+function openVoicePanel({ title, subtitle, example = null, onTranscript }) {
+  const lang = template.language?.primary ?? "ta-IN";
+  const textarea = h("textarea", { rows: 3, placeholder: "பேசுங்கள் அல்லது இங்கே தட்டச்சு செய்யுங்கள் · Speak, or type here", "aria-label": "Transcript" });
+  const interimEl = h("div", { class: "interim muted" });
+  const statusEl = h("div", { class: "muted small voice-hint" });
+  // Kept for the engines' state logic; the round mic button (orb) is what the ASHA taps.
+  const stopBtn = h("button", { type: "button", class: "secondary", hidden: true }, "■ Stop");
+  const againBtn = h("button", { type: "button", class: "secondary", hidden: true }, "Speak again");
+  const fillBtn = h("button", { type: "button" }, "Fill form · நிரப்பு");
+  const cancelBtn = h("button", { type: "button", class: "link" }, "Cancel");
+
+  // Live voice stage (like Wispr Flow): the orb pulses and the waveform moves with her voice,
+  // then "writing it down", then the words appear one by one.
+  const BARS = 28;
+  const wave = h("div", { class: "voice-wave", "aria-hidden": "true" }, ...Array.from({ length: BARS }, (_, i) => h("i", { style: `--i:${i}` })));
+  const stateEl = h("div", { class: "voice-state", "aria-live": "polite" });
+  const timerEl = h("div", { class: "voice-timer" });
+  const orb = h("button", { type: "button", class: "voice-orb", "aria-label": "Stop" }, micIcon(30), h("span", { class: "orb-stop" }));
+  const stage = h("div", { class: "voice-stage" }, orb, h("div", { class: "voice-meter" }, wave, h("div", { class: "voice-row" }, stateEl, timerEl)));
+  const panel = h(
+    "div",
+    { class: "voice-panel", role: "dialog", "aria-label": "Voice input" },
+    h("div", { class: "voice-title" }, h("span", { class: "ta" }, title), h("span", { class: "en" }, subtitle)),
+    example ? h("p", { class: "voice-example muted small", "data-keep-lang": "" }, example) : null,
+    stage,
+    textarea,
+    interimEl,
+    statusEl,
+    h("div", { class: "voice-actions" }, cancelBtn, fillBtn),
+  );
+  const backdrop = h("div", { class: "voice-backdrop" });
+  document.body.append(backdrop, panel);
+  const setState = (st, text) => {
+    panel.dataset.state = st;
+    stateEl.textContent = text;
+    orb.setAttribute("aria-label", st === "listen" ? "Stop" : "Speak again");
+  };
+
+  // Waveform from the real microphone level (Web Audio analyser on the recording stream).
+  let stopMeter = () => {};
+  let meterCtx = null; // made during her tap: Chrome only lets audio start from a user gesture
+  function startMeter(stream) {
+    try {
+      const ctx = meterCtx ?? new AudioContext();
+      meterCtx = null;
+      ctx.resume?.().catch(() => {});
+      const an = ctx.createAnalyser();
+      an.fftSize = 1024;
+      ctx.createMediaStreamSource(stream).connect(an);
+      const buf = new Float32Array(an.fftSize);
+      const levels = new Array(BARS).fill(0);
+      const tick = () => {
+        an.getFloatTimeDomainData(buf);
+        let sum = 0;
+        for (const x of buf) sum += x * x;
+        const lvl = Math.min(1, Math.sqrt(sum / buf.length) * 7);
+        levels.push(lvl);
+        levels.shift();
+        wave.childNodes.forEach((b, i) => (b.style.transform = `scaleY(${(0.08 + levels[i] * 0.92).toFixed(3)})`));
+        panel.style.setProperty("--lvl", lvl.toFixed(2));
+      };
+      const timer = setInterval(tick, 60); // ~16 updates a second: smooth enough, light on battery
+      stopMeter = () => {
+        clearInterval(timer);
+        ctx.close().catch(() => {});
+        panel.style.setProperty("--lvl", "0");
+        wave.childNodes.forEach((b) => (b.style.transform = ""));
+        stopMeter = () => {};
+      };
+    } catch {
+      /* no Web Audio: the CSS idle animation still shows it is listening */
+    }
+  }
+
+  // Words appear one by one, as if being written (Fill form uses the full text at once).
+  let finalText = null;
+  function reveal(text) {
+    const base = textarea.value.trim();
+    const words = text.split(/\s+/).filter(Boolean);
+    finalText = [base, text].filter(Boolean).join(" ");
+    let i = 0;
+    const step = () => {
+      if (typed || !panel.isConnected || finalText === null) return;
+      i++;
+      textarea.value = [base, words.slice(0, i).join(" ")].filter(Boolean).join(" ");
+      if (i < words.length) setTimeout(step, 55);
+      else finalText = null;
+    };
+    step();
+  }
+
+  let typed = false;
+  textarea.addEventListener("input", () => (typed = true));
+
+  // Engine 0: Whisper on this phone (offline; model downloaded in "Offline voice").
+  // Engine 1: server speech-to-text (Groq Whisper now, Sarvam later): record a clip, upload, show text.
+  const onDevice = ON_DEVICE.ready && recordingSupported() && (!navigator.onLine || ON_DEVICE.always);
+  const useServer = !onDevice && Boolean(SERVER_STT) && navigator.onLine && recordingSupported();
+  const useRecorder = onDevice || useServer;
+  let asr = onDevice ? `whisper-on-device:${ON_DEVICE.model}` : useServer ? `${SERVER_STT.provider}:${SERVER_STT.model}` : `web-speech:${lang}`;
+  if (onDevice) loadWhisper(ON_DEVICE.model).catch(() => {}); // warm up while she speaks
+  const fmtSecs = (s) => `0:${String(s).padStart(2, "0")}`;
+  const makeRecorder = () =>
+    createRecorder({
+      maxSeconds: SERVER_STT?.max_seconds ?? 28,
+      onStart: (stream) => {
+        setState("listen", "பேசுங்கள் · Listening… tap the mic when done");
+        statusEl.textContent = "";
+        startMeter(stream);
+      },
+      onTick: (s) => {
+        timerEl.textContent = `${fmtSecs(s)} / ${fmtSecs(SERVER_STT?.max_seconds ?? 28)}`;
+      },
+      onError: (msg) => {
+        stopMeter();
+        keyboardMode(msg);
+      },
+      onStop: async (blob) => {
+        stopMeter();
+        panel.classList.remove("listening");
+        stopBtn.hidden = true;
+        setState("think", "எழுதுகிறது · Writing it down…");
+        statusEl.textContent = onDevice ? "On this phone, offline · this can take a little while" : "";
+        try {
+          let text;
+          if (onDevice) {
+            const r = await transcribeOnDevice(await toMono16k(blob), { lang, model: ON_DEVICE.model });
+            text = r.text;
+            asr = `whisper-on-device:${r.model}`;
+            if (r.fellBack) refreshOnDevice(); // the next clip goes straight to the backup model
+          }
+          else {
+            try {
+              text = await transcribeOnServer(blob);
+            } catch (err) {
+              // Server busy, rate-limited or asleep: use the same clip on the phone if the model is here.
+              if (!ON_DEVICE.ready) throw err;
+              statusEl.textContent = "Server slow · writing it down on this phone instead…";
+              text = (await transcribeOnDevice(await toMono16k(blob), { lang, model: ON_DEVICE.model })).text;
+              asr = `whisper-on-device:${ON_DEVICE.model}`;
+            }
+          }
+          if (!panel.isConnected) return;
+          againBtn.hidden = false;
+          if (text) {
+            setState("done", "சரிபார்க்கவும் · Done · check the words below");
+            statusEl.textContent = "Fix any word if needed, then Fill form. Tap the mic to add more.";
+            reveal(text);
+          } else {
+            setState("empty", "எதுவும் கேட்கவில்லை · Nothing heard · tap the mic to try again");
+            statusEl.textContent = "";
+          }
+        } catch (err) {
+          if (panel.isConnected) keyboardMode(`Voice could not be written down this time.${toolsOn() ? ` (${onDevice ? "on-device" : "server"}: ${err.message})` : ""}`);
+        }
+      },
+    });
+  let recorder = null;
+  function startRecording() {
+    kb = false;
+    panel.classList.remove("keyboard");
+    panel.classList.add("listening");
+    stopBtn.hidden = false;
+    againBtn.hidden = true;
+    // Shown until recording really starts (Chrome may first ask for the microphone).
+    statusEl.className = "muted small voice-hint";
+    statusEl.textContent = "";
+    timerEl.textContent = "";
+    setState("wait", "மைக் அனுமதி கேட்டால் Allow · Allow the microphone if Chrome asks");
+    try {
+      meterCtx = new AudioContext();
+      meterCtx.resume?.().catch(() => {});
+    } catch {
+      meterCtx = null;
+    }
+    recorder = makeRecorder();
+    recorder.start();
+  }
+
+  // Engine 2: the phone's own Web Speech (live text).
+  const session = createSession({
+    lang,
+    onText: (fin, interim) => {
+      if (!typed) textarea.value = fin;
+      interimEl.textContent = interim;
+    },
+    onState: (st, msg, code) => {
+      if (st === "error" && KEYBOARD_ERRORS.has(code)) return keyboardMode(msg);
+      if (st === "listening") {
+        kb = false;
+        panel.classList.remove("keyboard");
+      } else if (kb) return; // keep the keyboard hint visible
+      const listening = st === "listening";
+      stopBtn.hidden = !listening;
+      againBtn.hidden = listening;
+      const heard = textarea.value.trim();
+      if (listening) setState("listen", "பேசுங்கள் · Listening… tap the mic when done");
+      else setState(heard ? "done" : "empty", heard ? "சரிபார்க்கவும் · Done · check the words below" : msg || "Tap the mic to speak");
+      statusEl.textContent = st === "error" ? msg : "";
+      statusEl.className = st === "error" ? "error small" : "muted small voice-hint";
+      panel.classList.toggle("listening", listening);
+      if (!listening) interimEl.textContent = "";
+    },
+  });
+
+  // Offline (or no speech service): the phone keyboard's own mic does the speech-to-text
+  // (Gboard has offline Tamil), and the rule parser fills the form on the phone.
+  let kb = false;
+  function keyboardMode(reason) {
+    stopMeter();
+    panel.dataset.state = "keyboard";
+    kb = true;
+    stopBtn.hidden = true;
+    againBtn.hidden = !navigator.onLine;
+    panel.classList.remove("listening");
+    panel.classList.add("keyboard");
+    interimEl.textContent = "";
+    statusEl.className = "keyboard-hint";
+    panel.insertBefore(statusEl, textarea); // steps first, then the box they point to
+    const step = (n, ta, en) => h("li", {}, h("span", { class: "step-n" }, n), h("span", {}, h("span", { class: "ta" }, ta), h("span", { class: "en" }, en)));
+    // A picture of the keyboard's top row with its mic ringed: words alone were not clear enough.
+    const keyboardPic = h(
+      "div",
+      { class: "kb-pic", "aria-hidden": "true" },
+      h("div", { class: "kb-bar" }, h("span", {}, "☺"), h("span", {}, "⚙"), h("span", {}, "…"), h("span", { class: "kb-mic" }, "🎤")),
+      h("div", { class: "kb-keys", "data-keep-lang": "" }, L("அ  ஆ  இ  ஈ  உ  ஊ  எ", "q  w  e  r  t  y  u")),
+    );
+    statusEl.replaceChildren(...[
+      h("strong", {}, navigator.onLine ? "🎤 விசைப்பலகை மைக் மூலம் பேசுங்கள் · Speak using the keyboard mic" : "📴 இணையம் இல்லை · No internet: speak using the keyboard mic"),
+      h(
+        "ol",
+        { class: "kb-steps" },
+        step("1", "கீழே உள்ள பெட்டியைத் தட்டுங்கள்", "Tap the white box below. The keyboard opens."),
+        step("2", "விசைப்பலகையின் மேலே உள்ள 🎤 ஐ அழுத்துங்கள்", "Press the 🎤 at the top of the keyboard (see picture)."),
+        step("3", "தமிழில் பேசுங்கள், எழுத்து பெட்டியில் வரும்", "Speak in Tamil. The words appear in the box."),
+        step("4", "\"நிரப்பு\" பொத்தானை அழுத்துங்கள்", "Press Fill form · நிரப்பு."),
+      ),
+      keyboardPic,
+      h("span", { class: "muted small" }, "No 🎤 on the keyboard, or it needs internet? Just type the answers in the box."),
+      !ON_DEVICE.ready
+        ? h("span", { class: "small" }, "💡 Speak without the keyboard, even offline: on Wi-Fi go to Home → ", h("a", { href: "#/voice-setup", onclick: () => close() }, "Offline voice"), " and download it once.")
+        : null,
+      reason ? h("span", { class: "muted small" }, reason) : null,
+    ].filter(Boolean));
+    textarea.focus();
+  }
+  const close = () => {
+    stopMeter();
+    finalText = null;
+    session.abort();
+    recorder?.abort();
+    panel.remove();
+    backdrop.remove();
+  };
+  stopBtn.onclick = () => (useRecorder ? recorder?.stop() : session.stop());
+  orb.onclick = () => {
+    const st = panel.dataset.state;
+    if (st === "listen") stopBtn.onclick();
+    else if (st === "done" || st === "empty") againBtn.onclick();
+  };
+  againBtn.onclick = () => {
+    typed = false;
+    if (useRecorder) startRecording();
+    else session.start();
+  };
+  cancelBtn.onclick = close;
+  backdrop.onclick = close;
+  fillBtn.onclick = () => {
+    if (finalText !== null) textarea.value = finalText; // still revealing: use all of it
+    const transcript = textarea.value.trim();
+    if (!transcript) {
+      statusEl.textContent = "Nothing heard yet. Speak or type first.";
+      return;
+    }
+    if (kb) asr = "keyboard";
+    close();
+    onTranscript(transcript, { lang, asr });
+  };
+  if (useRecorder) startRecording();
+  else if (!navigator.onLine) keyboardMode("");
+  else if (!speechSupported()) keyboardMode("This browser has no speech recognition.");
+  else {
+    panel.classList.add("no-meter"); // the phone's own speech engine holds the mic: animated bars instead
+    setState("wait", "Starting…");
+    session.start();
+  }
+}
+
+// ---------- New birth / edit card (Annexure 1a) ----------
+
+/** The ASHA's area (name, village, sub-centre, block), taken from her last card. */
+async function ashaProfile() {
+  const saved = (await store.get("meta", "asha_profile"))?.value;
+  if (saved) return saved;
+  const last = (await store.getAll("beneficiaries")).sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""))[0];
+  return last ? Object.fromEntries(PROFILE_FIELDS.map((k) => [k, last[k]])) : {};
+}
+
+async function renderCardForm(id = null) {
+  const today = isoDate();
+  const before = id ? await store.get("beneficiaries", id) : null;
+  if (id && !before) return notFound();
+  const hasVisits = before ? (await store.visitsFor(id)).length > 0 : false;
+  const values = before ? { ...before } : blankCard(await ashaProfile(), today);
+  let tried = false; // show errors only after the first Save tap
+  const root = h("div", { class: "card-form" });
+  // Voice: which answers came from speech ("voice" or "voice · check" for AI answers), and the words heard.
+  const status = {};
+  const snippets = {};
+  const setManual = (k) => {
+    delete status[k];
+    delete snippets[k];
+  };
+  const voiceNote = (k) =>
+    status[k] ? h("div", { class: "status" }, micIcon(13), status[k].endsWith("check") ? " check this · சரிபார்க்கவும்" : " from voice", snippets[k] ? ` “${snippets[k]}”` : "") : null;
+  const fieldClass = (k) => `field ${status[k] ? "voice" : ""} ${status[k]?.endsWith("check") ? "check" : ""}`;
+
+  const check = () => {
+    const clean = cleanCard(values);
+    return { clean, errors: validateCard(clean, today, { before, hasVisits }) };
+  };
+  const locked = (k) => hasVisits && SCHEDULE_FIELDS.includes(k);
+  const label = (ta, en, req) => h("div", { class: "label" }, h("span", { class: "ta" }, ta), h("span", { class: "en" }, en, req ? " *" : ""));
+  const errLine = (k) => h("div", { class: "error", "aria-live": "polite", "data-err": k });
+
+  // What the card means for the ASHA: which visit days, and what is due now.
+  const planPreview = () => {
+    const { clean, errors } = check();
+    if (SCHEDULE_FIELDS.some((k) => errors[k])) {
+      return h("div", { class: "card plan-preview muted" }, "Choose the date, place and type of delivery to see the visit days.");
+    }
+    const plan = visitPlan(clean, [], today);
+    const act = actionableVisit(clean, [], today);
+    return h(
+      "div",
+      { class: "card plan-preview" },
+      h("div", { class: "muted small" }, "HBNC visits for this baby · வருகை நாட்கள்"),
+      h("div", { class: "plan-days" }, plan.map((v) => h("span", { class: `chip ${v.status}` }, `Day ${v.day} · ${fmtDate(v.date)}`))),
+      act ? h("p", {}, h("strong", {}, `Day ${act.day} visit is ${act.status === "due" ? "due today" : "overdue"}.`), " You can start it right after saving.") : null,
+    );
+  };
+
+  // Typing updates errors and the plan in place: a re-render would steal focus.
+  const refreshErrors = () => {
+    const { errors } = check();
+    root.querySelectorAll("[data-err]").forEach((el) => (el.textContent = tried ? errors[el.dataset.err] ?? "" : ""));
+    root.querySelector(".plan-preview")?.replaceWith(planPreview());
+  };
+
+  const input = (k, ta, en, { req = false, type = "text", inputmode, placeholder, hint } = {}) =>
+    h(
+      "div",
+      { class: fieldClass(k), "data-key": k },
+      label(ta, en, req),
+      h("input", {
+        type,
+        inputmode,
+        placeholder,
+        value: values[k] ?? "",
+        maxlength: type === "text" ? 60 : null,
+        max: type === "date" ? today : null,
+        disabled: locked(k),
+        "aria-label": en,
+        oninput: (e) => {
+          values[k] = e.target.value;
+          if (status[k]) {
+            setManual(k);
+            e.target.closest(".field").classList.remove("voice", "check");
+            e.target.closest(".field").querySelector(".status")?.remove();
+          }
+          refreshErrors();
+        },
+      }),
+      hint ? h("div", { class: "muted small" }, hint) : null,
+      voiceNote(k),
+      errLine(k),
+    );
+
+  const choices = (k, opts, ta, en, { req = false } = {}) =>
+    h(
+      "div",
+      { class: fieldClass(k), "data-key": k },
+      label(ta, en, req),
+      h(
+        "div",
+        { class: `choices c${opts.length}`, role: "group" },
+        opts.map((o) =>
+          h(
+            "button",
+            {
+              type: "button",
+              class: `choice ${values[k] === o.value ? "on" : ""}`,
+              "aria-pressed": values[k] === o.value ? "true" : "false",
+              disabled: locked(k),
+              // Tap the chosen one again to clear it.
+              onclick: () => {
+                values[k] = values[k] === o.value ? null : o.value;
+                setManual(k);
+                draw();
+              },
+            },
+            h("span", { class: "ta" }, o.ta),
+            h("span", { class: "en" }, o.en),
+          ),
+        ),
+      ),
+      voiceNote(k),
+      errLine(k),
+    );
+
+  const save = async () => {
+    tried = true;
+    const { clean, errors } = check();
+    if (Object.keys(errors).length) {
+      refreshErrors();
+      root.querySelector(".error:not(:empty)")?.closest(".field")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    const rec = cardRecord(clean, before);
+    await store.put("beneficiaries", rec);
+    await store.put("meta", { key: "asha_profile", value: Object.fromEntries(PROFILE_FIELDS.map((k) => [k, rec[k]])) });
+    toast(before ? "Card updated · அட்டை திருத்தப்பட்டது" : "Card saved · அட்டை சேமிக்கப்பட்டது");
+    runSync();
+    location.hash = `#/b/${rec.id}`;
+  };
+
+  const VOICE_FIELDS = template.card_voice?.fields ?? [];
+  const LABEL = Object.fromEntries(ANNEX_1A.map((f) => [f.key, f]));
+  const flashKeys = (keys) =>
+    requestAnimationFrame(() => keys.forEach((k) => root.querySelector(`[data-key="${k}"]`)?.classList.add("just-filled")));
+  /** Write voice answers. First pass: whatever was heard. AI pass: only empty fields, or ones this speech just filled. */
+  const applyVoice = (r, { onlyKeys = null } = {}) => {
+    const applied = [];
+    for (const [k, v] of Object.entries(r.values)) {
+      if (locked(k)) continue;
+      if (onlyKeys && !onlyKeys.has(k) && values[k] !== null && values[k] !== undefined && values[k] !== "") continue;
+      if (onlyKeys && onlyKeys.has(k) && values[k] === v) continue;
+      values[k] = v;
+      status[k] = r.needs_review.includes(k) ? "voice · check" : "voice";
+      if (r.snippets[k]) snippets[k] = r.snippets[k];
+      else delete snippets[k];
+      applied.push(k);
+    }
+    return applied;
+  };
+  const speak = () =>
+    openVoicePanel({
+      title: "பிறப்பு விவரங்களைச் சொல்லுங்கள்",
+      subtitle: "Speak the birth details · the card fills itself; you check it",
+      example: L(
+        "உதாரணம்: “அம்மா பெயர் கலா, இன்னைக்கு காலையில வீட்டுல சுகப்பிரசவம், பெண் குழந்தை, எடை இரண்டரை கிலோ, அரை மணி நேரத்துல தாய்ப்பால்”",
+        "For example: “Mother's name Kala, delivered at home this morning, normal delivery, baby girl, weight 2.5 kg, breastfed within half an hour”. Tamil works too.",
+      ),
+      onTranscript: async (transcript) => {
+        const { rules, final } = extractCard(transcript, VOICE_FIELDS, today);
+        const first = applyVoice(rules);
+        draw();
+        flashKeys(first);
+        toast(first.length ? `Filled ${first.length}: ${first.map((k) => LABEL[k]?.en ?? k).join(", ")}` : "Checking with the AI model…");
+        const merged = await final;
+        if (!root.isConnected) return;
+        const extra = applyVoice(merged, { onlyKeys: new Set(first) });
+        if (extra.length) {
+          draw();
+          flashKeys(extra);
+          const ai = extra.filter((k) => status[k].endsWith("check"));
+          if (ai.length) toast(`+${ai.length} from AI, please check: ${ai.map((k) => LABEL[k]?.en ?? k).join(", ")}`);
+        } else if (!first.length) {
+          toast(`Nothing filled from: “${transcript}”. Tap the answers instead.`);
+        }
+      },
+    });
+
+  const HINTS = { mother_name: "Made-up names only (demo)", mcts_id: "Synthetic only (demo)", birth_weight_g: "2800" };
+  const fieldFor = (f) => {
+    if (f.kind === "choice") return choices(f.key, f.options, f.ta, f.en, { req: f.required });
+    const homeBirth = f.institutional && values.delivery_place === "home";
+    if (homeBirth) {
+      return h("div", { class: "field" }, label(f.ta, f.en), h("input", { type: "text", disabled: true, value: "", placeholder: "Not for a home birth", "aria-label": f.en }));
+    }
+    return input(f.key, f.ta, f.en, {
+      req: f.required,
+      type: f.kind === "date" ? "date" : "text",
+      inputmode: f.kind === "weight" ? "decimal" : undefined,
+      placeholder: HINTS[f.key],
+      hint: f.kind === "weight" ? "Grams, or kg like 2.8" : undefined,
+    });
+  };
+
+  const draw = () => {
+    root.replaceChildren(
+      h(
+        "section",
+        { class: "form-section" },
+        h("h2", {}, h("span", { class: "ta" }, "தாய்-சேய் வீட்டு வருகை அட்டை"), h("span", { class: "en" }, "Mother-Newborn Home Visit Card")),
+        h(
+          "button",
+          { type: "button", class: "mic speak-section", onclick: speak },
+          h("span", { class: "speak-dot" }, micIcon(20)),
+          h("span", { class: "speak-text" }, h("span", { class: "ta" }, "பிறப்பு விவரங்களைப் பேசுங்கள்"), h("span", { class: "en" }, "Speak the birth details")),
+          h("span", { class: "speak-wave", "aria-hidden": "true" }, h("i"), h("i"), h("i"), h("i"), h("i")),
+        ),
+        hasVisits ? h("p", { class: "note" }, "A visit is already saved, so the date, place and mode of delivery stay as they are.") : null,
+        ANNEX_1A.map(fieldFor),
+      ),
+      planPreview(),
+      h(
+        "div",
+        { class: "save-bar" },
+        h("a", { href: before ? `#/b/${before.id}` : "#/", class: "back" }, "Cancel"),
+        h("button", { type: "button", onclick: save }, before ? "Save changes · சேமி" : "Save card · சேமி"),
+      ),
+    );
+    refreshErrors();
+  };
+
+  show(
+    h("a", { href: before ? `#/b/${before.id}` : "#/", class: "back" }, before ? `← ${before.mother_name}` : "← Visits"),
+    h("h2", { class: "screen-title" }, h("span", { class: "ta" }, before ? "அட்டையைத் திருத்து" : "புதிய பிறப்பு"), h("span", { class: "en" }, before ? "Edit HBNC card" : "New birth")),
+    h("p", { class: "muted small" }, "Same questions, in the same order, as the paper card in the official form. Open one for every baby born in your area (twins: one card each). * = needed to plan the visits."),
+    root,
+  );
+  draw();
 }
 
 // ---------- Visit form ----------
@@ -520,292 +1071,11 @@ async function renderVisit(id, day, { edit = false } = {}) {
 
   // ---- voice panel: speak a section or one field ----
   function openVoice({ section = null, field = null }) {
-    const lang = template.language?.primary ?? "ta-IN";
-    const title = field ? field.label_ta : section.title_ta;
-    const subtitle = field ? field.label_en : `${section.title_en} · say what you see and hear`;
-    const textarea = h("textarea", { rows: 3, placeholder: "பேசுங்கள் அல்லது இங்கே தட்டச்சு செய்யுங்கள் · Speak, or type here", "aria-label": "Transcript" });
-    const interimEl = h("div", { class: "interim muted" });
-    const statusEl = h("div", { class: "muted small voice-hint" });
-    // Kept for the engines' state logic; the round mic button (orb) is what the ASHA taps.
-    const stopBtn = h("button", { type: "button", class: "secondary", hidden: true }, "■ Stop");
-    const againBtn = h("button", { type: "button", class: "secondary", hidden: true }, "Speak again");
-    const fillBtn = h("button", { type: "button" }, "Fill form · நிரப்பு");
-    const cancelBtn = h("button", { type: "button", class: "link" }, "Cancel");
-
-    // Live voice stage (like Wispr Flow): the orb pulses and the waveform moves with her voice,
-    // then "writing it down", then the words appear one by one.
-    const BARS = 28;
-    const wave = h("div", { class: "voice-wave", "aria-hidden": "true" }, ...Array.from({ length: BARS }, (_, i) => h("i", { style: `--i:${i}` })));
-    const stateEl = h("div", { class: "voice-state", "aria-live": "polite" });
-    const timerEl = h("div", { class: "voice-timer" });
-    const orb = h("button", { type: "button", class: "voice-orb", "aria-label": "Stop" }, micIcon(30), h("span", { class: "orb-stop" }));
-    const stage = h("div", { class: "voice-stage" }, orb, h("div", { class: "voice-meter" }, wave, h("div", { class: "voice-row" }, stateEl, timerEl)));
-    const panel = h(
-      "div",
-      { class: "voice-panel", role: "dialog", "aria-label": "Voice input" },
-      h("div", { class: "voice-title" }, h("span", { class: "ta" }, title), h("span", { class: "en" }, subtitle)),
-      stage,
-      textarea,
-      interimEl,
-      statusEl,
-      h("div", { class: "voice-actions" }, cancelBtn, fillBtn),
-    );
-    const backdrop = h("div", { class: "voice-backdrop" });
-    document.body.append(backdrop, panel);
-    const setState = (st, text) => {
-      panel.dataset.state = st;
-      stateEl.textContent = text;
-      orb.setAttribute("aria-label", st === "listen" ? "Stop" : "Speak again");
-    };
-
-    // Waveform from the real microphone level (Web Audio analyser on the recording stream).
-    let stopMeter = () => {};
-    let meterCtx = null; // made during her tap: Chrome only lets audio start from a user gesture
-    function startMeter(stream) {
-      try {
-        const ctx = meterCtx ?? new AudioContext();
-        meterCtx = null;
-        ctx.resume?.().catch(() => {});
-        const an = ctx.createAnalyser();
-        an.fftSize = 1024;
-        ctx.createMediaStreamSource(stream).connect(an);
-        const buf = new Float32Array(an.fftSize);
-        const levels = new Array(BARS).fill(0);
-        const tick = () => {
-          an.getFloatTimeDomainData(buf);
-          let sum = 0;
-          for (const x of buf) sum += x * x;
-          const lvl = Math.min(1, Math.sqrt(sum / buf.length) * 7);
-          levels.push(lvl);
-          levels.shift();
-          wave.childNodes.forEach((b, i) => (b.style.transform = `scaleY(${(0.08 + levels[i] * 0.92).toFixed(3)})`));
-          panel.style.setProperty("--lvl", lvl.toFixed(2));
-        };
-        const timer = setInterval(tick, 60); // ~16 updates a second: smooth enough, light on battery
-        stopMeter = () => {
-          clearInterval(timer);
-          ctx.close().catch(() => {});
-          panel.style.setProperty("--lvl", "0");
-          wave.childNodes.forEach((b) => (b.style.transform = ""));
-          stopMeter = () => {};
-        };
-      } catch {
-        /* no Web Audio: the CSS idle animation still shows it is listening */
-      }
-    }
-
-    // Words appear one by one, as if being written (Fill form uses the full text at once).
-    let finalText = null;
-    function reveal(text) {
-      const base = textarea.value.trim();
-      const words = text.split(/\s+/).filter(Boolean);
-      finalText = [base, text].filter(Boolean).join(" ");
-      let i = 0;
-      const step = () => {
-        if (typed || !panel.isConnected || finalText === null) return;
-        i++;
-        textarea.value = [base, words.slice(0, i).join(" ")].filter(Boolean).join(" ");
-        if (i < words.length) setTimeout(step, 55);
-        else finalText = null;
-      };
-      step();
-    }
-
-    let typed = false;
-    textarea.addEventListener("input", () => (typed = true));
-
-    // Engine 0: Whisper on this phone (offline; model downloaded in "Offline voice").
-    // Engine 1: server speech-to-text (Groq Whisper now, Sarvam later): record a clip, upload, show text.
-    const onDevice = ON_DEVICE.ready && recordingSupported() && (!navigator.onLine || ON_DEVICE.always);
-    const useServer = !onDevice && Boolean(SERVER_STT) && navigator.onLine && recordingSupported();
-    const useRecorder = onDevice || useServer;
-    let asr = onDevice ? `whisper-on-device:${ON_DEVICE.model}` : useServer ? `${SERVER_STT.provider}:${SERVER_STT.model}` : `web-speech:${lang}`;
-    if (onDevice) loadWhisper(ON_DEVICE.model).catch(() => {}); // warm up while she speaks
-    const fmtSecs = (s) => `0:${String(s).padStart(2, "0")}`;
-    const makeRecorder = () =>
-      createRecorder({
-        maxSeconds: SERVER_STT?.max_seconds ?? 28,
-        onStart: (stream) => {
-          setState("listen", "பேசுங்கள் · Listening… tap the mic when done");
-          statusEl.textContent = "";
-          startMeter(stream);
-        },
-        onTick: (s) => {
-          timerEl.textContent = `${fmtSecs(s)} / ${fmtSecs(SERVER_STT?.max_seconds ?? 28)}`;
-        },
-        onError: (msg) => {
-          stopMeter();
-          keyboardMode(msg);
-        },
-        onStop: async (blob) => {
-          stopMeter();
-          panel.classList.remove("listening");
-          stopBtn.hidden = true;
-          setState("think", "எழுதுகிறது · Writing it down…");
-          statusEl.textContent = onDevice ? "On this phone, offline · this can take a little while" : "";
-          try {
-            let text;
-            if (onDevice) {
-              const r = await transcribeOnDevice(await toMono16k(blob), { lang, model: ON_DEVICE.model });
-              text = r.text;
-              asr = `whisper-on-device:${r.model}`;
-              if (r.fellBack) refreshOnDevice(); // the next clip goes straight to the backup model
-            }
-            else {
-              try {
-                text = await transcribeOnServer(blob);
-              } catch (err) {
-                // Server busy, rate-limited or asleep: use the same clip on the phone if the model is here.
-                if (!ON_DEVICE.ready) throw err;
-                statusEl.textContent = "Server slow · writing it down on this phone instead…";
-                text = (await transcribeOnDevice(await toMono16k(blob), { lang, model: ON_DEVICE.model })).text;
-                asr = `whisper-on-device:${ON_DEVICE.model}`;
-              }
-            }
-            if (!panel.isConnected) return;
-            againBtn.hidden = false;
-            if (text) {
-              setState("done", "சரிபார்க்கவும் · Done · check the words below");
-              statusEl.textContent = "Fix any word if needed, then Fill form. Tap the mic to add more.";
-              reveal(text);
-            } else {
-              setState("empty", "எதுவும் கேட்கவில்லை · Nothing heard · tap the mic to try again");
-              statusEl.textContent = "";
-            }
-          } catch (err) {
-            if (panel.isConnected) keyboardMode(`Voice could not be written down this time.${toolsOn() ? ` (${onDevice ? "on-device" : "server"}: ${err.message})` : ""}`);
-          }
-        },
-      });
-    let recorder = null;
-    function startRecording() {
-      kb = false;
-      panel.classList.remove("keyboard");
-      panel.classList.add("listening");
-      stopBtn.hidden = false;
-      againBtn.hidden = true;
-      // Shown until recording really starts (Chrome may first ask for the microphone).
-      statusEl.className = "muted small voice-hint";
-      statusEl.textContent = "";
-      timerEl.textContent = "";
-      setState("wait", "மைக் அனுமதி கேட்டால் Allow · Allow the microphone if Chrome asks");
-      try {
-        meterCtx = new AudioContext();
-        meterCtx.resume?.().catch(() => {});
-      } catch {
-        meterCtx = null;
-      }
-      recorder = makeRecorder();
-      recorder.start();
-    }
-
-    // Engine 2: the phone's own Web Speech (live text).
-    const session = createSession({
-      lang,
-      onText: (fin, interim) => {
-        if (!typed) textarea.value = fin;
-        interimEl.textContent = interim;
-      },
-      onState: (st, msg, code) => {
-        if (st === "error" && KEYBOARD_ERRORS.has(code)) return keyboardMode(msg);
-        if (st === "listening") {
-          kb = false;
-          panel.classList.remove("keyboard");
-        } else if (kb) return; // keep the keyboard hint visible
-        const listening = st === "listening";
-        stopBtn.hidden = !listening;
-        againBtn.hidden = listening;
-        const heard = textarea.value.trim();
-        if (listening) setState("listen", "பேசுங்கள் · Listening… tap the mic when done");
-        else setState(heard ? "done" : "empty", heard ? "சரிபார்க்கவும் · Done · check the words below" : msg || "Tap the mic to speak");
-        statusEl.textContent = st === "error" ? msg : "";
-        statusEl.className = st === "error" ? "error small" : "muted small voice-hint";
-        panel.classList.toggle("listening", listening);
-        if (!listening) interimEl.textContent = "";
-      },
+    openVoicePanel({
+      title: field ? field.label_ta : section.title_ta,
+      subtitle: field ? field.label_en : `${section.title_en} · say what you see and hear`,
+      onTranscript: (transcript, { lang, asr }) => runExtraction(transcript, { section, field, lang, asr }),
     });
-
-    // Offline (or no speech service): the phone keyboard's own mic does the speech-to-text
-    // (Gboard has offline Tamil), and the rule parser fills the form on the phone.
-    let kb = false;
-    function keyboardMode(reason) {
-      stopMeter();
-      panel.dataset.state = "keyboard";
-      kb = true;
-      stopBtn.hidden = true;
-      againBtn.hidden = !navigator.onLine;
-      panel.classList.remove("listening");
-      panel.classList.add("keyboard");
-      interimEl.textContent = "";
-      statusEl.className = "keyboard-hint";
-      panel.insertBefore(statusEl, textarea); // steps first, then the box they point to
-      const step = (n, ta, en) => h("li", {}, h("span", { class: "step-n" }, n), h("span", {}, h("span", { class: "ta" }, ta), h("span", { class: "en" }, en)));
-      // A picture of the keyboard's top row with its mic ringed: words alone were not clear enough.
-      const keyboardPic = h(
-        "div",
-        { class: "kb-pic", "aria-hidden": "true" },
-        h("div", { class: "kb-bar" }, h("span", {}, "☺"), h("span", {}, "⚙"), h("span", {}, "…"), h("span", { class: "kb-mic" }, "🎤")),
-        h("div", { class: "kb-keys", "data-keep-lang": "" }, L("அ  ஆ  இ  ஈ  உ  ஊ  எ", "q  w  e  r  t  y  u")),
-      );
-      statusEl.replaceChildren(...[
-        h("strong", {}, navigator.onLine ? "🎤 விசைப்பலகை மைக் மூலம் பேசுங்கள் · Speak using the keyboard mic" : "📴 இணையம் இல்லை · No internet: speak using the keyboard mic"),
-        h(
-          "ol",
-          { class: "kb-steps" },
-          step("1", "கீழே உள்ள பெட்டியைத் தட்டுங்கள்", "Tap the white box below. The keyboard opens."),
-          step("2", "விசைப்பலகையின் மேலே உள்ள 🎤 ஐ அழுத்துங்கள்", "Press the 🎤 at the top of the keyboard (see picture)."),
-          step("3", "தமிழில் பேசுங்கள், எழுத்து பெட்டியில் வரும்", "Speak in Tamil. The words appear in the box."),
-          step("4", "\"நிரப்பு\" பொத்தானை அழுத்துங்கள்", "Press Fill form · நிரப்பு."),
-        ),
-        keyboardPic,
-        h("span", { class: "muted small" }, "No 🎤 on the keyboard, or it needs internet? Just type the answers in the box."),
-        !ON_DEVICE.ready
-          ? h("span", { class: "small" }, "💡 Speak without the keyboard, even offline: on Wi-Fi go to Home → ", h("a", { href: "#/voice-setup", onclick: () => close() }, "Offline voice"), " and download it once.")
-          : null,
-        reason ? h("span", { class: "muted small" }, reason) : null,
-      ].filter(Boolean));
-      textarea.focus();
-    }
-    const close = () => {
-      stopMeter();
-      finalText = null;
-      session.abort();
-      recorder?.abort();
-      panel.remove();
-      backdrop.remove();
-    };
-    stopBtn.onclick = () => (useRecorder ? recorder?.stop() : session.stop());
-    orb.onclick = () => {
-      const st = panel.dataset.state;
-      if (st === "listen") stopBtn.onclick();
-      else if (st === "done" || st === "empty") againBtn.onclick();
-    };
-    againBtn.onclick = () => {
-      typed = false;
-      if (useRecorder) startRecording();
-      else session.start();
-    };
-    cancelBtn.onclick = close;
-    backdrop.onclick = close;
-    fillBtn.onclick = () => {
-      if (finalText !== null) textarea.value = finalText; // still revealing: use all of it
-      const transcript = textarea.value.trim();
-      if (!transcript) {
-        statusEl.textContent = "Nothing heard yet. Speak or type first.";
-        return;
-      }
-      if (kb) asr = "keyboard";
-      close();
-      runExtraction(transcript, { section, field, lang, asr });
-    };
-    if (useRecorder) startRecording();
-    else if (!navigator.onLine) keyboardMode("");
-    else if (!speechSupported()) keyboardMode("This browser has no speech recognition.");
-    else {
-      panel.classList.add("no-meter"); // the phone's own speech engine holds the mic: animated bars instead
-      setState("wait", "Starting…");
-      session.start();
-    }
   }
 
   async function runExtraction(transcript, { section, field, lang, asr }) {
@@ -1031,7 +1301,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
       h("span", { class: "en" }, `Day ${day} visit · ${b.mother_name} · ${fmtDate(state.values.visit_date)}`),
       status ? chip(status) : null,
     ),
-    cardSummary(b),
+    cardSummary(b, { collapsed: true }),
     previous
       ? h(
           "div",
@@ -1227,16 +1497,16 @@ function showSyncState(state) {
 }
 
 /** A small live line: "Saved on this phone · pending sync" -> "Synced to the server ✓". */
-function syncLine(visitKey) {
+function syncLine(key, storeName = "visits") {
   const el = h("span", { class: "muted small", "data-sync-status": "1" });
   let seq = 0;
   const refresh = async () => {
     const mine = ++seq;
-    const v = await store.get("visits", visitKey);
+    const v = await store.get(storeName, key);
     if (mine !== seq) return; // a newer refresh started: never show an older state
     if (!v) el.textContent = "";
     else if (v.sync_status === "synced") el.textContent = "✓ Sent to your supervisor";
-    else if (v.sync_status === "rejected") el.textContent = `⚠ This visit could not be sent. Tell your supervisor.${toolsOn() ? ` (${v.sync_error ?? ""})` : ""}`;
+    else if (v.sync_status === "rejected") el.textContent = `⚠ This could not be sent. Tell your supervisor.${toolsOn() ? ` (${v.sync_error ?? ""})` : ""}`;
     else if (!navigator.onLine) el.textContent = "Saved on this phone · will send when there is internet";
     else if (SYNC_STATE.running) el.textContent = "↻ Saved on this phone · sending…";
     else el.textContent = "Saved on this phone · will send when the network works";
@@ -1536,6 +1806,8 @@ async function route() {
   const parts = path.split("/").filter(Boolean);
   window.scrollTo(0, 0);
   try {
+    if (parts[0] === "new") return await renderCardForm();
+    if (parts[0] === "b" && parts[1] && parts[2] === "edit") return await renderCardForm(parts[1]);
     if (parts[0] === "b" && parts[1]) return await renderBeneficiary(parts[1]);
     if (parts[0] === "visit" && parts[1] && parts[2]) return await renderVisit(parts[1], Number(parts[2]), { edit: query.includes("edit=1") });
     if (parts[0] === "dev") return renderDev();

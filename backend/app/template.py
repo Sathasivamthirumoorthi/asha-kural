@@ -20,5 +20,10 @@ def section_fields(section_id: str) -> list[dict]:
     raise KeyError(section_id)
 
 
+def card_fields() -> list[dict]:
+    """Voice fields of the new-birth card (Annexure 1a): the template's `card_voice`, section id "card"."""
+    return load_template()["card_voice"]["fields"]
+
+
 def all_fields() -> dict[str, dict]:
     return {f["key"]: f for s in load_template()["sections"] for f in s["fields"]}

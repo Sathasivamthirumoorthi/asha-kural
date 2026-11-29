@@ -74,3 +74,32 @@ def test_prompt_lists_only_section_fields():
     prompt = extraction.build_user_prompt(fields, "test")
     assert "mother_meals_per_day" in prompt
     assert "baby_weight_kg" not in prompt
+
+
+def test_card_section_for_new_birth(client, fake_llm):
+    transcript = "அம்மா பெயர் கலா நேத்து வீட்டுல சுகப்பிரசவம் பெண் குழந்தை"
+    calls = fake_llm({
+        "mother_name": {"value": "கலா", "snippet": "அம்மா பெயர் கலா"},
+        "delivery_date": {"value": "2026-11-28", "snippet": "நேத்து"},
+        "delivery_place": {"value": "home", "snippet": "வீட்டுல"},
+        "delivery_mode": {"value": "hospital", "snippet": "சுகப்பிரசவம்"},  # not a choice -> dropped
+        "baby_sex": {"value": "female", "snippet": "பெண் குழந்தை"},
+        "baby_weight_kg": {"value": 2.5, "snippet": "x"},                   # visit field, not on the card
+    })
+    r = client.post("/api/extract", json={"section": "card", "transcript": transcript, "today": "2026-11-29"})
+    assert r.status_code == 200
+    v = r.json()["values"]
+    assert v["mother_name"] == "கலா" and v["delivery_date"] == "2026-11-28"
+    assert v["delivery_place"] == "home" and v["baby_sex"] == "female"
+    assert v["delivery_mode"] is None and "delivery_mode" in r.json()["needs_review"]
+    assert "baby_weight_kg" not in v
+    assert v["still_birth"] is None  # not said -> null, never "no"
+    assert "Today is 2026-11-29." in calls["user"]
+    assert calls["schema"]["properties"]["delivery_place"]["properties"]["value"]["enum"] == ["public", "private", "home", None]
+    assert "asha_name" not in calls["schema"]["properties"]  # area fields carry over, never spoken
+
+
+def test_card_today_must_be_a_date(client, fake_llm):
+    fake_llm({})
+    r = client.post("/api/extract", json={"section": "card", "transcript": "x", "today": "yesterday"})
+    assert r.status_code == 422

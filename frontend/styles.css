@@ -249,3 +249,29 @@ html.tools .tools-only { display: block; }
 .ready-line .ta, .ready-line .en { display: inline; }
 .ready-line .en::before { content: " · "; }
 html[data-lang="en"] .ready-line .en::before { content: ""; }
+
+/* New birth (HBNC card, Annexure 1a) */
+a.button.start-visit { display: block; text-align: center; font-size: 17px; font-weight: 700; padding: 14px; margin-bottom: 10px; }
+a.button.secondary { background: #fff; color: var(--accent); border: 1px solid var(--accent); }
+.choices.c2, .choices.c4 { grid-template-columns: repeat(2, 1fr); }
+.card-form input[type="text"], .card-form input[type="date"], .card-form input:not([type]) { width: 100%; box-sizing: border-box; }
+.plan-days { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.card-form { padding-bottom: 72px; } /* room above the fixed save bar */
+/* Three long Tamil choices do not fit side by side on a phone: one per row, never broken mid-word. */
+.card-form .choices.c3 { grid-template-columns: 1fr; }
+.card-form .choices.c3 .choice { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 12px; text-align: left; }
+.card-form .choices.c2, .card-form .choices.c4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Annexure 1a card on screen: all fields in the official order */
+.card-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 10px; margin-top: 6px; font-size: 14px; }
+.card-cell.row-title .muted { font-size: 11px; line-height: 1.25; }
+.card-cell { display: flex; flex-direction: column; min-width: 0; }
+.card-cell .muted { font-size: 12px; }
+.card-cell strong { font-weight: 600; overflow-wrap: anywhere; }
+details.summary > summary { cursor: pointer; list-style: none; }
+details.summary > summary::after { content: "▾ full card"; font-size: 12px; color: var(--accent); }
+details.summary[open] > summary::after { content: "▴ hide"; }
+/* New birth on Home: same shape as "Speak this section" */
+a.speak-section.new-birth { text-decoration: none; padding: 12px 14px; margin: 4px 0 10px; }
+.speak-dot.plus { font-size: 26px; font-weight: 700; line-height: 1; }
+.new-birth .speak-text .ta { font-size: 18px; }
+.voice-example { margin: 6px 0 0; }

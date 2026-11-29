@@ -109,7 +109,7 @@ async def extract(req: ExtractRequest, request: Request):
         raise HTTPException(status_code=404, detail=f"Unknown section {req.section}") from None
     rate_limit(request)
     try:
-        return await extraction.extract(req.section, req.transcript)
+        return await extraction.extract(req.section, req.transcript, req.today)
     except httpx.HTTPStatusError as e:
         if e.response.status_code == 429:  # provider quota (Groq free tier: 8K tokens/min)
             raise HTTPException(status_code=429, detail="LLM rate limit, try again shortly") from None

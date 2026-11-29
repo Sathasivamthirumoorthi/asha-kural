@@ -37,6 +37,19 @@ def test_beneficiary_is_idempotent(client):
     assert len(client.get("/api/beneficiaries", headers=PIN).json()) == 1
 
 
+
+def test_edited_card_replaces_the_stored_one(client):
+    client.post("/api/beneficiaries", json=beneficiary(created_at="2026-11-22T08:00:00Z"))
+    r = client.post("/api/beneficiaries", json=beneficiary(mother_name="Meena K", updated_at="2026-11-23T09:00:00Z"))
+    assert r.status_code == 200 and r.json()["created"] is False
+    assert r.json()["beneficiary"]["mother_name"] == "Meena K"
+    assert r.json()["beneficiary"]["created_at"] == "2026-11-22T08:00:00Z"  # kept
+    # A late retry of an older edit does not undo the newer one.
+    old = client.post("/api/beneficiaries", json=beneficiary(mother_name="Old", updated_at="2026-11-23T08:00:00Z"))
+    assert old.json()["beneficiary"]["mother_name"] == "Meena K"
+    stored = client.get("/api/beneficiaries", headers=PIN).json()
+    assert len(stored) == 1 and stored[0]["mother_name"] == "Meena K"
+
 def test_visit_needs_beneficiary_first(client):
     r = post_visit(client, visit())
     assert r.status_code == 409

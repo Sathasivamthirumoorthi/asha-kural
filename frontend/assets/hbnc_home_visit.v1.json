@@ -59,6 +59,337 @@
     "birth_registration",
     "mcts_id"
   ],
+  "card_voice": {
+    "id": "card",
+    "title_en": "New birth: Mother-Newborn Home Visit Card (Annexure 1a)",
+    "title_ta": "புதிய பிறப்பு: தாய்-சேய் வீட்டு வருகை அட்டை",
+    "note": "Voice for the new-birth card. Keys and option values match ANNEX_1A in frontend/src/beneficiary.js (a test checks). ASHA's name, sub-centre, block and MCTS ID are not spoken: they carry over or are typed. Rule parser: frontend/src/card_voice.js; the server LLM only fills gaps.",
+    "fields": [
+      {
+        "key": "mother_name",
+        "type": "text",
+        "max_len": 60,
+        "label_en": "Mother's name",
+        "label_ta": "தாயின் பெயர்",
+        "voice_cues": [
+          "அம்மா பெயர்",
+          "அம்மா பேரு",
+          "அம்மா பேர்",
+          "தாய் பெயர்",
+          "தாயின் பெயர்",
+          "தாயார் பெயர்",
+          "mother name",
+          "mother's name",
+          "mothers name"
+        ]
+      },
+      {
+        "key": "father_name",
+        "type": "text",
+        "max_len": 60,
+        "label_en": "Father's / husband's name",
+        "label_ta": "தந்தை / கணவர் பெயர்",
+        "voice_cues": [
+          "அப்பா பெயர்",
+          "அப்பா பேரு",
+          "அப்பா பேர்",
+          "தந்தை பெயர்",
+          "கணவர் பெயர்",
+          "கணவர் பேரு",
+          "கணவன் பெயர்",
+          "வீட்டுக்காரர் பெயர்",
+          "father name",
+          "father's name",
+          "husband name",
+          "husband's name"
+        ]
+      },
+      {
+        "key": "village",
+        "type": "text",
+        "max_len": 60,
+        "label_en": "Village",
+        "label_ta": "கிராமம்",
+        "voice_cues": [
+          "ஊர்",
+          "ஊரு",
+          "கிராமம்",
+          "village"
+        ]
+      },
+      {
+        "key": "delivery_date",
+        "type": "date",
+        "label_en": "Date of delivery",
+        "label_ta": "பிரசவ தேதி",
+        "voice_cues": [
+          "பிரசவம்",
+          "பிரசவ",
+          "பிறந்த",
+          "பிறந்தது",
+          "delivery",
+          "delivered",
+          "born"
+        ]
+      },
+      {
+        "key": "delivery_place",
+        "type": "choice",
+        "label_en": "Place of delivery",
+        "label_ta": "பிரசவ இடம்",
+        "options": [
+          {
+            "value": "public",
+            "en": "Health facility - Public (government hospital, PHC, CHC, GH)",
+            "voice_cues": [
+              "அரசு",
+              "அரசாங்க",
+              "கவர்மெண்ட்",
+              "கவர்மென்ட்",
+              "ஜிஎச்",
+              "ஜி.எச்",
+              "பி.எச்.சி",
+              "பிஎச்சி",
+              "ஆரம்ப சுகாதார",
+              "government",
+              "govt",
+              "public",
+              "phc",
+              "chc",
+              "gh"
+            ]
+          },
+          {
+            "value": "private",
+            "en": "Health facility - Private (private hospital, clinic, nursing home)",
+            "voice_cues": [
+              "தனியார்",
+              "பிரைவேட்",
+              "பிரைவேட்டு",
+              "கிளினிக்",
+              "நர்சிங் ஹோம்",
+              "private",
+              "clinic",
+              "nursing home"
+            ]
+          },
+          {
+            "value": "home",
+            "en": "Home",
+            "voice_cues": [
+              "வீட்டில்",
+              "வீட்டிலே",
+              "வீட்டிலேயே",
+              "வீட்டுல",
+              "வீட்டுலயே",
+              "வீட்டுலேயே",
+              "at home",
+              "home delivery",
+              "born at home"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "baby_sex",
+        "type": "choice",
+        "label_en": "Sex of baby",
+        "label_ta": "குழந்தையின் பாலினம்",
+        "options": [
+          {
+            "value": "male",
+            "en": "Male",
+            "voice_cues": [
+              "ஆண்",
+              "ஆண்குழந்தை",
+              "பையன்",
+              "ஆம்பள",
+              "ஆம்பளை",
+              "boy",
+              "male",
+              "son"
+            ]
+          },
+          {
+            "value": "female",
+            "en": "Female",
+            "voice_cues": [
+              "பெண்",
+              "பெண்குழந்தை",
+              "பொண்ணு",
+              "பொம்பள",
+              "பொம்பளை",
+              "girl",
+              "female",
+              "daughter"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "delivery_mode",
+        "type": "choice",
+        "label_en": "Mode of delivery",
+        "label_ta": "பிரசவ முறை",
+        "options": [
+          {
+            "value": "normal",
+            "en": "Normal",
+            "voice_cues": [
+              "சுகப்பிரசவம்",
+              "சுகப் பிரசவம்",
+              "சுகபிரசவம்",
+              "நார்மல்",
+              "normal"
+            ]
+          },
+          {
+            "value": "assisted",
+            "en": "Assisted (forceps / vacuum)",
+            "voice_cues": [
+              "கருவி",
+              "ஃபோர்செப்ஸ்",
+              "போர்செப்ஸ்",
+              "வேக்யூம்",
+              "வாக்யூம்",
+              "forceps",
+              "vacuum",
+              "assisted"
+            ]
+          },
+          {
+            "value": "c_section",
+            "en": "C Section (caesarean, operation)",
+            "voice_cues": [
+              "சிசேரியன்",
+              "சிசேரியன்",
+              "ஆபரேஷன்",
+              "ஆப்பரேஷன்",
+              "ஆப்ரேஷன்",
+              "அறுவை",
+              "caesarean",
+              "cesarean",
+              "c section",
+              "c-section",
+              "operation"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "still_birth",
+        "type": "yes_no",
+        "label_en": "Still birth (baby born dead)",
+        "label_ta": "இறந்து பிறந்ததா?",
+        "voice_yes": [
+          "இறந்து பிறந்த",
+          "இறந்தே பிறந்த",
+          "செத்து பிறந்த",
+          "still birth",
+          "stillbirth",
+          "still born",
+          "stillborn"
+        ],
+        "voice_no": [
+          "உயிரோடு",
+          "உயிரோட",
+          "உசுரோட",
+          "born alive",
+          "alive"
+        ]
+      },
+      {
+        "key": "breastfeeding_started",
+        "type": "choice",
+        "label_en": "Breast feeding started (time after birth)",
+        "label_ta": "தாய்ப்பால் தொடங்கியது",
+        "voice_cues": [
+          "தாய்ப்பால்",
+          "தாய் பால்",
+          "பால் கொடு",
+          "பால் குடி",
+          "breastfeeding",
+          "breast feeding",
+          "breastfed",
+          "breast fed",
+          "feeding",
+          "feed"
+        ],
+        "options": [
+          {
+            "value": "lt_1h",
+            "en": "within 1 hour (< 1 hr)"
+          },
+          {
+            "value": "1_4h",
+            "en": "1 to 4 hours"
+          },
+          {
+            "value": "4_24h",
+            "en": "4 to 24 hours"
+          },
+          {
+            "value": "gt_24h",
+            "en": "after 24 hours"
+          }
+        ]
+      },
+      {
+        "key": "discharge_date_mother",
+        "type": "date",
+        "label_en": "Date mother was discharged from the hospital",
+        "label_ta": "தாய் மருத்துவமனையிலிருந்து வீடு திரும்பிய தேதி",
+        "voice_cues": [
+          "டிஸ்சார்ஜ்",
+          "டிஸ்சார்ஜு",
+          "discharge",
+          "discharged"
+        ]
+      },
+      {
+        "key": "discharge_date_baby",
+        "type": "date",
+        "label_en": "Date baby was discharged from the hospital",
+        "label_ta": "குழந்தை மருத்துவமனையிலிருந்து வீடு திரும்பிய தேதி",
+        "voice_cues": [
+          "டிஸ்சார்ஜ்",
+          "டிஸ்சார்ஜு",
+          "discharge",
+          "discharged"
+        ]
+      },
+      {
+        "key": "birth_weight_g",
+        "type": "integer",
+        "unit": "g",
+        "min": 300,
+        "max": 7000,
+        "label_en": "Birth weight in grams",
+        "label_ta": "பிறப்பு எடை (கிராம்)",
+        "voice_cues": [
+          "எடை",
+          "வெயிட்",
+          "weight",
+          "weighs",
+          "weighed"
+        ]
+      },
+      {
+        "key": "birth_registration",
+        "type": "yes_no",
+        "label_en": "Birth registered",
+        "label_ta": "பிறப்பு பதிவு",
+        "voice_cues": [
+          "பிறப்பு பதிவு",
+          "பர்த் சர்டிபிகேட்",
+          "பிறப்பு சான்றிதழ்",
+          "registration",
+          "registered",
+          "birth certificate"
+        ]
+      }
+    ]
+  },
   "sections": [
     {
       "id": "header",

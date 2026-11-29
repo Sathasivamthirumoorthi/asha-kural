@@ -54,11 +54,17 @@ def now() -> str:
 
 @_once_more_on_duplicate
 def upsert_beneficiary(b: Beneficiary) -> tuple[dict, bool]:
-    """Returns (record, created). Same id again = the stored record, unchanged."""
+    """Returns (record, created). Same id again = the stored record, unchanged, unless the phone
+    edited the card since (a newer updated_at): then the card is replaced, keeping created_at."""
     with connect() as conn:
         row = conn.execute("SELECT data FROM beneficiaries WHERE id = ?", (b.id,)).fetchone()
         if row:
-            return json.loads(row["data"]), False
+            stored = json.loads(row["data"])
+            if b.updated_at and b.updated_at > (stored.get("updated_at") or ""):
+                data = {**b.model_dump(), "created_at": stored.get("created_at")}
+                conn.execute("UPDATE beneficiaries SET data = ? WHERE id = ?", (json.dumps(data, ensure_ascii=False), b.id))
+                return data, False
+            return stored, False
         data = b.model_dump()
         data["created_at"] = data.get("created_at") or now()
         conn.execute("INSERT INTO beneficiaries (id, data, created_at) VALUES (?, ?, ?)", (b.id, json.dumps(data, ensure_ascii=False), data["created_at"]))

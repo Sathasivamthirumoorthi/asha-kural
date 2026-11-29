@@ -17,6 +17,8 @@ export function validateValue(field, value) {
       if (field.max !== undefined && value > field.max) return `above ${field.max}`;
       return null;
     }
+    case "choice":
+      return (field.options ?? []).some((o) => o.value === value) ? null : "not one of the choices";
     case "text":
     case "date":
       if (typeof value !== "string") return "must be text";

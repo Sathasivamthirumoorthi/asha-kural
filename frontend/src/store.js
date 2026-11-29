@@ -84,15 +84,30 @@ async function clearAll() {
   });
 }
 
+// Synthetic demo mothers all have ids with this prefix (assets/demo_beneficiaries.json).
+export const DEMO_ID_PREFIX = "b0000000-0000-4000-8000-";
+
 /**
- * True when the demo data is from an earlier day and the phone holds only demo data: no visit
- * the worker made, no form half-filled. Then it is safe to load the demo again for today.
+ * Pure check behind onlyDemoData: nothing the worker made. No visit she saved, no form half-filled,
+ * no mother she added (New birth) and no demo card she edited (updated_at).
+ */
+export function demoOnly({ beneficiaries = [], visits = [], drafts = [] }) {
+  return (
+    drafts.length === 0 &&
+    visits.every((v) => v.capture?.source === "demo_seed") &&
+    beneficiaries.every((b) => b.id?.startsWith(DEMO_ID_PREFIX) && !b.updated_at)
+  );
+}
+
+/**
+ * True when the demo data is from an earlier day and the phone holds only demo data.
+ * Then it is safe to load the demo again for today (this wipes the phone).
  */
 export async function onlyDemoData() {
   const seeded = (await get("meta", "seeded_on"))?.value;
   if (!seeded || seeded === isoDate()) return false;
-  const [visits, drafts] = await Promise.all([getAll("visits"), getAll("drafts")]);
-  return drafts.length === 0 && visits.every((v) => v.capture?.source === "demo_seed");
+  const [beneficiaries, visits, drafts] = await Promise.all([getAll("beneficiaries"), getAll("visits"), getAll("drafts")]);
+  return demoOnly({ beneficiaries, visits, drafts });
 }
 
 /**

@@ -11,7 +11,7 @@ import unicodedata
 from . import llm
 from .config import get_settings
 from .models import ExtractResponse
-from .template import load_template
+from .template import card_fields, load_template
 from .validation import validate_value
 
 SYSTEM_PROMPT = """You fill one section of a newborn home-visit form from what an ASHA health worker said.
@@ -26,6 +26,20 @@ Rules:
 - If the speaker corrects herself, use the last value.
 - snippet: copy the exact words from the transcript that gave the value."""
 
+CARD_PROMPT = """You fill the Mother-Newborn Home Visit Card (Annexure 1a) for a new birth from what an ASHA health worker said.
+The speech is usually Tamil (sometimes English or mixed) and comes from speech-to-text, so there is no punctuation.
+
+Rules:
+- Return JSON with exactly the given keys. Each key has {"value": ..., "snippet": ...}.
+- Fill a value ONLY when the transcript says it. Otherwise value = null and snippet = null. Never guess.
+- Names and village: write them as spoken, in the same script as the transcript, without words like "name is".
+- Dates: YYYY-MM-DD. Work out "today", "yesterday", "2 days ago" or "27th" from today's date given below. A delivery date is never after today.
+- choice fields: one of the listed values, or null.
+- yes_no fields: "yes", "no", or "unknown" (she said she does not know).
+- birth_weight_g: grams as a whole number (2.5 kg = 2500).
+- Discharge dates only when the hospital discharge is mentioned; mother and baby separately only as said.
+- snippet: copy the exact words from the transcript that gave the value."""
+
 
 def _type_schema(field: dict) -> dict:
     t = field["type"]
@@ -35,10 +49,14 @@ def _type_schema(field: dict) -> dict:
         return {"type": ["integer", "null"]}
     if t == "number":
         return {"type": ["number", "null"]}
+    if t == "choice":
+        return {"type": ["string", "null"], "enum": [o["value"] for o in field["options"]] + [None]}
     return {"type": ["string", "null"]}
 
 
 def extractable_fields(section_id: str) -> list[dict]:
+    if section_id == "card":
+        return card_fields()
     for section in load_template()["sections"]:
         if section["id"] == section_id:
             return [f for f in section["fields"] if not f.get("worker_only") and not f.get("auto")]
@@ -57,12 +75,14 @@ def build_schema(fields: list[dict]) -> dict:
     return {"type": "object", "properties": props, "required": list(props)}
 
 
-def build_user_prompt(fields: list[dict], transcript: str) -> str:
+def build_user_prompt(fields: list[dict], transcript: str, today: str | None = None) -> str:
     lines = []
     for f in fields:
         unit = f" in {f['unit']}" if f.get("unit") else ""
-        lines.append(f"- {f['key']} ({f['type']}{unit}): {f['label_en']} / {f['label_ta']}")
-    return "Fields:\n" + "\n".join(lines) + f"\n\nTranscript:\n<<<{transcript}>>>"
+        choices = f"; one of: {'; '.join(o['value'] + ' = ' + o['en'] for o in f['options'])}" if f["type"] == "choice" else ""
+        lines.append(f"- {f['key']} ({f['type']}{unit}{choices}): {f['label_en']} / {f['label_ta']}")
+    day = f"Today is {today}.\n\n" if today else ""
+    return day + "Fields:\n" + "\n".join(lines) + f"\n\nTranscript:\n<<<{transcript}>>>"
 
 
 def _squash(s: str) -> str:
@@ -100,11 +120,12 @@ def post_check(raw: dict, fields: list[dict], transcript: str) -> tuple[dict, di
     return values, snippets, needs_review
 
 
-async def extract(section: str, transcript: str) -> ExtractResponse:
+async def extract(section: str, transcript: str, today: str | None = None) -> ExtractResponse:
     fields = extractable_fields(section)
     if not fields:
         return ExtractResponse(values={}, snippets={}, engine="none", model=None)
-    content = await llm.chat_json(SYSTEM_PROMPT, build_user_prompt(fields, transcript), build_schema(fields))
+    system = CARD_PROMPT if section == "card" else SYSTEM_PROMPT
+    content = await llm.chat_json(system, build_user_prompt(fields, transcript, today if section == "card" else None), build_schema(fields))
     try:
         raw = json.loads(content)
     except json.JSONDecodeError:

@@ -29,6 +29,8 @@ def validate_value(field: dict, value: Any) -> str | None:
         if "max" in field and value > field["max"]:
             return f"above {field['max']}"
         return None
+    if t == "choice":
+        return None if value in [o["value"] for o in field.get("options", [])] else "not one of the choices"
     if t in ("text", "date"):
         if not isinstance(value, str):
             return "must be text"
