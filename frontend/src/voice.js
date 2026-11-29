@@ -137,7 +137,8 @@ export function recordingSupported() {
  * Record one clip for /api/transcribe (Groq Whisper or Sarvam). Stops itself at maxSeconds.
  * onTick(seconds), onStop(blob), onError(message, code).
  */
-export function createRecorder({ maxSeconds = 28, onTick, onStop, onError } = {}) {
+/** onStart(stream): recording has begun (the page draws a live waveform from the stream). */
+export function createRecorder({ maxSeconds = 28, onTick, onStop, onError, onStart } = {}) {
   let rec = null;
   let stream = null;
   let timer = null;
@@ -163,6 +164,7 @@ export function createRecorder({ maxSeconds = 28, onTick, onStop, onError } = {}
         onStop?.(new Blob(chunks, { type: rec.mimeType || "audio/webm" }));
       };
       rec.start();
+      onStart?.(stream);
       const t0 = Date.now();
       timer = setInterval(() => {
         const s = Math.floor((Date.now() - t0) / 1000);

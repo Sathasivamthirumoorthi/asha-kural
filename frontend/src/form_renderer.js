@@ -23,6 +23,27 @@ const YES_NO_OPTIONS = [
   { value: "unknown", ta: "தெரியாது", en: "Don't know" },
 ];
 
+/** Microphone icon (drawn, not an emoji, so it looks the same on every phone). */
+export function micIcon(size = 20) {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", size);
+  svg.setAttribute("height", size);
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("class", "mic-icon");
+  for (const d of ["M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z", "M19 11a7 7 0 0 1-14 0", "M12 18v3"]) {
+    const path = document.createElementNS(NS, "path");
+    path.setAttribute("d", d);
+    path.setAttribute("fill", d.startsWith("M12 3") ? "currentColor" : "none");
+    path.setAttribute("stroke", "currentColor");
+    path.setAttribute("stroke-width", "2");
+    path.setAttribute("stroke-linecap", "round");
+    svg.append(path);
+  }
+  return svg;
+}
+
 const canSpeak = (field) => !field.worker_only && ["yes_no", "integer", "number", "text"].includes(field.type);
 
 function label(field, voice) {
@@ -30,7 +51,7 @@ function label(field, voice) {
     "div",
     { class: "label" },
     voice?.onSpeakField && canSpeak(field)
-      ? h("button", { type: "button", class: "mic small", title: "Speak this answer", "aria-label": `Speak: ${field.label_en}`, onclick: () => voice.onSpeakField(field) }, "🎤")
+      ? h("button", { type: "button", class: "mic small", title: "Speak this answer", "aria-label": `Speak: ${field.label_en}`, onclick: () => voice.onSpeakField(field) }, micIcon(18))
       : null,
     h("span", { class: "ta" }, field.label_ta),
     h("span", { class: "en" }, field.label_en, field.unit ? ` (${field.unit === "F" ? "°F" : field.unit})` : ""),
@@ -129,7 +150,7 @@ export function renderField(field, state, onChange, voice) {
     control,
     h("div", { class: "error", "aria-live": "polite" }, err ?? ""),
     fromVoice && v !== null
-      ? h("div", { class: "status" }, status.endsWith("check") ? "🎤 check this · சரிபார்க்கவும்" : "🎤", snippet ? ` “${snippet}”` : "")
+      ? h("div", { class: "status" }, micIcon(13), status.endsWith("check") ? " check this · சரிபார்க்கவும்" : " from voice", snippet ? ` “${snippet}”` : "")
       : status === "derived" ? h("div", { class: "status" }, "from breath count") : null,
   );
 }
@@ -149,7 +170,13 @@ export function renderSection(section, state, onChange, voice) {
       h("span", { class: "count" }, `${filled}/${visible.length}`),
     ),
     voice?.onSpeakSection && visible.some(canSpeak)
-      ? h("button", { type: "button", class: "mic speak-section", onclick: () => voice.onSpeakSection(section) }, "🎤 இந்த பகுதியைப் பேசுங்கள் · Speak this section")
+      ? h(
+          "button",
+          { type: "button", class: "mic speak-section", onclick: () => voice.onSpeakSection(section) },
+          h("span", { class: "speak-dot" }, micIcon(20)),
+          h("span", { class: "speak-text" }, h("span", { class: "ta" }, "இந்த பகுதியைப் பேசுங்கள்"), h("span", { class: "en" }, "Speak this section")),
+          h("span", { class: "speak-wave", "aria-hidden": "true" }, h("i"), h("i"), h("i"), h("i"), h("i")),
+        )
       : null,
     section.note_en ? h("p", { class: "note" }, section.note_en) : null,
     visible.map((f) => renderField(f, state, onChange, voice)),
