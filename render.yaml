@@ -1,0 +1,56 @@
+# Render Blueprint: one click creates the free web service + the free Postgres database.
+# Render dashboard -> New -> Blueprint -> pick this repo. You will be asked for the values marked
+# `sync: false` (API keys, ANM PIN): paste them there, never into this file.
+#
+# Free plan notes (render.com/docs/free): the service sleeps after 15 min without traffic and takes
+# about a minute to wake; the free database is 1 GB and is deleted 30 days after creation.
+databases:
+  - name: asha-saathi-db
+    plan: free
+    region: singapore
+    databaseName: asha_saathi
+    user: asha
+
+services:
+  - type: web
+    name: asha-saathi
+    runtime: docker
+    plan: free
+    region: singapore # same region as the database (internal connection), closest to India
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: asha-saathi-db
+          property: connectionString
+      # LLM (transcript -> form values): Groq free tier now; switch to Sarvam by changing these.
+      - key: LLM_PROVIDER
+        value: openai_compatible
+      - key: LLM_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: LLM_MODEL
+        value: openai/gpt-oss-120b
+      - key: LLM_REASONING_EFFORT
+        value: low
+      - key: LLM_TIMEOUT_SECONDS
+        value: "20"
+      - key: LLM_API_KEY
+        sync: false
+      # Server speech-to-text (Groq Whisper); phones also have offline Whisper.
+      - key: STT_PROVIDER
+        value: groq
+      - key: STT_API_KEY
+        sync: false
+      - key: STT_LANGUAGE
+        value: ta-IN
+      # ANM view PIN
+      - key: DEMO_ANM_PIN
+        sync: false
+      - key: EMERGENCY_NUMBER
+        value: "108"
+      - key: RATE_LIMIT_PER_MIN
+        value: "30"
+      - key: DATA_DIR
+        value: /tmp/asha # not used for data when DATABASE_URL is set (free disk is wiped on restart)

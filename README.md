@@ -19,6 +19,10 @@ Phase 5 done. See [docs/PLAN.md](docs/PLAN.md) for scope and phases, and [docs/A
 | 5 | Sync, ANM view | done |
 | 6 | Deploy | — |
 
+## Deploy
+
+Render (free): see [docs/DEPLOY.md](docs/DEPLOY.md). `render.yaml` creates the web service and a free Postgres database.
+
 ## Run locally
 
 Needs Docker Desktop. The LLM and server speech-to-text are set in `.env` (see [.env.example](.env.example)):

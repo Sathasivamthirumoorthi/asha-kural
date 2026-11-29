@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     max_upload_mb: int = 5
     rate_limit_per_min: int = 30
     data_dir: Path = Path("./data")
+    # Postgres connection string (Render sets this from its database). Empty = SQLite in DATA_DIR.
+    database_url: str = ""
     emergency_number: str = "108"
 
     # Where the built frontend lives (inside the image: /app/frontend)

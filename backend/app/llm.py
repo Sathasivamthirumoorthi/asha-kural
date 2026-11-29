@@ -2,6 +2,8 @@
 
 Chosen by env vars only (see .env.example), so switching provider is a config change.
 """
+import time
+
 import httpx
 
 from .config import get_settings
@@ -12,16 +14,25 @@ def _headers() -> dict:
     return {"Authorization": f"Bearer {s.llm_api_key}"} if s.llm_api_key else {}
 
 
+_ping_cache: dict = {"at": 0.0, "url": None, "ok": False}
+PING_CACHE_SECONDS = 60
+
+
 async def ping() -> bool:
-    """True if the LLM endpoint answers."""
+    """True if the LLM endpoint answers. Cached for a minute: the host's health checks call this often."""
     s = get_settings()
     url = f"{s.llm_base_url}/api/tags" if s.llm_provider == "ollama" else f"{s.llm_base_url}/models"
+    now = time.monotonic()
+    if _ping_cache["url"] == url and now - _ping_cache["at"] < PING_CACHE_SECONDS:
+        return _ping_cache["ok"]
     try:
         async with httpx.AsyncClient(timeout=3) as client:
             r = await client.get(url, headers=_headers())
-            return r.status_code == 200
+            ok = r.status_code == 200
     except httpx.HTTPError:
-        return False
+        ok = False
+    _ping_cache.update(at=now, url=url, ok=ok)
+    return ok
 
 
 def strict_schema(schema: dict) -> dict:

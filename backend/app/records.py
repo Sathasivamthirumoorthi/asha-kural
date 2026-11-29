@@ -1,4 +1,4 @@
-"""Server storage for synced beneficiaries and visits (SQLite + PDFs in DATA_DIR).
+"""Server storage for synced beneficiaries and visits (SQLite locally, Postgres on Render; PDFs in the DB).
 
 Sync rules:
 - The phone makes every id (UUID). Writes are idempotent: the same id again returns the stored
@@ -11,7 +11,6 @@ Sync rules:
 import json
 from datetime import UTC, datetime
 
-from .config import get_settings
 from .db import connect
 from .models import Beneficiary, Visit
 from .template import all_fields
@@ -75,19 +74,16 @@ def save_visit(raw: dict, pdf: bytes | None) -> tuple[dict, bool]:
             return summary(row), False
         if not conn.execute("SELECT 1 FROM beneficiaries WHERE id = ?", (v.beneficiary_id,)).fetchone():
             raise SyncError(409, "Unknown beneficiary: sync the beneficiary first")
-        pdf_path = None
-        if pdf:
-            pdf_dir = get_settings().data_dir / "pdfs"
-            pdf_dir.mkdir(parents=True, exist_ok=True)
-            pdf_path = pdf_dir / f"{v.idempotency_key}.pdf"
-            pdf_path.write_bytes(pdf)
         data = {k: val for k, val in raw.items() if k not in ("sync_status", "synced_at")}
         conn.execute(
             """INSERT INTO visits (id, beneficiary_id, template_id, template_version, visit_day, visit_date,
                data, confirmed_at, pdf_path, synced_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (v.idempotency_key, v.beneficiary_id, v.template_id, v.template_version, v.visit_day, v.visit_date,
-             json.dumps(data, ensure_ascii=False), v.confirmed_at, str(pdf_path) if pdf_path else None, now()),
+             json.dumps(data, ensure_ascii=False), v.confirmed_at, "db" if pdf else None, now()),
         )
+        if pdf:
+            # In the database, not on disk: free hosts wipe their disk on every restart.
+            conn.execute("INSERT INTO visit_pdfs (id, data) VALUES (?, ?)", (v.idempotency_key, pdf))
         return summary(conn.execute("SELECT * FROM visits WHERE id = ?", (v.idempotency_key,)).fetchone()), True
 
 
@@ -128,14 +124,14 @@ def list_visits() -> list[dict]:
     return out
 
 
-def pdf_path(visit_id: str):
+def pdf_bytes(visit_id: str) -> bytes:
     with connect() as conn:
-        row = conn.execute("SELECT pdf_path FROM visits WHERE id = ?", (visit_id,)).fetchone()
+        if not conn.execute("SELECT 1 FROM visits WHERE id = ?", (visit_id,)).fetchone():
+            raise SyncError(404, "Unknown visit")
+        row = conn.execute("SELECT data FROM visit_pdfs WHERE id = ?", (visit_id,)).fetchone()
     if not row:
-        raise SyncError(404, "Unknown visit")
-    if not row["pdf_path"]:
         raise SyncError(404, "No PDF for this visit")
-    return row["pdf_path"]
+    return bytes(row["data"])
 
 
 def verify(visit_id: str, verified_by: str) -> dict:
@@ -151,7 +147,6 @@ def verify(visit_id: str, verified_by: str) -> dict:
 def reset_all() -> None:
     """Demo reset: delete all synced data and PDFs (synthetic data only)."""
     with connect() as conn:
+        conn.execute("DELETE FROM visit_pdfs")
         conn.execute("DELETE FROM visits")
         conn.execute("DELETE FROM beneficiaries")
-    for p in (get_settings().data_dir / "pdfs").glob("*.pdf"):
-        p.unlink()

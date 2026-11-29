@@ -17,6 +17,25 @@ import { MODELS, chosenModel, deviceInfo, isDownloaded, loadWhisper, preferredMo
 
 const app = document.getElementById("app");
 // Speech errors that mean "use the keyboard mic instead" (offline, blocked or missing service).
+// "Install app": Chrome fires beforeinstallprompt when the PWA can be installed (HTTPS, manifest, SW).
+let installPrompt = null;
+addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  installPrompt = e;
+  document.querySelectorAll(".install-app").forEach((b) => (b.hidden = false));
+});
+addEventListener("appinstalled", () => {
+  installPrompt = null;
+  document.querySelectorAll(".install-app").forEach((b) => (b.hidden = true));
+});
+async function installApp() {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  await installPrompt.userChoice;
+  installPrompt = null;
+  document.querySelectorAll(".install-app").forEach((b) => (b.hidden = true));
+}
+
 // Server speech-to-text settings from /api/health (null = use the phone's own speech).
 let SERVER_STT = null;
 let EMERGENCY = "108";
@@ -115,6 +134,7 @@ async function renderHome() {
           route();
         },
       }, "Reset demo data"),
+      h("button", { class: "install-app", hidden: !installPrompt, onclick: installApp }, "📲 Install app · செயலியாக நிறுவு"),
       h("a", { href: "#/voice-setup", class: "muted" }, "Offline voice"),
       h("a", { href: "#/anm", class: "muted" }, "ANM view"),
       h("a", { href: "#/dev", class: "muted" }, "Speech test"),

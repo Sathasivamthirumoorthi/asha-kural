@@ -11,7 +11,6 @@ import json
 
 import httpx
 from fastapi import FastAPI, File, Form, Header, HTTPException, Request, Response, UploadFile
-from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import extraction, llm, records, stt
@@ -154,10 +153,10 @@ async def list_visits(x_anm_pin: str | None = Header(default=None)):
 async def visit_pdf(visit_id: str, x_anm_pin: str | None = Header(default=None)):
     require_pin(x_anm_pin)
     try:
-        path = records.pdf_path(visit_id)
+        data = records.pdf_bytes(visit_id)
     except records.SyncError as e:
         raise sync_error(e) from None
-    return FileResponse(path, media_type="application/pdf", filename=f"HBNC_visit_{visit_id[:8]}_SYNTHETIC.pdf")
+    return Response(content=data, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="HBNC_visit_{visit_id[:8]}_SYNTHETIC.pdf"'})
 
 
 @app.post("/api/visits/{visit_id}/verify")
