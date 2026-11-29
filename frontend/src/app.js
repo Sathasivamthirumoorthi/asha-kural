@@ -1247,7 +1247,7 @@ async function renderVoiceSetup() {
         };
         await loadWhisper(key, progress(""));
         // Phone GPUs can stop mid-run: keep the light CPU model too, so voice still works offline.
-        if (key !== BACKUP && !(await isDownloaded(BACKUP))) await loadWhisper(BACKUP, progress("Backup (light) model: "));
+        if (m.device === "webgpu" && !(await isDownloaded(BACKUP))) await loadWhisper(BACKUP, progress("Backup (CPU) model: "));
         await refreshOnDevice();
         status.textContent = `✓ Ready offline (${((performance.now() - t0) / 1000).toFixed(0)} s).`;
         renderVoiceSetup();
@@ -1256,7 +1256,7 @@ async function renderVoiceSetup() {
         download.disabled = false;
       }
     },
-  }, `⬇ Download for offline use · ${m.sizeMB + (key !== BACKUP ? MODELS[BACKUP].sizeMB : 0)} MB`);
+  }, `⬇ Download for offline use · ${m.sizeMB + (m.device === "webgpu" ? MODELS[BACKUP].sizeMB : 0)} MB`);
 
   let rec = null;
   const testBtn = h("button", {
@@ -1278,7 +1278,7 @@ async function renderVoiceSetup() {
           try {
             const r = await transcribeOnDevice(await toMono16k(blob), { lang: "ta-IN", model: key });
             result.hidden = false;
-            result.textContent = `${r.text || "(nothing heard)"}\n\n${MODELS[r.model].label} · ${r.seconds.toFixed(1)} s${r.fellBack ? " · the phone's graphics chip stopped, so the light model was used" : ""}`;
+            result.textContent = `${r.text || "(nothing heard)"}\n\n${MODELS[r.model].label} · ${r.seconds.toFixed(1)} s${r.fellBack ? " · the phone's graphics chip stopped, so a CPU model was used" : ""}`;
             const parsed = numbersIn(r.text);
             status.textContent = parsed.length ? `Numbers the form would read: ${parsed.join(", ")}` : "";
           } catch (err) {
@@ -1297,14 +1297,15 @@ async function renderVoiceSetup() {
     h(
       "div",
       { class: "card" },
-      h("div", {}, dev.webgpu ? `✓ WebGPU${dev.f16 ? " with 16-bit floats" : " (no 16-bit floats)"}${dev.gpu ? ` · ${dev.gpu}` : ""}` : "No WebGPU: the light model runs on the CPU"),
+      h("div", {}, dev.webgpu ? `✓ WebGPU${dev.f16 ? " with 16-bit floats" : " (no 16-bit floats)"}${dev.gpu ? ` · ${dev.gpu}` : ""}` : "No WebGPU: voice runs on the CPU"),
+      h("div", { class: "muted small" }, dev.isolated ? `CPU: ${dev.cores ?? "?"} cores · multi-core voice on` : "CPU: one core only (multi-core not available in this browser)"),
       dev.memoryGB ? h("div", { class: "muted small" }, `Device memory: about ${dev.memoryGB} GB`) : null,
       h("div", { class: "muted small" }, `Recommended for this phone: ${MODELS[dev.recommended].label}`),
       dev.gpuFailed
         ? h(
             "div",
             { class: "small gpu-note" },
-            "⚠ This phone's graphics chip stopped while running the accurate model, so the light model is used. ",
+            "⚠ This phone's graphics chip stopped while running the turbo model, so a CPU model is used. ",
             h("button", { class: "link", type: "button", onclick: () => { clearGpuFailure(); location.reload(); } }, "Try the accurate model again"),
           )
         : null,

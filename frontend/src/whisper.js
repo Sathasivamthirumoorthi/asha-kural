@@ -2,7 +2,11 @@
 //
 // - "turbo": whisper-large-v3-turbo, q4f16 on WebGPU (~565 MB). Best Tamil; for phones with WebGPU
 //   + 16-bit float shaders (e.g. Samsung S23 / Snapdragon 8 Gen 2).
+// - "small": whisper-small, 8-bit on CPU/WASM (~250 MB). Default on phones: phone GPUs can stop
+//   mid-run with the turbo model (seen on the S23), and small has much better Tamil than base.
 // - "base": whisper-base, 8-bit on CPU/WASM (~80 MB). Any phone; weaker Tamil.
+// CPU models run in a worker (whisper_worker.js), on several cores when the page is
+// cross-origin isolated (server headers COOP/COEP).
 // The library and ONNX Runtime are served by our own server (frontend/vendor), and the model is
 // stored in the browser's Cache API after the first download, so it all works in airplane mode.
 // Model files come from our server (/models/, if present) or else from huggingface.co.
@@ -18,6 +22,14 @@ export const MODELS = {
     dtype: { encoder_model: "q4f16", decoder_model_merged: "q4f16" },
     files: ["onnx/encoder_model_q4f16.onnx", "onnx/decoder_model_merged_q4f16.onnx"],
     sizeMB: 565,
+  },
+  small: {
+    id: "onnx-community/whisper-small",
+    label: "Whisper small (balanced)",
+    device: "wasm",
+    dtype: { encoder_model: "q8", decoder_model_merged: "q8" },
+    files: ["onnx/encoder_model_quantized.onnx", "onnx/decoder_model_merged_quantized.onnx"],
+    sizeMB: 250,
   },
   base: {
     id: "onnx-community/whisper-base",
@@ -53,7 +65,8 @@ async function getLib() {
 
 /** Which model this device can run well. */
 export async function deviceInfo() {
-  const info = { webgpu: false, f16: false, memoryGB: navigator.deviceMemory ?? null };
+  const mobile = navigator.userAgentData?.mobile ?? /Android|iPhone|iPad/i.test(navigator.userAgent);
+  const info = { webgpu: false, f16: false, memoryGB: navigator.deviceMemory ?? null, mobile, cores: navigator.hardwareConcurrency ?? null, isolated: Boolean(globalThis.crossOriginIsolated) };
   try {
     const adapter = navigator.gpu && (await navigator.gpu.requestAdapter());
     if (adapter) {
@@ -67,7 +80,10 @@ export async function deviceInfo() {
   // Turbo needs ~1.5 GB while running: a phone with less than 6 GB RAM would kill the tab.
   const enoughMemory = info.memoryGB == null || info.memoryGB >= 6;
   info.gpuFailed = gpuFailed();
-  info.recommended = info.webgpu && info.f16 && enoughMemory && !info.gpuFailed ? "turbo" : "base";
+  // Phones: CPU "small" (phone GPUs can stop mid-run). Computers with a good GPU: "turbo".
+  const smallFits = info.memoryGB == null || info.memoryGB >= 4;
+  if (!mobile && info.webgpu && info.f16 && enoughMemory && !info.gpuFailed) info.recommended = "turbo";
+  else info.recommended = smallFits ? "small" : "base";
   return info;
 }
 
@@ -139,6 +155,7 @@ async function warmOfflineFiles() {
 
 /** Load (and on first use download) a model. onProgress({file, progress, loaded, total}). */
 export function loadWhisper(key, onProgress = () => {}) {
+  if (MODELS[key].device === "wasm") return loadInWorker(key, onProgress);
   pipelines[key] ??= (async () => {
     const L = await getLib();
     try {
@@ -182,10 +199,11 @@ async function run(key, audio16k, lang) {
  */
 export async function transcribeOnDevice(audio16k, { lang = "ta-IN", model } = {}) {
   const key = model ?? (await chosenModel());
+  if (MODELS[key].device === "wasm") return runInWorker(key, audio16k, lang);
   if (gpuBrokenHere) {
     // This page's runtime is broken since the GPU stopped: every clip goes to the worker.
-    const k = MODELS[key].device === "webgpu" ? BACKUP : key;
-    return { ...(await runInWorker(k, audio16k, lang)), fellBack: k !== key };
+    const k = await backupModel();
+    return { ...(await runInWorker(k, audio16k, lang)), fellBack: true };
   }
   try {
     return await run(key, audio16k, lang);
@@ -199,14 +217,20 @@ export async function transcribeOnDevice(audio16k, { lang = "ta-IN", model } = {
     } catch {
       /* ignore */
     }
-    if (!(await isDownloaded(BACKUP))) {
-      throw new Error("The phone's graphics chip stopped while running the accurate voice model. On Wi-Fi, open Offline voice and download the light model.");
-    }
-    return { ...(await runInWorker(BACKUP, audio16k, lang)), fellBack: true };
+    const k = await backupModel();
+    if (!k) throw new Error("The phone's graphics chip stopped while running the accurate voice model. On Wi-Fi, open Offline voice and download Whisper small.");
+    return { ...(await runInWorker(k, audio16k, lang)), fellBack: true };
   }
 }
 
-// ---- backup runtime in a worker (see whisper_worker.js) ----
+/** The best CPU model already on this device (small before base), or null. */
+async function backupModel() {
+  if (await isDownloaded("small")) return "small";
+  if (await isDownloaded("base")) return "base";
+  return null;
+}
+
+// ---- CPU runtime in a worker (see whisper_worker.js) ----
 let gpuBrokenHere = false;
 let worker = null;
 let seq = 0;
@@ -218,6 +242,7 @@ function cpuWorker() {
   worker.onmessage = (e) => {
     const p = waiting.get(e.data.id);
     if (!p) return;
+    if (e.data.progress) return p.onProgress?.(e.data.progress);
     waiting.delete(e.data.id);
     if (e.data.error) p.reject(new Error(e.data.error));
     else p.resolve(e.data);
@@ -230,11 +255,33 @@ function cpuWorker() {
   return worker;
 }
 
-function runInWorker(key, audio16k, lang) {
-  const m = MODELS[key];
+function ask(msg, onProgress) {
   return new Promise((resolve, reject) => {
     const id = ++seq;
-    waiting.set(id, { resolve, reject });
-    cpuWorker().postMessage({ id, libUrl: LIB_URL, ortPath: ORT_PATH, modelId: m.id, dtype: m.dtype, audio: audio16k, language: LANG[lang] ?? "tamil" });
-  }).then((r) => ({ text: r.text, model: key, seconds: r.seconds }));
+    waiting.set(id, { resolve, reject, onProgress });
+    cpuWorker().postMessage({ id, libUrl: LIB_URL, ortPath: ORT_PATH, ...msg });
+  });
+}
+
+const workerLoads = {};
+function loadInWorker(key, onProgress) {
+  const m = MODELS[key];
+  workerLoads[key] ??= (async () => {
+    try {
+      await navigator.storage?.persist?.();
+    } catch {
+      /* not supported */
+    }
+    const r = await ask({ type: "load", modelId: m.id, dtype: m.dtype }, onProgress);
+    await warmOfflineFiles();
+    return r;
+  })();
+  workerLoads[key].catch(() => delete workerLoads[key]);
+  return workerLoads[key];
+}
+
+async function runInWorker(key, audio16k, lang) {
+  const m = MODELS[key];
+  const r = await ask({ type: "run", modelId: m.id, dtype: m.dtype, audio: audio16k, language: LANG[lang] ?? "tamil" });
+  return { text: r.text, model: key, seconds: r.seconds };
 }

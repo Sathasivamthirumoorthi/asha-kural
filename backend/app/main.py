@@ -198,6 +198,10 @@ async def revalidate_static(request: Request, call_next):
     response = await call_next(request)
     if not request.url.path.startswith("/api/"):
         response.headers.setdefault("Cache-Control", "no-cache")
+        # Cross-origin isolation: lets offline voice (ONNX Runtime WASM) use several CPU cores
+        # (SharedArrayBuffer). "credentialless" still allows the model download from huggingface.co.
+        response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+        response.headers.setdefault("Cross-Origin-Embedder-Policy", "credentialless")
     return response
 
 
