@@ -30,6 +30,10 @@ export const MODELS = {
 };
 
 const PREF_KEY = "asha-saathi-voice-model";
+// Phone GPUs (WebGPU on Android) can stop mid-run ("Device is lost"). Remember it, so the phone
+// stops trying the GPU model and uses the light CPU model, which is downloaded as a backup.
+const GPU_FAIL_KEY = "asha-saathi-gpu-failed";
+export const BACKUP = "base";
 const LANG = { "ta-IN": "tamil", "en-IN": "english", "hi-IN": "hindi" };
 const CACHE_NAME = "transformers-cache";
 
@@ -62,9 +66,29 @@ export async function deviceInfo() {
   }
   // Turbo needs ~1.5 GB while running: a phone with less than 6 GB RAM would kill the tab.
   const enoughMemory = info.memoryGB == null || info.memoryGB >= 6;
-  info.recommended = info.webgpu && info.f16 && enoughMemory ? "turbo" : "base";
+  info.gpuFailed = gpuFailed();
+  info.recommended = info.webgpu && info.f16 && enoughMemory && !info.gpuFailed ? "turbo" : "base";
   return info;
 }
+
+export function gpuFailed() {
+  try {
+    return Boolean(localStorage.getItem(GPU_FAIL_KEY));
+  } catch {
+    return false;
+  }
+}
+
+/** Forget a GPU failure (button "Try the accurate model again"); takes effect after a reload. */
+export function clearGpuFailure() {
+  try {
+    localStorage.removeItem(GPU_FAIL_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+const isGpuError = (err) => /device is lost|devicelost|mapasync|gpubuffer|webgpu|ortrun/i.test(String(err?.message ?? err));
 
 export function preferredModel() {
   try {
@@ -144,11 +168,73 @@ export async function toMono16k(data) {
   }
 }
 
-/** Speech -> text on the device. audio16k: Float32Array, 16 kHz mono (see toMono16k). */
-export async function transcribeOnDevice(audio16k, { lang = "ta-IN", model } = {}) {
-  const key = model ?? (await chosenModel());
+async function run(key, audio16k, lang) {
   const asr = await loadWhisper(key);
   const t0 = performance.now();
   const out = await asr(audio16k, { language: LANG[lang] ?? "tamil", task: "transcribe", chunk_length_s: 30 });
   return { text: (out?.text ?? "").trim(), model: key, seconds: (performance.now() - t0) / 1000 };
+}
+
+/**
+ * Speech -> text on the device. audio16k: Float32Array, 16 kHz mono (see toMono16k).
+ * If the phone's GPU stops (WebGPU "Device is lost"), the same clip is done again on the CPU with
+ * the light backup model, and the phone remembers to use the backup from now on.
+ */
+export async function transcribeOnDevice(audio16k, { lang = "ta-IN", model } = {}) {
+  const key = model ?? (await chosenModel());
+  if (gpuBrokenHere) {
+    // This page's runtime is broken since the GPU stopped: every clip goes to the worker.
+    const k = MODELS[key].device === "webgpu" ? BACKUP : key;
+    return { ...(await runInWorker(k, audio16k, lang)), fellBack: k !== key };
+  }
+  try {
+    return await run(key, audio16k, lang);
+  } catch (err) {
+    if (MODELS[key].device !== "webgpu" || !isGpuError(err)) throw err;
+    console.warn("WebGPU failed, using the CPU backup model in a worker", err);
+    gpuBrokenHere = true;
+    delete pipelines[key];
+    try {
+      localStorage.setItem(GPU_FAIL_KEY, new Date().toISOString());
+    } catch {
+      /* ignore */
+    }
+    if (!(await isDownloaded(BACKUP))) {
+      throw new Error("The phone's graphics chip stopped while running the accurate voice model. On Wi-Fi, open Offline voice and download the light model.");
+    }
+    return { ...(await runInWorker(BACKUP, audio16k, lang)), fellBack: true };
+  }
+}
+
+// ---- backup runtime in a worker (see whisper_worker.js) ----
+let gpuBrokenHere = false;
+let worker = null;
+let seq = 0;
+const waiting = new Map();
+
+function cpuWorker() {
+  if (worker) return worker;
+  worker = new Worker(new URL("./whisper_worker.js", import.meta.url), { type: "module" });
+  worker.onmessage = (e) => {
+    const p = waiting.get(e.data.id);
+    if (!p) return;
+    waiting.delete(e.data.id);
+    if (e.data.error) p.reject(new Error(e.data.error));
+    else p.resolve(e.data);
+  };
+  worker.onerror = (e) => {
+    for (const p of waiting.values()) p.reject(new Error(e.message || "voice worker failed"));
+    waiting.clear();
+    worker = null;
+  };
+  return worker;
+}
+
+function runInWorker(key, audio16k, lang) {
+  const m = MODELS[key];
+  return new Promise((resolve, reject) => {
+    const id = ++seq;
+    waiting.set(id, { resolve, reject });
+    cpuWorker().postMessage({ id, libUrl: LIB_URL, ortPath: ORT_PATH, modelId: m.id, dtype: m.dtype, audio: audio16k, language: LANG[lang] ?? "tamil" });
+  }).then((r) => ({ text: r.text, model: key, seconds: r.seconds }));
 }

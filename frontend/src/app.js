@@ -13,7 +13,7 @@ import * as store from "./store.js";
 import { onSyncChange, syncNow } from "./sync.js";
 import { fieldsByKey, isVisible, validateValues } from "./validation.js";
 import { createRecognizer, createRecorder, createSession, recordingSupported, speechSupported, transcribeOnServer } from "./voice.js";
-import { MODELS, chosenModel, deviceInfo, isDownloaded, loadWhisper, preferredModel, setPreferredModel, toMono16k, transcribeOnDevice } from "./whisper.js";
+import { BACKUP, MODELS, chosenModel, clearGpuFailure, deviceInfo, isDownloaded, loadWhisper, preferredModel, setPreferredModel, toMono16k, transcribeOnDevice } from "./whisper.js";
 
 const app = document.getElementById("app");
 // Speech errors that mean "use the keyboard mic instead" (offline, blocked or missing service).
@@ -478,7 +478,12 @@ async function renderVisit(id, day, { edit = false } = {}) {
           statusEl.textContent = onDevice ? "இந்த போனிலேயே எழுதுகிறது · Transcribing on this phone (offline)…" : `Transcribing… (${SERVER_STT.provider})`;
           try {
             let text;
-            if (onDevice) text = (await transcribeOnDevice(await toMono16k(blob), { lang, model: ON_DEVICE.model })).text;
+            if (onDevice) {
+              const r = await transcribeOnDevice(await toMono16k(blob), { lang, model: ON_DEVICE.model });
+              text = r.text;
+              asr = `whisper-on-device:${r.model}`;
+              if (r.fellBack) refreshOnDevice(); // the next clip goes straight to the backup model
+            }
             else {
               try {
                 text = await transcribeOnServer(blob);
@@ -1234,12 +1239,15 @@ async function renderVoiceSetup() {
       status.textContent = "Downloading… keep this screen open (Wi-Fi recommended).";
       const t0 = performance.now();
       try {
-        await loadWhisper(key, (p) => {
+        const progress = (label) => (p) => {
           if (p.status === "progress" && p.total > 5e6) {
             bar.value = p.progress ?? 0;
-            status.textContent = `${p.file?.split("/").pop()} · ${Math.round((p.loaded ?? 0) / 1e6)} / ${Math.round((p.total ?? 0) / 1e6)} MB`;
+            status.textContent = `${label}${p.file?.split("/").pop()} · ${Math.round((p.loaded ?? 0) / 1e6)} / ${Math.round((p.total ?? 0) / 1e6)} MB`;
           }
-        });
+        };
+        await loadWhisper(key, progress(""));
+        // Phone GPUs can stop mid-run: keep the light CPU model too, so voice still works offline.
+        if (key !== BACKUP && !(await isDownloaded(BACKUP))) await loadWhisper(BACKUP, progress("Backup (light) model: "));
         await refreshOnDevice();
         status.textContent = `✓ Ready offline (${((performance.now() - t0) / 1000).toFixed(0)} s).`;
         renderVoiceSetup();
@@ -1248,7 +1256,7 @@ async function renderVoiceSetup() {
         download.disabled = false;
       }
     },
-  }, `⬇ Download for offline use · ${m.sizeMB} MB`);
+  }, `⬇ Download for offline use · ${m.sizeMB + (key !== BACKUP ? MODELS[BACKUP].sizeMB : 0)} MB`);
 
   let rec = null;
   const testBtn = h("button", {
@@ -1270,7 +1278,7 @@ async function renderVoiceSetup() {
           try {
             const r = await transcribeOnDevice(await toMono16k(blob), { lang: "ta-IN", model: key });
             result.hidden = false;
-            result.textContent = `${r.text || "(nothing heard)"}\n\n${MODELS[r.model].label} · ${r.seconds.toFixed(1)} s`;
+            result.textContent = `${r.text || "(nothing heard)"}\n\n${MODELS[r.model].label} · ${r.seconds.toFixed(1)} s${r.fellBack ? " · the phone's graphics chip stopped, so the light model was used" : ""}`;
             const parsed = numbersIn(r.text);
             status.textContent = parsed.length ? `Numbers the form would read: ${parsed.join(", ")}` : "";
           } catch (err) {
@@ -1292,6 +1300,14 @@ async function renderVoiceSetup() {
       h("div", {}, dev.webgpu ? `✓ WebGPU${dev.f16 ? " with 16-bit floats" : " (no 16-bit floats)"}${dev.gpu ? ` · ${dev.gpu}` : ""}` : "No WebGPU: the light model runs on the CPU"),
       dev.memoryGB ? h("div", { class: "muted small" }, `Device memory: about ${dev.memoryGB} GB`) : null,
       h("div", { class: "muted small" }, `Recommended for this phone: ${MODELS[dev.recommended].label}`),
+      dev.gpuFailed
+        ? h(
+            "div",
+            { class: "small gpu-note" },
+            "⚠ This phone's graphics chip stopped while running the accurate model, so the light model is used. ",
+            h("button", { class: "link", type: "button", onclick: () => { clearGpuFailure(); location.reload(); } }, "Try the accurate model again"),
+          )
+        : null,
       h("p", {}, h("label", {}, "Model ", choice)),
       h("p", { class: ON_DEVICE.ready ? "" : "muted" }, ON_DEVICE.ready ? `✓ ${m.label} is on this phone: voice works in airplane mode.` : `${m.label} is not downloaded yet.`),
       ON_DEVICE.ready ? null : download,
