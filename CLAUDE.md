@@ -11,4 +11,5 @@
 - Providers are config only: LLM via `llm.py` (Ollama or OpenAI-compatible: Groq now, Sarvam later), server speech-to-text via `stt.py` + `/api/transcribe` (Groq Whisper / Sarvam Saaras; `STT_PROVIDER=browser` = phone speech). Keys live in `.env` only.
 - PDF fill: `frontend/src/pdf_fill.js` (pdf-lib in `frontend/vendor/`). Non-Latin (Tamil) text is drawn by the browser canvas and embedded as an image, because pdf-lib cannot shape Tamil. Referral details (D1/D2) go in the blank action column.
 - Sync: `frontend/src/sync.js` → `POST /api/beneficiaries`, `POST /api/visits` (multipart: visit JSON + pdf), idempotent on the phone's UUID; storage in `backend/app/records.py`. ANM routes need the `X-ANM-PIN` header.
+- Offline voice: `frontend/src/whisper.js` (Transformers.js + vendored ONNX Runtime; models cached in the browser). Every module app.js imports must be in `sw.js` SHELL (`sw_shell.test.mjs`). Gemma (`gemma.js`, `/dev/gemma.html`) is a dev experiment only.
 - `pdf_layout` in the template is generated: `python scripts/measure_layout.py` (needs pymupdf). Do not hand-edit it.

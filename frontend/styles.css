@@ -128,3 +128,5 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .anm-visit.superseded { opacity: .6; }
 .refer-count { color: var(--warn); font-weight: 600; }
 .chip.done { background: var(--accent-soft); color: var(--accent); }
+.footer-actions { flex-wrap: wrap; gap: 10px; }
+progress { width: 100%; }

@@ -145,3 +145,19 @@ Proper fix: move the repo out of OneDrive (e.g. `C:\dev\asha-saathi`).
 - **Checked in the browser:** first open synced 6 mothers + 5 seed visits with PDFs; server stopped → Lakshmi day 7 saved, "1 to sync"; server started → synced once; same visit sent again (simulated lost reply) → still 1 copy on the server; data survived a container recreate (volume); ANM: wrong PIN refused, list of 6 visits, PDF served (`%PDF`), Verify → "Verified · ANM (demo)".
 - Not tested: real airplane mode on a phone (here "offline" = server unreachable), and two phones syncing at once.
 - Prototype gap (as planned, no login): the upload routes are open; anyone who can reach the server can post synthetic visits. Rate limits cover the LLM and speech routes only.
+
+## 10. On-device AI (29 Nov, night)
+
+**Gemma 4 E2B in the browser** (Transformers.js 4.3.2, WebGPU, q4f16, 3.2 GB served from `GEMMA_MODELS_DIR`): loads (439 s from our server), transcribed a synthetic English clip word-perfect with digits, but **50 s per 10.7 s clip and ~80 s per form section** on this laptop's Intel Gen-9 GPU. Too slow and too big for ASHA phones; the 20-sentence eval was not finished. Kept as a dev test page (`/dev/gemma.html`).
+
+**Offline Whisper (shipped):** speech-to-text on the device, like "Private Transcribe" but inside our PWA.
+- `whisper.js`: `whisper-large-v3-turbo` q4f16 on WebGPU (~565 MB, for phones with WebGPU + f16 such as the Samsung S23) or `whisper-base` 8-bit on CPU/WASM (~80 MB, any phone). Chosen automatically; can be overridden on the **Offline voice** screen (home → "Offline voice"), which downloads the model, asks the browser for persistent storage, and has a test recording.
+- Library and ONNX Runtime are vendored (`frontend/vendor`), model files come from our server (`/models/`) or Hugging Face, and are kept in the browser's Cache API.
+- Voice panel: when the phone is offline (or "use on-device voice" is ticked) and the model is downloaded, it records, transcribes on the phone, and the rule parser fills the form.
+- **Tested with the server unreachable (connections refused, like airplane mode):** the app started from the service worker; base: "weight 2.5 kg temperature 98.4 no yellowness in the eyes BCG given" in 12.5 s; turbo: "Weight 2.5 kilograms. Temperature 98.4. No yellowness in the eyes. BCG given." in 30 s (Intel Gen-9 GPU; the S23 GPU should be faster, not measured).
+- **Not tested:** Tamil speech (needs a real voice), the voice panel's on-device path with a live microphone, and anything on the S23.
+
+Bugs found while testing offline:
+- `app.js` imported `whisper.js`/`gemma.js` but they were not in the service worker's SHELL, so **the whole app failed to start offline**. Fixed, and `frontend/tests/sw_shell.test.mjs` now fails the build if any imported module is missing.
+- The service worker waited forever on a network that hangs ("lie-fi"); it now falls back to the cached copy after 3 s.
+- On this PC `localhost:8000` (IPv6 `::1`) is taken by `wslrelay` (WSL); use `http://127.0.0.1:8000` locally.

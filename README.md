@@ -78,6 +78,10 @@ node scripts/eval_extraction.mjs --llm --verbose    # + Ollama via /api/extract,
 
 Saving a visit fills the official form on the phone (pdf-lib, offline): the 1a card (top copy) and the 1c form pages, one day column per visit, all earlier visits of the baby included. Sample output: [day 7, low-weight baby](docs/images/filled_1c_page19_meena_day7.png), [referral row](docs/images/filled_1c_page21_referral.png), [1a card](docs/images/filled_1a_card_meena.png). Regenerate samples: `node scripts/sample_pdf.mjs <out_dir>`.
 
+### Offline voice (Whisper on the phone)
+
+Home → "Offline voice": downloads Whisper (large-v3-turbo ~565 MB on phones with WebGPU, else base ~80 MB) into the browser. After that, the 🎤 works in airplane mode: speech is transcribed on the phone and the rule parser fills the form. For local development put the models in `GEMMA_MODELS_DIR` (served at `/models/`), else they download from Hugging Face. On Windows use `http://127.0.0.1:8000` if `localhost` is taken by WSL.
+
 ### Sync and ANM view
 
 Visits are saved on the phone first and uploaded when the server is reachable: on app open, when the phone comes back online, after each save, or by tapping the ↻ badge. Beneficiaries go first, then visits with their filled PDF. Every record carries the phone's own UUID, so a retry never makes a duplicate. The **ANM view** (home screen → "ANM view", PIN = `DEMO_ANM_PIN`) lists synced visits per mother with refer signs, opens each PDF, and marks visits Verified. "Reset server demo data" there clears the server.

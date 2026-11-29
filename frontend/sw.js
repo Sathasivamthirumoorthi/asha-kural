@@ -1,7 +1,8 @@
 // Service worker: cache the app shell, template, blank PDF and font so the app works offline.
 // Bump VERSION on every deploy (Phase 6: service worker versioning).
-const VERSION = "v0.8.0";
+const VERSION = "v0.9.2";
 const CACHE = `asha-saathi-${VERSION}`;
+const NETWORK_TIMEOUT_MS = 3000;
 const SHELL = [
   "./",
   "index.html",
@@ -23,7 +24,14 @@ const SHELL = [
   "src/pdf_fill.js",
   "src/store.js",
   "src/sync.js",
+  "src/whisper.js",
+  "src/gemma.js",
+  // Offline voice runtime (small files). The model itself and the 27 MB ONNX Runtime .wasm are
+  // stored when the worker downloads "Offline voice" (see whisper.js warmOfflineFiles).
+  "vendor/transformers/transformers.min.js",
+  "vendor/ort/ort-wasm-simd-threaded.asyncify.mjs",
 ];
+// Every module app.js imports must be listed above: frontend/tests/sw_shell.test.mjs checks this.
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -40,16 +48,25 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.pathname.startsWith("/api/")) return; // network only
+  // AI model files: Transformers.js keeps its own copy (Cache API); do not store them twice.
+  if (url.pathname.startsWith("/models/") || url.hostname.endsWith("huggingface.co") || url.hostname.endsWith("hf.co")) return;
   // Network first (so a redeploy shows at once), cache as the offline fallback.
+  // A village network often "hangs" instead of failing: if the network has not answered within
+  // NETWORK_TIMEOUT_MS and we have a cached copy, serve the copy (the network reply still updates the cache).
   e.respondWith(
-    fetch(e.request)
-      .then((res) => {
+    (async () => {
+      const cached = await caches.match(e.request, { ignoreSearch: true });
+      const network = fetch(e.request).then((res) => {
         if (res.ok && url.origin === location.origin) {
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put(e.request, copy));
         }
         return res;
-      })
-      .catch(() => caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || caches.match("index.html")))
+      });
+      const fallback = () => cached || caches.match("index.html");
+      if (!cached) return network.catch(fallback);
+      const timeout = new Promise((resolve) => setTimeout(() => resolve(cached), NETWORK_TIMEOUT_MS));
+      return Promise.race([network.catch(fallback), timeout]);
+    })()
   );
 });

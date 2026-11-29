@@ -4,6 +4,7 @@
 //   #/visit/<id>/<day>      HBNC form for that visit day
 //   #/dev                   speech test (Phase 0)
 import { extractField, extractSection } from "./extract_client.js";
+import { numbersIn } from "./rules_parser.js";
 import { checkDanger } from "./danger_rules.js";
 import { h, renderField, renderSection } from "./form_renderer.js";
 import { buildPdfForBaby } from "./pdf_fill.js";
@@ -12,6 +13,8 @@ import * as store from "./store.js";
 import { onSyncChange, syncNow } from "./sync.js";
 import { fieldsByKey, isVisible, validateValues } from "./validation.js";
 import { createRecognizer, createRecorder, createSession, recordingSupported, speechSupported, transcribeOnServer } from "./voice.js";
+import { toMono16k } from "./gemma.js";
+import { MODELS, chosenModel, deviceInfo, isDownloaded, loadWhisper, preferredModel, setPreferredModel, transcribeOnDevice } from "./whisper.js";
 
 const app = document.getElementById("app");
 // Speech errors that mean "use the keyboard mic instead" (offline, blocked or missing service).
@@ -113,6 +116,7 @@ async function renderHome() {
           route();
         },
       }, "Reset demo data"),
+      h("a", { href: "#/voice-setup", class: "muted" }, "Offline voice"),
       h("a", { href: "#/anm", class: "muted" }, "ANM view"),
       h("a", { href: "#/dev", class: "muted" }, "Speech test"),
     ),
@@ -345,9 +349,13 @@ async function renderVisit(id, day, { edit = false } = {}) {
     let typed = false;
     textarea.addEventListener("input", () => (typed = true));
 
+    // Engine 0: Whisper on this phone (offline; model downloaded in "Offline voice").
     // Engine 1: server speech-to-text (Groq Whisper now, Sarvam later): record a clip, upload, show text.
-    const useServer = Boolean(SERVER_STT) && navigator.onLine && recordingSupported();
-    let asr = useServer ? `${SERVER_STT.provider}:${SERVER_STT.model}` : `web-speech:${lang}`;
+    const onDevice = ON_DEVICE.ready && recordingSupported() && (!navigator.onLine || ON_DEVICE.always);
+    const useServer = !onDevice && Boolean(SERVER_STT) && navigator.onLine && recordingSupported();
+    const useRecorder = onDevice || useServer;
+    let asr = onDevice ? `whisper-on-device:${ON_DEVICE.model}` : useServer ? `${SERVER_STT.provider}:${SERVER_STT.model}` : `web-speech:${lang}`;
+    if (onDevice) loadWhisper(ON_DEVICE.model).catch(() => {}); // warm up while she speaks
     const fmtSecs = (s) => `0:${String(s).padStart(2, "0")}`;
     const makeRecorder = () =>
       createRecorder({
@@ -360,15 +368,17 @@ async function renderVisit(id, day, { edit = false } = {}) {
         onStop: async (blob) => {
           panel.classList.remove("listening");
           stopBtn.hidden = true;
-          statusEl.textContent = `Transcribing… (${SERVER_STT.provider})`;
+          statusEl.textContent = onDevice ? "இந்த போனிலேயே எழுதுகிறது · Transcribing on this phone (offline)…" : `Transcribing… (${SERVER_STT.provider})`;
           try {
-            const text = await transcribeOnServer(blob);
+            const text = onDevice
+              ? (await transcribeOnDevice(await toMono16k(blob), { lang, model: ON_DEVICE.model })).text
+              : await transcribeOnServer(blob);
             if (!panel.isConnected) return;
             textarea.value = [textarea.value.trim(), text].filter(Boolean).join(" ");
             againBtn.hidden = false;
             statusEl.textContent = text ? "Check the text, fix it if needed, then Fill form." : "Nothing heard. Speak again or type.";
           } catch (err) {
-            if (panel.isConnected) keyboardMode(`Server speech-to-text failed (${err.message}).`);
+            if (panel.isConnected) keyboardMode(`${onDevice ? "On-device" : "Server"} speech-to-text failed (${err.message}).`);
           }
         },
       });
@@ -430,10 +440,10 @@ async function renderVisit(id, day, { edit = false } = {}) {
       panel.remove();
       backdrop.remove();
     };
-    stopBtn.onclick = () => (useServer ? recorder?.stop() : session.stop());
+    stopBtn.onclick = () => (useRecorder ? recorder?.stop() : session.stop());
     againBtn.onclick = () => {
       typed = false;
-      if (useServer) startRecording();
+      if (useRecorder) startRecording();
       else session.start();
     };
     cancelBtn.onclick = close;
@@ -448,8 +458,8 @@ async function renderVisit(id, day, { edit = false } = {}) {
       close();
       runExtraction(transcript, { section, field, lang, asr });
     };
-    if (!navigator.onLine) keyboardMode("");
-    else if (useServer) startRecording();
+    if (useRecorder) startRecording();
+    else if (!navigator.onLine) keyboardMode(ON_DEVICE.ready ? "" : "Tip: download Offline voice (home screen) to speak without internet.");
     else if (!speechSupported()) keyboardMode("This browser has no speech recognition.");
     else session.start();
   }
@@ -1029,6 +1039,135 @@ async function renderAnm() {
   );
 }
 
+// ---------- Offline voice (Whisper on the phone) ----------
+
+// ready: model downloaded on this device; always: use it even when online (else only offline).
+const ON_DEVICE = { ready: false, model: null, always: false };
+const ALWAYS_KEY = "asha-saathi-voice-always";
+
+async function refreshOnDevice() {
+  try {
+    ON_DEVICE.always = localStorage.getItem(ALWAYS_KEY) === "1";
+  } catch {
+    ON_DEVICE.always = false;
+  }
+  ON_DEVICE.model = await chosenModel();
+  ON_DEVICE.ready = await isDownloaded(ON_DEVICE.model);
+  return ON_DEVICE;
+}
+
+async function renderVoiceSetup() {
+  const dev = await deviceInfo();
+  await refreshOnDevice();
+  const key = ON_DEVICE.model;
+  const m = MODELS[key];
+  const status = h("div", { class: "muted small" });
+  const bar = h("progress", { max: 100, value: 0, hidden: true });
+  const result = h("pre", { hidden: true });
+
+  const choice = h(
+    "select",
+    { "aria-label": "Model" },
+    h("option", { value: "" }, `Automatic (${MODELS[dev.recommended].label})`),
+    Object.entries(MODELS).map(([k, mm]) => h("option", { value: k, selected: preferredModel() === k }, `${mm.label} · ${mm.sizeMB} MB`)),
+  );
+  choice.addEventListener("change", () => {
+    setPreferredModel(choice.value || null);
+    renderVoiceSetup();
+  });
+
+  const always = h("input", { type: "checkbox", checked: ON_DEVICE.always });
+  always.addEventListener("change", () => {
+    try {
+      localStorage.setItem(ALWAYS_KEY, always.checked ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+    refreshOnDevice();
+  });
+
+  const download = h("button", {
+    onclick: async () => {
+      download.disabled = true;
+      bar.hidden = false;
+      status.textContent = "Downloading… keep this screen open (Wi-Fi recommended).";
+      const t0 = performance.now();
+      try {
+        await loadWhisper(key, (p) => {
+          if (p.status === "progress" && p.total > 5e6) {
+            bar.value = p.progress ?? 0;
+            status.textContent = `${p.file?.split("/").pop()} · ${Math.round((p.loaded ?? 0) / 1e6)} / ${Math.round((p.total ?? 0) / 1e6)} MB`;
+          }
+        });
+        await refreshOnDevice();
+        status.textContent = `✓ Ready offline (${((performance.now() - t0) / 1000).toFixed(0)} s).`;
+        renderVoiceSetup();
+      } catch (err) {
+        status.textContent = `Download failed: ${err.message}. Try again on Wi-Fi.`;
+        download.disabled = false;
+      }
+    },
+  }, `⬇ Download for offline use · ${m.sizeMB} MB`);
+
+  let rec = null;
+  const testBtn = h("button", {
+    class: "secondary",
+    disabled: !ON_DEVICE.ready,
+    onclick: async () => {
+      if (rec) return rec.stop();
+      rec = createRecorder({
+        maxSeconds: 28,
+        onTick: (s) => (status.textContent = `● Recording ${s} s · tap again to stop`),
+        onError: (msg) => {
+          status.textContent = msg;
+          rec = null;
+        },
+        onStop: async (blob) => {
+          rec = null;
+          testBtn.textContent = "🎤 Test: speak in Tamil";
+          status.textContent = "Transcribing on this phone…";
+          try {
+            const r = await transcribeOnDevice(await toMono16k(blob), { lang: "ta-IN", model: key });
+            result.hidden = false;
+            result.textContent = `${r.text || "(nothing heard)"}\n\n${MODELS[r.model].label} · ${r.seconds.toFixed(1)} s`;
+            const parsed = numbersIn(r.text);
+            status.textContent = parsed.length ? `Numbers the form would read: ${parsed.join(", ")}` : "";
+          } catch (err) {
+            status.textContent = `Failed: ${err.message}`;
+          }
+        },
+      });
+      testBtn.textContent = "■ Stop";
+      rec.start();
+    },
+  }, "🎤 Test: speak in Tamil");
+
+  show(
+    h("a", { href: "#/", class: "back" }, "← Visits"),
+    h("h2", { class: "screen-title" }, h("span", { class: "ta" }, "இணையம் இல்லாத குரல்"), h("span", { class: "en" }, "Offline voice · Whisper on this phone")),
+    h(
+      "div",
+      { class: "card" },
+      h("div", {}, dev.webgpu ? `✓ WebGPU${dev.f16 ? " with 16-bit floats" : " (no 16-bit floats)"}${dev.gpu ? ` · ${dev.gpu}` : ""}` : "No WebGPU: the light model runs on the CPU"),
+      dev.memoryGB ? h("div", { class: "muted small" }, `Device memory: about ${dev.memoryGB} GB`) : null,
+      h("div", { class: "muted small" }, `Recommended for this phone: ${MODELS[dev.recommended].label}`),
+      h("p", {}, h("label", {}, "Model ", choice)),
+      h("p", { class: ON_DEVICE.ready ? "" : "muted" }, ON_DEVICE.ready ? `✓ ${m.label} is on this phone: voice works in airplane mode.` : `${m.label} is not downloaded yet.`),
+      ON_DEVICE.ready ? null : download,
+      bar,
+      status,
+    ),
+    h(
+      "div",
+      { class: "card" },
+      h("label", { class: "check-row" }, always, h("span", {}, h("span", { class: "ta" }, "இணையம் இருந்தாலும் இதைப் பயன்படுத்து"), h("span", { class: "en" }, "Use on-device voice even when online (otherwise only when offline)"))),
+      h("p", {}, testBtn),
+      result,
+    ),
+    h("p", { class: "muted small" }, "The model is stored in this browser. Nothing you say leaves the phone in this mode. If the browser clears its storage, download again."),
+  );
+}
+
 // ---------- Router ----------
 
 async function route() {
@@ -1040,6 +1179,7 @@ async function route() {
     if (parts[0] === "visit" && parts[1] && parts[2]) return await renderVisit(parts[1], Number(parts[2]), { edit: query.includes("edit=1") });
     if (parts[0] === "dev") return renderDev();
     if (parts[0] === "anm") return await renderAnm();
+    if (parts[0] === "voice-setup") return await renderVoiceSetup();
     return await renderHome();
   } catch (err) {
     console.error(err);
@@ -1064,6 +1204,7 @@ async function main() {
   await store.seedDemo({ template });
   addEventListener("hashchange", route);
   onSyncChange(showSyncState);
+  refreshOnDevice(); // is offline Whisper already on this phone?
   document.getElementById("sync").addEventListener("click", () => runSync());
   addEventListener("online", () => runSync());
   await route();
