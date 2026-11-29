@@ -9,6 +9,7 @@ import { checkDanger } from "./danger_rules.js";
 import { h, renderField, renderSection } from "./form_renderer.js";
 import { buildPdfForBaby } from "./pdf_fill.js";
 import { actionableVisit, babyDay, isoDate, nextVisit, visitPlan } from "./schedule.js";
+import { L, LANGS, applyLang, currentLang, setUiLang, uiLang } from "./i18n.js";
 import * as store from "./store.js";
 import { onSyncChange, syncNow } from "./sync.js";
 import { fieldsByKey, isVisible, validateValues } from "./validation.js";
@@ -149,7 +150,7 @@ async function renderHome() {
     h(
       "section",
       { class: "hello" },
-      h("div", { class: "hello-name" }, h("span", { class: "ta" }, `வணக்கம்${ashaName ? `, ${ashaName}` : ""} 🙏`), h("span", { class: "en" }, `ASHA · ${fmtDate(today)}`)),
+      h("div", { class: "hello-name" }, h("span", { class: "greet" }, `${L("வணக்கம்", "Hello")}${ashaName ? `, ${ashaName}` : ""} 🙏`), h("span", { class: "en" }, `ASHA · ${fmtDate(today)}`)),
       formSwitcher(),
       h(
         "div",
@@ -193,6 +194,46 @@ function formSwitcher() {
     h("span", { class: "form-names" }, h("span", { class: "en" }, "Form you are filling · படிவம்"), h("strong", { class: "ta" }, f.name_ta), h("span", { class: "en" }, f.name_en)),
     h("span", { class: "form-change" }, "Change ▾"),
   );
+}
+
+// ---------- App language (setting; see i18n.js) ----------
+
+function showLangButton() {
+  const btn = document.getElementById("lang");
+  if (!btn) return;
+  const cur = LANGS.find((l) => l.id === currentLang());
+  btn.textContent = `🌐 ${cur.id === "en" ? "EN" : cur.name}`;
+  btn.setAttribute("aria-label", "Language");
+}
+
+function openLangPicker({ firstRun = false } = {}) {
+  if (document.querySelector(".lang-sheet")) return;
+  const close = () => {
+    sheet.remove();
+    backdrop.remove();
+  };
+  const choose = (l) => {
+    if (!l.ready) return toast(`${l.note}: coming soon.`);
+    setUiLang(l.id);
+    showLangButton();
+    close();
+    route(); // render again in the new language
+  };
+  const row = (l) =>
+    h(
+      "button",
+      { type: "button", class: `form-option${l.id === currentLang() && !firstRun ? " current" : ""}${l.ready ? "" : " soon"}`, onclick: () => choose(l) },
+      h("span", { class: "form-names" }, h("strong", {}, l.name), h("span", { class: "en" }, l.note)),
+      h("span", { class: `chip ${l.ready ? "" : "missed"}` }, l.ready ? (l.id === currentLang() && !firstRun ? "✓" : "Choose") : "Soon"),
+    );
+  const backdrop = h("div", { class: "voice-backdrop", onclick: firstRun ? () => choose(LANGS[0]) : close });
+  const sheet = h(
+    "div",
+    { class: "voice-panel form-sheet lang-sheet", role: "dialog", "aria-label": "Language", "data-keep-lang": "" },
+    h("div", { class: "voice-title" }, h("span", {}, "மொழி · Language"), h("span", { class: "en" }, firstRun ? "Choose the app language. You can change it any time from 🌐 at the top." : "App language (screens and forms). Voice still listens in Tamil.")),
+    ...LANGS.map(row),
+  );
+  document.body.append(backdrop, sheet);
 }
 
 function openFormPicker() {
@@ -559,7 +600,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
         "div",
         { class: "kb-pic", "aria-hidden": "true" },
         h("div", { class: "kb-bar" }, h("span", {}, "☺"), h("span", {}, "⚙"), h("span", {}, "…"), h("span", { class: "kb-mic" }, "🎤")),
-        h("div", { class: "kb-keys" }, "அ  ஆ  இ  ஈ  உ  ஊ  எ"),
+        h("div", { class: "kb-keys", "data-keep-lang": "" }, L("அ  ஆ  இ  ஈ  உ  ஊ  எ", "q  w  e  r  t  y  u")),
       );
       statusEl.replaceChildren(...[
         h("strong", {}, navigator.onLine ? "🎤 விசைப்பலகை மைக் மூலம் பேசுங்கள் · Speak using the keyboard mic" : "📴 இணையம் இல்லை · No internet: speak using the keyboard mic"),
@@ -620,7 +661,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
       save();
       draw();
       flash(applied);
-      toast(applied.length ? `${field.label_ta}: ${fmtValue(field.key)}` : `Not understood: “${transcript}”. Tap an answer instead.`);
+      toast(applied.length ? `${L(field.label_ta, field.label_en)}: ${fmtValue(field.key)}` : `Not understood: “${transcript}”. Tap an answer instead.`);
       return;
     }
     const { rules, final } = extractSection(section.id, transcript, section.fields);
@@ -1352,6 +1393,7 @@ function showNet() {
 }
 
 async function main() {
+  applyLang(); // before the first screen, so English mode never flashes Tamil
   addEventListener("online", showNet);
   addEventListener("online", loadServerConfig);
   loadServerConfig();
@@ -1367,12 +1409,15 @@ async function main() {
   await store.seedDemo({ template });
   addEventListener("hashchange", route);
   onSyncChange(showSyncState);
+  document.getElementById("lang")?.addEventListener("click", () => openLangPicker());
+  showLangButton();
   refreshOnDevice(); // is offline Whisper already on this phone?
   document.getElementById("sync").addEventListener("click", () => runSync());
   addEventListener("online", () => runSync());
   // Unsynced visits live only on this phone until they upload: ask the browser never to clear them.
   navigator.storage?.persist?.().catch(() => {});
   await route();
+  if (!uiLang()) openLangPicker({ firstRun: true }); // ask once; 🌐 in the header changes it later
   runSync(); // on open: upload anything saved while offline
   // On a flaky network the "online" event may never fire: retry every 3 minutes while anything waits.
   setInterval(() => {

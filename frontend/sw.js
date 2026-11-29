@@ -1,6 +1,6 @@
 // Service worker: cache the app shell, template, blank PDF and font so the app works offline.
 // Bump VERSION on every deploy (Phase 6: service worker versioning).
-const VERSION = "v1.3.0";
+const VERSION = "v1.4.0";
 const CACHE = `asha-saathi-${VERSION}`;
 const NETWORK_TIMEOUT_MS = 3000;
 const SHELL = [
@@ -26,6 +26,7 @@ const SHELL = [
   "src/danger_rules.js",
   "src/pdf_fill.js",
   "src/store.js",
+  "src/i18n.js",
   "src/sync.js",
   "src/whisper.js",
   "src/whisper_worker.js",

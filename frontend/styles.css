@@ -173,3 +173,12 @@ button.more-row { background: none; border: 0; border-top: 1px solid var(--line)
 .form-option .en { color: var(--muted); font-size: 12px; }
 .form-option.current { border: 2px solid var(--accent); background: var(--accent-soft); }
 .form-option.soon { opacity: .65; }
+
+/* App language: English only hides Tamil (see src/i18n.js) */
+.lang-btn { padding: 4px 10px; font-size: 13px; border-radius: 12px; border: 0; background: rgba(255,255,255,.2); color: #fff; margin-right: 6px; }
+.hello-name .greet { display: block; font-size: 20px; font-weight: 700; }
+html[data-lang="en"] .ta { display: none !important; }
+html[data-lang="en"] .ta + .en,
+html[data-lang="en"] .voice-title .en { color: inherit; font-size: inherit; font-weight: inherit; }
+html[data-lang="en"] .screen-title .en { font-weight: 700; }
+html[data-lang="en"] .lang-sheet .en { color: var(--muted); font-size: 13px; font-weight: 400; }
