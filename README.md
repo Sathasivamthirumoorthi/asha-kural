@@ -80,7 +80,7 @@ Saving a visit fills the official form on the phone (pdf-lib, offline): the 1a c
 
 ### Offline voice (Whisper on the phone)
 
-Home → "Offline voice": downloads Whisper (large-v3-turbo ~565 MB on phones with WebGPU, else base ~80 MB) into the browser. After that, the 🎤 works in airplane mode: speech is transcribed on the phone and the rule parser fills the form. For local development put the models in `GEMMA_MODELS_DIR` (served at `/models/`), else they download from Hugging Face. On Windows use `http://127.0.0.1:8000` if `localhost` is taken by WSL.
+Home → "Offline voice": downloads Whisper (large-v3-turbo ~565 MB on phones with WebGPU, else base ~80 MB) into the browser. After that, the 🎤 works in airplane mode: speech is transcribed on the phone and the rule parser fills the form. For local development put the models in `MODELS_DIR` (served at `/models/`), else they download from Hugging Face. On Windows use `http://127.0.0.1:8000` if `localhost` is taken by WSL.
 
 ### Sync and ANM view
 

@@ -129,7 +129,20 @@ export function loadWhisper(key, onProgress = () => {}) {
   return pipelines[key];
 }
 
-/** Speech -> text on the device. audio16k: Float32Array, 16 kHz mono (see gemma.js toMono16k). */
+/** Decode a recorded Blob / ArrayBuffer to 16 kHz mono Float32Array (what Whisper expects), max 30 s. */
+export async function toMono16k(data) {
+  const buf = data instanceof Blob ? await data.arrayBuffer() : data;
+  const ctx = new AudioContext({ sampleRate: 16000 });
+  try {
+    const audio = await ctx.decodeAudioData(buf.slice(0));
+    const ch = audio.getChannelData(0);
+    return ch.length > 16000 * 30 ? ch.slice(0, 16000 * 30) : ch;
+  } finally {
+    ctx.close();
+  }
+}
+
+/** Speech -> text on the device. audio16k: Float32Array, 16 kHz mono (see toMono16k). */
 export async function transcribeOnDevice(audio16k, { lang = "ta-IN", model } = {}) {
   const key = model ?? (await chosenModel());
   const asr = await loadWhisper(key);

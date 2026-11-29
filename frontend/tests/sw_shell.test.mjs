@@ -1,6 +1,6 @@
 // Run: node --test "frontend/tests/*.test.mjs"
 // Offline guard: every module the app loads must be in the service worker's SHELL list, otherwise
-// the whole app fails to start without internet (this happened once: whisper.js / gemma.js).
+// the whole app fails to start without internet (this happened once, when the voice modules were added).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";

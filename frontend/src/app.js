@@ -13,8 +13,7 @@ import * as store from "./store.js";
 import { onSyncChange, syncNow } from "./sync.js";
 import { fieldsByKey, isVisible, validateValues } from "./validation.js";
 import { createRecognizer, createRecorder, createSession, recordingSupported, speechSupported, transcribeOnServer } from "./voice.js";
-import { toMono16k } from "./gemma.js";
-import { MODELS, chosenModel, deviceInfo, isDownloaded, loadWhisper, preferredModel, setPreferredModel, transcribeOnDevice } from "./whisper.js";
+import { MODELS, chosenModel, deviceInfo, isDownloaded, loadWhisper, preferredModel, setPreferredModel, toMono16k, transcribeOnDevice } from "./whisper.js";
 
 const app = document.getElementById("app");
 // Speech errors that mean "use the keyboard mic instead" (offline, blocked or missing service).

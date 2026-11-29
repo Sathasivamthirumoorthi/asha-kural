@@ -71,18 +71,8 @@ async function generate(content, { audio = null, maxNewTokens = 400 } = {}) {
   return decoded[0].trim();
 }
 
-/** Decode a recorded Blob / ArrayBuffer to 16 kHz mono Float32Array (what Gemma expects). */
-export async function toMono16k(data) {
-  const buf = data instanceof Blob ? await data.arrayBuffer() : data;
-  const ctx = new AudioContext({ sampleRate: 16000 });
-  try {
-    const audio = await ctx.decodeAudioData(buf.slice(0));
-    const ch = audio.getChannelData(0);
-    return ch.length > 16000 * 30 ? ch.slice(0, 16000 * 30) : ch; // Gemma: max 30 s
-  } finally {
-    ctx.close();
-  }
-}
+// The audio helper lives in whisper.js (the app's offline voice); this dev experiment reuses it.
+export { toMono16k } from "./whisper.js";
 
 const LANG = { "ta-IN": "Tamil", "en-IN": "English", "hi-IN": "Hindi" };
 
