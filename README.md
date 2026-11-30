@@ -7,8 +7,7 @@ official PDF, and works with no signal.**
 > Build for Bharat by Scaler · voice partner Wispr Flow · theme "One idea. A voice-first India."
 > **Prototype. Synthetic data only. Not medical advice: the ASHA decides every referral.**
 
-**Live:** https://asha-saathi-1eih.onrender.com (free hosting: if it has been idle, the first load takes about a minute)
-
+**Live:** https://asha-saathi-1eih.onrender.com 
 ---
 
 ## The problem
