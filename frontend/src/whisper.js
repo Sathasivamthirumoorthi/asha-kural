@@ -146,7 +146,9 @@ export async function isDownloaded(key) {
 async function warmOfflineFiles() {
   const files = [LIB_URL, `${ORT_PATH}ort-wasm-simd-threaded.asyncify.mjs`, `${ORT_PATH}ort-wasm-simd-threaded.asyncify.wasm`];
   try {
-    await navigator.serviceWorker?.ready;
+    // `ready` never resolves when no service worker could register (insecure address, blocked):
+    // never let that hold the download screen at 100% forever.
+    await Promise.race([navigator.serviceWorker?.ready, new Promise((r) => setTimeout(r, 5000))]);
     await Promise.all(files.map((u) => fetch(u).then((r) => r.ok && r.arrayBuffer())));
   } catch {
     /* offline already: they were stored earlier */

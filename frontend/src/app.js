@@ -1786,8 +1786,10 @@ async function renderVoiceSetup() {
   const download = h("button", {
     onclick: async () => {
       download.disabled = true;
+      download.textContent = "⬇ Downloading…";
       bar.hidden = false;
-      status.textContent = "Downloading… keep this screen open (Wi-Fi recommended).";
+      panel.classList.add("downloading");
+      status.textContent = "Starting… keep the app open.";
       const t0 = performance.now();
       try {
         const progress = (label) => (p) => {
@@ -1795,7 +1797,8 @@ async function renderVoiceSetup() {
             bar.value = p.progress ?? 0;
             status.textContent = toolsOn()
               ? `${label}${p.file?.split("/").pop()} · ${Math.round((p.loaded ?? 0) / 1e6)} / ${Math.round((p.total ?? 0) / 1e6)} MB`
-              : `Downloading… ${Math.round(p.progress ?? 0)}% · keep this screen open`;
+              : `${Math.round(p.progress ?? 0)}% · keep the app open, do not lock the phone`;
+            if ((p.progress ?? 0) >= 100 && !toolsOn()) status.textContent = "Almost ready: preparing voice on this phone… · தயாராகிறது";
           }
         };
         await loadWhisper(key, progress(""));
@@ -1803,13 +1806,16 @@ async function renderVoiceSetup() {
         if (m.device === "webgpu" && !(await isDownloaded(BACKUP))) await loadWhisper(BACKUP, progress("Backup (CPU) model: "));
         await refreshOnDevice();
         status.textContent = `✓ Ready offline (${((performance.now() - t0) / 1000).toFixed(0)} s).`;
+        toast("✓ Voice without internet is ready");
         renderVoiceSetup();
       } catch (err) {
-        status.textContent = `Download stopped. Check the Wi-Fi and try again.${toolsOn() ? ` (${err.message})` : ""}`;
+        status.textContent = `Download stopped. Check the Wi-Fi and tap Download again.${toolsOn() ? ` (${err.message})` : ""}`;
         download.disabled = false;
+        download.textContent = "⬇ Download again";
+        panel.classList.remove("downloading");
       }
     },
-  }, `⬇ Download · ${m.sizeMB + (m.device === "webgpu" ? MODELS[BACKUP].sizeMB : 0)} MB (use Wi-Fi)`);
+  }, `⬇ பதிவிறக்கு · Download · ${m.sizeMB + (m.device === "webgpu" ? MODELS[BACKUP].sizeMB : 0)} MB`);
 
   let rec = null;
   const testBtn = h("button", {
@@ -1845,20 +1851,65 @@ async function renderVoiceSetup() {
   }, `🎤 Try it: speak in ${LANG_NAME[voiceLang()]}`);
 
   const tools = toolsOn();
+  const sizeMB = m.sizeMB + (m.device === "webgpu" ? MODELS[BACKUP].sizeMB : 0);
+  const online = navigator.onLine;
+  const onMobileData = navigator.connection?.type === "cellular";
+  if (!online) {
+    download.disabled = true;
+    download.textContent = "⬇ Download (needs internet)";
+  }
+  const step = (n, done, ta, en, extra = null) =>
+    h("li", { class: done ? "done" : "" }, h("span", { class: "step-n" }, done ? "✓" : n), h("span", {}, h("span", { class: "ta" }, ta), h("span", { class: "en" }, en), extra));
+
+  // Not set up yet: why, then three steps. Ready: nothing changes for her, back to visits.
+  const panel = ON_DEVICE.ready
+    ? h(
+        "div",
+        { class: "card voice-ready" },
+        h("div", { class: "voice-ready-big" }, "✓"),
+        h("h3", {}, h("span", { class: "ta" }, "தயார்! இணையம் இல்லாமலும் பேசலாம்"), h("span", { class: "en" }, "Ready. Voice works on this phone even without internet.")),
+        h(
+          "p",
+          {},
+          h("span", { class: "ta" }, "இனி புதிதாக எதுவும் செய்ய வேண்டாம். வருகையில் எப்போதும் போல 🎤 பேசு அழுத்துங்கள். சிக்னல் இல்லையென்றால் போனே எழுதும் (சற்று நேரம் ஆகலாம்)."),
+          h("span", { class: "en" }, "Nothing new to do. In a visit, tap 🎤 Speak as always. With no signal, the phone writes your words itself (it may take a little longer)."),
+        ),
+        h("a", { class: "button voice-ready-back", href: "#/" }, "← Back to visits · வருகைகள்"),
+      )
+    : h(
+        "div",
+        { class: "card voice-setup" },
+        h("p", {}, h("span", { class: "ta" }, "சிக்னல் இல்லாத கிராமத்திலும் நீங்கள் பேசுவதை ஆப் எழுத, ஒரு முறை பதிவிறக்கம் தேவை."), h("span", { class: "en" }, "So the app can write down your words even in a village with no signal. One-time download.")),
+        h(
+          "ol",
+          { class: "kb-steps setup-steps" },
+          step("1", false, "Wi-Fi-உடன் இணைக்கவும்", "Connect to Wi-Fi (at the PHC or at home).",
+            !online ? h("span", { class: "setup-warn" }, "No internet now.") : onMobileData ? h("span", { class: "setup-warn" }, `You are on mobile data: this uses ${sizeMB} MB of data. Wi-Fi is better.`) : null),
+          step("2", false, `"பதிவிறக்கு" அழுத்தவும் (${sizeMB} MB, 2–5 நிமிடம்)`, `Tap Download (${sizeMB} MB, about 2–5 minutes).`),
+          step("3", false, "\"தயார்\" என்று வரும் வரை ஆப்பைத் திறந்தே வைக்கவும்", "Keep the app open until it says Ready."),
+        ),
+        download,
+        bar,
+        status,
+      );
+
+  // Optional check, out of the way: she does not need it to work.
+  const check = ON_DEVICE.ready
+    ? h(
+        "details",
+        { class: "card voice-check" },
+        h("summary", {}, "Check it works (optional) · சோதிக்க"),
+        h("p", { class: "muted small" }, "Say a few words. They should appear below."),
+        h("p", {}, testBtn),
+        result,
+      )
+    : null;
+
   show(
     h("a", { href: "#/", class: "back" }, "← Visits"),
     h("h2", { class: "screen-title" }, h("span", { class: "ta" }, "இணையம் இல்லாமல் குரல்"), h("span", { class: "en" }, "Voice without internet")),
-    h(
-      "div",
-      { class: "card" },
-      h("p", {}, h("span", { class: "ta" }, "ஒரு முறை Wi-Fi-இல் பதிவிறக்கவும். பிறகு இணையம் இல்லாத இடத்திலும் நீங்கள் பேசுவதை போனே எழுதும்."), h("span", { class: "en" }, "Download once on Wi-Fi. After that, the phone writes down what you say even where there is no signal.")),
-      ON_DEVICE.ready
-        ? h("p", { class: "ready-line" }, "✓ ", h("span", { class: "ta" }, "இந்த போனில் தயார்"), h("span", { class: "en" }, "Ready on this phone"))
-        : download,
-      bar,
-      status,
-    ),
-    ON_DEVICE.ready ? h("div", { class: "card" }, h("p", {}, testBtn), result) : null,
+    panel,
+    check,
     h("p", { class: "muted small" }, "What you say stays on this phone in this mode."),
     tools
       ? h(
