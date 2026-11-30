@@ -148,7 +148,9 @@ export async function seedDemo({ force = false, template } = {}) {
         confirmed_at: `${visitDate}T10:00:00.000Z`,
         worker_name: b.asha_name,
         capture: { source: "demo_seed" },
-        sync_status: "local",
+        // Demo history stands for visits sent long ago: it is not uploaded, so the supervisor
+        // screen shows only the visits made in the app.
+        sync_status: "synced",
       });
     }
   }

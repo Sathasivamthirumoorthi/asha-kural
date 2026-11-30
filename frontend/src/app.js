@@ -174,7 +174,18 @@ async function renderHome() {
     h(
       "section",
       { class: "hello" },
-      h("div", { class: "hello-name" }, h("span", { class: "greet" }, `${L("வணக்கம்", "Hello")}${ashaName ? `, ${ashaName}` : ""} 🙏`), h("span", { class: "en" }, `ASHA · ${fmtDate(today)}`)),
+      // The ASHA's own app at first sight: an ASHA caring for a mother and newborn (assets/asha-care.svg).
+      h(
+        "div",
+        { class: "hello-hero", role: "img", "aria-label": "An ASHA worker caring for a mother and her newborn" },
+        h(
+          "div",
+          { class: "hello-name" },
+          h("span", { class: "greet" }, `${L("வணக்கம்", "Hello")}${ashaName ? `, ${ashaName}` : ""} 🙏`),
+          h("span", { class: "en" }, `ASHA · ${fmtDate(today)}`),
+          h("span", { class: "hello-tag" }, L("தாய்க்கும் சேய்க்கும் துணை", "Caring for every mother and newborn")),
+        ),
+      ),
       formSwitcher(),
       h(
         "div",
@@ -1635,14 +1646,21 @@ function renderAnmLogin(message = "") {
   input.addEventListener("keydown", (e) => e.key === "Enter" && go());
   show(
     h("a", { href: "#/", class: "back" }, "← Visits"),
-    h("h2", { class: "screen-title" }, h("span", { class: "ta" }, "ANM பார்வை"), h("span", { class: "en" }, "ANM view · synced visits")),
-    h("div", { class: "card" }, h("p", { class: "muted" }, "Enter the ANM PIN (set in the server's .env as DEMO_ANM_PIN)."), h("div", { class: "num" }, input, h("button", { onclick: go }, "Open")), message ? h("p", { class: "error" }, message) : null),
+    h("h2", { class: "screen-title" }, h("span", { class: "ta" }, "மேற்பார்வை"), h("span", { class: "en" }, "Supervisor (ANM)")),
+    h(
+      "div",
+      { class: "card" },
+      h("p", {}, h("span", { class: "ta" }, "ASHA-க்கள் அனுப்பிய வீட்டு வருகைகள், அபாய அறிகுறிகள், நிரப்பிய படிவங்கள்."), h("span", { class: "en" }, "See the home visits your ASHAs have sent, the danger signs, and each filled form.")),
+      h("p", { class: "muted small" }, "Enter your supervisor PIN."),
+      h("div", { class: "num" }, input, h("button", { onclick: go }, "Open")),
+      message ? h("p", { class: "error" }, message === "PIN not accepted" ? "Wrong PIN. Try again." : message) : null,
+    ),
   );
   input.focus();
 }
 
 async function renderAnm() {
-  if (!navigator.onLine) return show(h("a", { href: "#/", class: "back" }, "← Visits"), h("p", { class: "card" }, "The ANM view needs internet: it shows what workers have synced to the server."));
+  if (!navigator.onLine) return show(h("a", { href: "#/", class: "back" }, "← Visits"), h("p", { class: "card" }, "The supervisor screen needs internet: it shows the visits ASHAs have sent."));
   if (!getPin()) return renderAnmLogin();
   let visits;
   try {
@@ -1656,26 +1674,33 @@ async function renderAnm() {
     if (!byMother.has(k)) byMother.set(k, { name: v.mother_name ?? "(unknown)", visits: [] });
     byMother.get(k).visits.push(v);
   }
-  const verifiedCount = visits.filter((v) => v.verified_at && !v.superseded).length;
-  const current = visits.filter((v) => !v.superseded).length;
+  const live = visits.filter((v) => !v.superseded);
+  const referOf = (v) => (v.danger_matches ?? []).filter((m) => m.kind === "refer");
+  const attention = live.filter((v) => referOf(v).length && !v.verified_at);
+  const toCheck = live.filter((v) => !v.verified_at).length;
+  const when = (iso) => {
+    const d = new Date(iso);
+    return `${fmtDate(isoDate(d))}, ${d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}`;
+  };
 
-  const row = (v) => {
-    const refer = (v.danger_matches ?? []).filter((m) => m.kind === "refer");
-    const status = h("span", {});
-    const verifyBtn = h("button", {
+  // One visit: what it is, who sent it, its danger signs in the form's words, open / mark checked.
+  const row = (v, { showMother = false } = {}) => {
+    const refer = referOf(v);
+    const status = h("span", { class: "small" });
+    const checkBtn = h("button", {
       type: "button",
       class: "secondary",
       onclick: async () => {
-        verifyBtn.disabled = true;
+        checkBtn.disabled = true;
         try {
           await anmFetch(`/api/visits/${v.id}/verify`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ verified_by: "ANM" }) });
           renderAnm();
         } catch (err) {
           status.textContent = err.message;
-          verifyBtn.disabled = false;
+          checkBtn.disabled = false;
         }
       },
-    }, "✓ Verify");
+    }, "✓ Mark as checked");
     const pdfBtn = h("button", {
       type: "button",
       disabled: !v.has_pdf,
@@ -1687,38 +1712,49 @@ async function renderAnm() {
           status.textContent = err.message;
         }
       },
-    }, "📄 PDF");
+    }, v.has_pdf ? "📄 Open form" : "No form");
     return h(
       "div",
-      { class: `anm-visit ${v.superseded ? "superseded" : ""}` },
+      { class: `anm-visit ${v.superseded ? "superseded" : ""} ${refer.length && !v.verified_at ? "attention" : ""}` },
       h(
         "div",
         { class: "row" },
-        h("strong", {}, `Day ${v.visit_day} · ${fmtDate(v.visit_date)}`),
-        v.superseded ? h("span", { class: "chip missed" }, "corrected later") : v.verified_at ? h("span", { class: "chip done" }, `✓ Verified · ${v.verified_by}`) : h("span", { class: "chip upcoming" }, "Not verified"),
+        h("strong", {}, `${showMother ? `${v.mother_name ?? "—"} · ` : ""}Day ${v.visit_day} visit · ${fmtDate(v.visit_date)}`),
+        v.superseded ? h("span", { class: "chip missed" }, "Replaced by a newer entry")
+        : v.verified_at ? h("span", { class: "chip done" }, "✓ Checked")
+        : h("span", { class: "chip overdue" }, "To check"),
       ),
-      h(
-        "div",
-        { class: "muted small" },
-        `By ${v.worker_name ?? "—"} · synced ${new Date(v.synced_at).toLocaleString("en-IN")}`,
-        refer.length ? h("span", { class: "refer-count" }, ` · ⚠ ${refer.length} refer sign(s)`) : "",
-        v.corrects ? " · correction" : "",
-      ),
-      refer.length ? h("div", { class: "small" }, refer.map((m) => h("div", {}, `⚠ ${m.text.slice(0, 90)}${m.text.length > 90 ? "…" : ""}`))) : null,
-      h("div", { class: "pdf-actions" }, pdfBtn, v.verified_at || v.superseded ? null : verifyBtn, status),
+      h("div", { class: "muted small" }, `ASHA ${v.worker_name ?? "—"} · received ${when(v.synced_at)}${v.corrects ? " · a correction" : ""}`),
+      refer.length
+        ? h("div", { class: "anm-refer" }, h("strong", {}, `⚠ Form says refer (${refer.length})`), refer.map((m) => h("div", {}, m.text)))
+        : h("div", { class: "small anm-ok" }, "No refer signs on the form"),
+      h("div", { class: "pdf-actions" }, pdfBtn, v.verified_at || v.superseded ? null : checkBtn, status),
     );
   };
 
+  const stat2 = (n, ta, en, cls = "") => h("div", { class: `anm-stat ${cls}` }, h("strong", {}, String(n)), h("span", { class: "ta" }, ta), h("span", { class: "en" }, en));
   show(
     h("a", { href: "#/", class: "back" }, "← Visits"),
-    h("h2", { class: "screen-title" }, h("span", { class: "ta" }, "ANM பார்வை"), h("span", { class: "en" }, `Supervisor (ANM) · ${current} visits · ${verifiedCount} verified`)),
-    visits.length ? null : h("p", { class: "card muted" }, "No visits synced yet."),
-    [...byMother.values()].map((m) => h("div", { class: "card" }, h("h3", {}, m.name), m.visits.sort((a, b) => a.visit_day - b.visit_day || b.confirmed_at.localeCompare(a.confirmed_at)).map(row))),
+    h("h2", { class: "screen-title" }, h("span", { class: "ta" }, "மேற்பார்வை"), h("span", { class: "en" }, "Supervisor (ANM)")),
+    h("p", { class: "muted small" }, "Home visits your ASHAs have sent. Open each form, follow up danger signs, then mark it checked."),
+    h(
+      "div",
+      { class: "anm-stats" },
+      stat2(live.length, "பெற்றவை", "Visits received"),
+      stat2(attention.length, "கவனிக்க", "Need attention", attention.length ? "warn" : ""),
+      stat2(toCheck, "சரிபார்க்க", "To check", toCheck ? "amber" : ""),
+    ),
+    visits.length ? null : h("p", { class: "card muted" }, "No visits received yet. They appear here when an ASHA's phone sends them."),
+    attention.length
+      ? h("div", { class: "card anm-attention" }, h("h3", {}, h("span", { class: "ta" }, "⚠ கவனிக்க வேண்டியவை"), h("span", { class: "en" }, "Need attention: refer signs, not checked yet")), attention.map((v) => row(v, { showMother: true })))
+      : null,
+    visits.length ? h("h3", { class: "anm-all" }, "All visits, by mother") : null,
+    [...byMother.values()].map((m) => h("div", { class: "card" }, h("h3", {}, m.name), m.visits.sort((a, b) => a.visit_day - b.visit_day || b.confirmed_at.localeCompare(a.confirmed_at)).map((v) => row(v)))),
     h(
       "div",
       { class: "footer-actions" },
       h("button", { class: "secondary", onclick: () => renderAnm() }, "↻ Refresh"),
-      h("button", { class: "link", onclick: () => { setPin(null); location.hash = "#/"; } }, "Lock"),
+      h("button", { class: "link", onclick: () => { setPin(null); location.hash = "#/"; } }, "🔒 Lock"),
       !toolsOn() ? null : h("button", {
         class: "link",
         onclick: async (e) => {

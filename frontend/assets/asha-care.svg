@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img" aria-label="An ASHA worker holding a newborn baby next to the mother">
+  <!-- Original illustration for ASHA Saathi (no external artwork). -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fdf1d8"/>
+      <stop offset="1" stop-color="#e3efe8"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="240" rx="18" fill="url(#sky)"/>
+  <circle cx="262" cy="52" r="30" fill="#f6c453" opacity=".55"/>
+  <!-- house -->
+  <path d="M18 150 L62 116 L106 150 Z" fill="#c9785b"/>
+  <rect x="28" y="150" width="68" height="54" fill="#f3e2c7"/>
+  <rect x="54" y="170" width="18" height="34" fill="#8a5a3c"/>
+  <rect x="0" y="204" width="320" height="36" fill="#b9d8b0"/>
+
+  <!-- mother, sitting -->
+  <g>
+    <ellipse cx="128" cy="206" rx="42" ry="10" fill="#9fc596"/>
+    <path d="M96 204 Q100 160 128 150 Q156 160 160 204 Z" fill="#2f8f6b"/>
+    <path d="M112 166 Q128 156 146 166 L150 190 L108 190 Z" fill="#256f53"/>
+    <rect x="122" y="128" width="12" height="16" rx="5" fill="#8d5a3b"/>
+    <circle cx="128" cy="118" r="17" fill="#8d5a3b"/>
+    <path d="M110 116 Q112 96 130 98 Q148 100 146 118 Q142 104 128 106 Q116 106 110 116 Z" fill="#1f1a17"/>
+    <circle cx="140" cy="102" r="7" fill="#1f1a17"/>
+    <circle cx="122" cy="119" r="1.8" fill="#1f1a17"/>
+    <circle cx="134" cy="119" r="1.8" fill="#1f1a17"/>
+    <path d="M123 126 Q128 130 133 126" stroke="#5a2f1e" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <circle cx="128" cy="111" r="1.8" fill="#c0392b"/>
+  </g>
+
+  <!-- ASHA, standing, holding the baby -->
+  <g>
+    <path d="M196 214 Q194 160 224 140 Q254 160 252 214 Z" fill="#d6457a"/>
+    <path d="M206 150 L246 206" stroke="#7b2a8c" stroke-width="10" stroke-linecap="round"/>
+    <path d="M200 214 L248 214 L246 222 L202 222 Z" fill="#b83566"/>
+    <rect x="218" y="114" width="12" height="16" rx="5" fill="#7a4a2e"/>
+    <circle cx="224" cy="104" r="18" fill="#7a4a2e"/>
+    <path d="M205 104 Q206 82 226 84 Q246 86 243 106 Q238 92 224 93 Q211 93 205 104 Z" fill="#1f1a17"/>
+    <path d="M242 98 Q252 112 246 128" stroke="#1f1a17" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <circle cx="218" cy="105" r="1.8" fill="#1f1a17"/>
+    <circle cx="230" cy="105" r="1.8" fill="#1f1a17"/>
+    <path d="M218 112 Q224 117 230 112" stroke="#4e2614" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <!-- stethoscope -->
+    <path d="M214 132 Q214 152 224 156 Q234 152 234 132" stroke="#2c3e50" stroke-width="2.5" fill="none"/>
+    <circle cx="224" cy="158" r="4" fill="#2c3e50"/>
+    <!-- arms and the baby -->
+    <path d="M200 156 Q196 176 214 180" stroke="#7a4a2e" stroke-width="9" fill="none" stroke-linecap="round"/>
+    <path d="M248 156 Q252 176 234 180" stroke="#7a4a2e" stroke-width="9" fill="none" stroke-linecap="round"/>
+    <ellipse cx="224" cy="174" rx="22" ry="12" fill="#f9e28b"/>
+    <path d="M206 172 Q224 160 242 172" stroke="#e8c85e" stroke-width="3" fill="none"/>
+    <circle cx="208" cy="170" r="8" fill="#9b6646"/>
+    <path d="M203 167 Q208 162 213 166" stroke="#3b2a20" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <!-- health bag with a heart -->
+    <rect x="252" y="178" width="30" height="26" rx="5" fill="#ffffff" stroke="#2f6b4f" stroke-width="2.5"/>
+    <path d="M258 178 Q267 168 276 178" stroke="#2f6b4f" stroke-width="2.5" fill="none"/>
+    <path d="M267 199 L259 191 Q256 186 260 183 Q264 181 267 186 Q270 181 274 183 Q278 186 275 191 Z" fill="#d6457a"/>
+  </g>
+
+  <!-- care hearts -->
+  <path d="M170 92 L165 87 Q163 84 165 82 Q168 80 170 83 Q172 80 175 82 Q177 84 175 87 Z" fill="#d6457a" opacity=".8"/>
+  <path d="M184 72 L180 68 Q178 66 180 64 Q182 63 184 65 Q186 63 188 64 Q190 66 188 68 Z" fill="#d6457a" opacity=".55"/>
+</svg>
