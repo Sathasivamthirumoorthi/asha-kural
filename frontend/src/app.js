@@ -174,10 +174,10 @@ async function renderHome() {
     h(
       "section",
       { class: "hello" },
-      // The ASHA's own app at first sight: an ASHA caring for a mother and newborn (assets/asha-care.svg).
+      // The ASHA's own app at first sight: an ASHA on a home visit with a mother and baby (assets/asha-visit.webp, AI-generated).
       h(
         "div",
-        { class: "hello-hero", role: "img", "aria-label": "An ASHA worker caring for a mother and her newborn" },
+        { class: "hello-hero", role: "img", "aria-label": "An ASHA worker on a home visit, writing in her register while a mother holds her baby" },
         h(
           "div",
           { class: "hello-name" },

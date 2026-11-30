@@ -154,3 +154,5 @@ docs/              PLAN.md (scope), ANALYSIS.md (findings, numbers), DEPLOY.md, 
 
 Forms from *Home Based Newborn Care Operational Guidelines (Revised 2014)*, Ministry of Health and
 Family Welfare, Government of India (Annexure 1a, 1b, 1c). Details and decisions: [docs/PLAN.md](docs/PLAN.md), [docs/ANALYSIS.md](docs/ANALYSIS.md).
+
+Home screen picture: AI-generated illustration (Google Gemini) of an ASHA home visit; not a photo of real people.
