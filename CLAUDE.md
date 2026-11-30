@@ -1,4 +1,4 @@
-# ASHA Saathi: notes for Claude
+# ASHA Kural: notes for Claude
 
 - Plan of record: `docs/PLAN.md` (scope is fixed: HBNC Annexure 1c only, Tamil, one demo phone). Findings and open questions: `docs/ANALYSIS.md`.
 - `frontend/assets/hbnc_home_visit.v1.json` is the single source of truth for fields, danger rules and PDF layout. Browser and server both read it.

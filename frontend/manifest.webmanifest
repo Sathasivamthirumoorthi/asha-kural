@@ -1,6 +1,6 @@
 {
-  "name": "ASHA Saathi",
-  "short_name": "ASHA Saathi",
+  "name": "ASHA Kural",
+  "short_name": "ASHA Kural",
   "description": "Voice-first HBNC home visit form for ASHA workers (prototype, synthetic data)",
   "id": "./",
   "start_url": "./",

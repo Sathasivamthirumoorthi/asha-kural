@@ -1,4 +1,4 @@
-"""ASHA Saathi API + static frontend.
+"""ASHA Kural API + static frontend.
 
 Routes: health, extract (LLM), transcribe (speech-to-text), and sync: beneficiaries and visits
 (idempotent, client UUIDs), plus the ANM view (PIN): visit list, PDFs, verify. See docs/PLAN.md section 11.
@@ -28,7 +28,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="ASHA Saathi", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="ASHA Kural", version="0.1.0", lifespan=lifespan)
 
 
 _pin_fails: deque = deque()

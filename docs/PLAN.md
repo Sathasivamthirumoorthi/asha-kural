@@ -1,4 +1,4 @@
-# ASHA Saathi: Solo Prototype Plan (HBNC only)
+# ASHA Kural: Solo Prototype Plan (HBNC only)
 
 > **Event:** Build for Bharat by Scaler (voice partner: Wispr Flow). Theme: "One idea. A voice-first India."
 > **Plan date:** 28 Nov 2026, 19:45 IST. **Submit by:** 30 Nov afternoon. **Live link must work until:** 2 Dec.
@@ -212,7 +212,7 @@ asha-saathi/
 2. Save as `pdf_layout` in `hbnc_home_visit.v1.json`.
 3. **Fill (Phase 4):** pdf-lib + fontkit + Noto Sans Tamil. For a visit on day N, write each value into column N. Yes/No as "Y"/"N", "Don't know" as "?", null left blank. Numbers with units as on the form. Shrink text to fit; never overflow the cell.
 4. When a baby has earlier visits stored, fill their columns too, so one PDF shows the whole series.
-5. Footer: "Filled from voice, confirmed by worker. Synthetic data. ASHA Saathi prototype."
+5. Footer: "Filled from voice, confirmed by worker. Synthetic data. ASHA Kural prototype."
 6. Note: the source pages are scanned images, so check alignment visually on 2 or 3 test visits.
 
 ---

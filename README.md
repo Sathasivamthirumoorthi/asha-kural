@@ -1,4 +1,4 @@
-# ASHA Saathi · ஆஷா சாத்தி
+# ASHA Kural · ஆஷா குரல்
 
 **A voice-first app for ASHA workers' newborn home visits. She speaks in Tamil or English, the app
 fills the official government form, flags danger signs in the form's own words, makes the filled
@@ -18,7 +18,7 @@ questions on the mother and baby) and must spot danger signs such as low weight,
 breathing, often in villages with no mobile signal, and often while holding the baby.
 Writing slows the visit, answers get skipped, and danger signs are missed or reported late.
 
-## What ASHA Saathi does
+## What ASHA Kural does
 
 | | |
 | --- | --- |

@@ -14,7 +14,7 @@ def test_health(client):
 def test_index_served(client):
     r = client.get("/")
     assert r.status_code == 200
-    assert "ASHA Saathi" in r.text
+    assert "ASHA Kural" in r.text
 
 
 def test_anm_routes_need_pin(client):

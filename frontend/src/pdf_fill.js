@@ -15,7 +15,7 @@
 const LATIN = /^[\x20-\x7E°·]*$/; // printable with the PDF standard font (WinAnsi)
 const OUTPUT_PAGES = [1, 2, 3, 4, 5, 6, 7];
 const INK = [0.05, 0.15, 0.55]; // blue pen
-const FOOTER = "Filled from voice and entry, confirmed by the ASHA. Synthetic data. ASHA Saathi prototype.";
+const FOOTER = "Filled from voice and entry, confirmed by the ASHA. Synthetic data. ASHA Kural prototype.";
 
 function ddmm(iso) {
   if (!iso) return "";
@@ -100,7 +100,7 @@ export async function fillVisitPdf({ PDFLib, template, beneficiary, visits, blan
   const src = await PDFDocument.load(blankPdf);
   const doc = await PDFDocument.create();
   doc.setTitle(`HBNC home visits: ${beneficiary.mother_name} (synthetic)`);
-  doc.setProducer("ASHA Saathi prototype");
+  doc.setProducer("ASHA Kural prototype");
   const copied = await doc.copyPages(src, OUTPUT_PAGES.map((n) => n - 1));
   copied.forEach((p) => doc.addPage(p));
   const pageOf = (n) => doc.getPage(OUTPUT_PAGES.indexOf(n));

@@ -222,7 +222,7 @@ async function renderHome() {
   );
 }
 
-/** "ASHA Saathi 1.6": tapping it 5 times turns the hidden testing tools on or off. */
+/** "ASHA Kural 1.6": tapping it 5 times turns the hidden testing tools on or off. */
 function versionLine() {
   let taps = 0;
   let timer = null;
@@ -242,7 +242,7 @@ function versionLine() {
         route();
       },
     },
-    `ASHA Saathi ${APP_VERSION}`,
+    `ASHA Kural ${APP_VERSION}`,
   );
 }
 
