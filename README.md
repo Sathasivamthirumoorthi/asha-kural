@@ -1,131 +1,157 @@
-# ASHA Saathi
+# ASHA Saathi · ஆஷா சாத்தி
 
-Voice-first HBNC (Home Based Newborn Care) home visit form for ASHA workers. The worker speaks in Tamil, the app fills the official MoHFW 2014 **Annexure 1c** form, flags danger signs using the form's own wording, and produces the filled official PDF. Works offline, syncs later.
+**A voice-first app for ASHA workers' newborn home visits. She speaks in Tamil or English, the app
+fills the official government form, flags danger signs in the form's own words, makes the filled
+official PDF, and works with no signal.**
 
-> Build for Bharat by Scaler (voice partner: Wispr Flow). Theme: "One idea. A voice-first India."
-> **Prototype. Synthetic data only. Not medical advice: the worker decides every referral.**
+> Build for Bharat by Scaler · voice partner Wispr Flow · theme "One idea. A voice-first India."
+> **Prototype. Synthetic data only. Not medical advice: the ASHA decides every referral.**
 
-## Status
+**Live:** https://asha-saathi-1eih.onrender.com (free hosting: if it has been idle, the first load takes about a minute)
 
-Phase 5 done. See [docs/PLAN.md](docs/PLAN.md) for scope and phases, and [docs/ANALYSIS.md](docs/ANALYSIS.md) for findings and open questions.
+---
 
-| Phase | What | State |
-| --- | --- | --- |
-| 0 | Docker scaffold, health check, speech test page | done |
-| 1 | PWA shell, IndexedDB, schedule, form renderer, PDF box measuring | done |
-| 2 | Voice, `/api/extract`, Tamil rule parser, eval | done |
-| 3 | Validation, follow-ups, danger rules, review, confirm | done |
-| 4 | Fill official PDF | done |
-| 5 | Sync, ANM view | done |
-| 6 | Deploy | — |
+## The problem
 
-## Live link
+India's ~10 lakh ASHA workers visit every newborn at home on days 1, 3, 7, 14, 21, 28 and 42
+(the HBNC programme). At each visit she fills a long paper form (MoHFW Annexure 1c: about 30
+questions on the mother and baby) and must spot danger signs such as low weight, fever or fast
+breathing, often in villages with no mobile signal, and often while holding the baby.
+Writing slows the visit, answers get skipped, and danger signs are missed or reported late.
 
-**https://asha-saathi-1eih.onrender.com** (Render free plan, Singapore; synthetic data only). It sleeps after 15 min without visitors: the first request then takes about a minute.
+## What ASHA Saathi does
 
-## Deploy
+| | |
+| --- | --- |
+| 🎤 **Speak, don't write** | Tap "Speak this section" and talk naturally: *"குழந்தை எடை இரண்டரை கிலோ, காய்ச்சல் இல்லை"*. A live waveform shows it is listening; the words appear and the answers fill in. Tap answers or type any time. |
+| 📶 **Works with no signal** | The whole app runs from the phone. Offline voice: Whisper runs on the phone after a one-time download. Visits wait on the phone and send themselves when signal returns. |
+| ⚠ **Danger signs, in the form's words** | Answers are checked against the form's own rules in plain code (not AI). A matching sign shows the official wording ("refer to SNCU…") and a 📞 108 button. The ASHA decides; the app never refers on its own. |
+| 📄 **The real official form** | The filled MoHFW HBNC form (Annexure 1a card + 1b + 1c, 7 pages, Tamil printed correctly) is made on the phone, ready to show or share. |
+| 👶 **New birth** | Opens the mother-and-baby card (Annexure 1a) by hand or by voice; the visit days are planned automatically. |
+| 🧑‍⚕️ **Supervisor (ANM) view** | Synced visits per mother, danger signs highlighted, each PDF, "verified" button (PIN). |
+| 🌐 **Tamil or English** | One setting (🌐) changes the screens, the forms and the language the app listens in. Other forms and languages are listed as coming soon: each form is one template file. |
 
-Render (free): see [docs/DEPLOY.md](docs/DEPLOY.md). `render.yaml` creates the web service and a free Postgres database.
+## Try it in 5 minutes (judges)
 
-## Run locally
+1. Open the live link (or run it locally, below) in **Chrome on Android** or desktop Chrome.
+2. Choose **தமிழ்** or **English**. Home shows today's visits for six synthetic mothers.
+3. Tap **Meena · Day 7 visit** → **Speak this section** → allow the microphone → speak →
+   tap the red button → **Fill form**. Try: *"Baby weight 1.7 kg, temperature 98.6, no jaundice, feeding well"*.
+4. See the **⚠ Form says refer** box (weight under 1.8 kg) with the 📞 108 button.
+5. **Review → Confirm** → **Open official form (PDF)**: the day-7 column of the real form is filled.
+6. Header badge: **✓ All sent** (or **📤 1 waiting** when offline). Tap it to see what that means.
+7. **More → Supervisor (ANM)** → PIN → the visit with its danger sign and PDF.
+   Local Docker PIN: **1234**. Live site PIN: given in the submission form.
+8. Offline: **More → Offline voice → Download** (about 250 MB, Wi-Fi), then turn on airplane mode
+   and repeat step 3. The voice is written down on the phone.
 
-Needs Docker Desktop. The LLM and server speech-to-text are set in `.env` (see [.env.example](.env.example)):
+## Run it locally with Docker
 
-| Use | `.env` | Key |
-| --- | --- | --- |
-| Building / testing (now) | Groq: `LLM_MODEL=openai/gpt-oss-120b`, `STT_PROVIDER=groq` (Whisper large-v3) | Groq API key in `LLM_API_KEY` and `STT_API_KEY` |
-| Later | Sarvam: `LLM_MODEL=sarvam-105b`, `STT_PROVIDER=sarvam` (Saaras v4) | Sarvam key |
-| Free, local | Ollama `qwen3:1.7b` | none (weak on Tamil) |
+Needs only [Docker Desktop](https://www.docker.com/products/docker-desktop/). No keys, no `.env`, no other setup.
 
-Without keys the app still works: the phone uses its own speech recognition and the rule parser. After editing `.env`, restart with `docker compose up -d --force-recreate`.
-
-```powershell
-copy .env.example .env      # then set DEMO_ANM_PIN
+```bash
+git clone https://github.com/Sathasivamthirumoorthi/asha-saathi.git
+cd asha-saathi
 docker compose up --build
 ```
 
-Open http://localhost:8000.
+Open **http://localhost:8000** (first build: about 2 minutes). Health check: http://localhost:8000/api/health.
+Supervisor PIN: **1234**. Stop with `Ctrl+C`; data stays in the `data` volume (`docker compose down -v` deletes it).
 
-> **Repo inside OneDrive?** OneDrive turns synced files into placeholders that Docker's build cannot read (`invalid file request Dockerfile`). Build from a tar stream instead:
-> ```powershell
-> tar --exclude=./.git --exclude=./.venv --exclude=./data -cf - . | docker build -t asha-saathi-app -
-> docker compose up -d --no-build
-> ``` Health: http://localhost:8000/api/health
+- **Port 8000 busy?** `APP_PORT=8080 docker compose up --build` (PowerShell: `$env:APP_PORT=8080; docker compose up --build`), then open http://localhost:8080.
+- **Without keys** everything works except the online AI: answers come from the on-phone rule parser
+  (100% on our 45-answer test set), and voice uses Chrome's own speech recognition or offline Whisper.
+- **With the online AI (optional):** `cp .env.example .env`, put a free [Groq key](https://console.groq.com/keys)
+  in `LLM_API_KEY` and `STT_API_KEY`, and run `docker compose up -d --force-recreate`.
+  Then voice is transcribed by Whisper large-v3 on the server, and the AI fills answers the rules missed (always marked "check this").
+- **On a phone, against your computer:** microphones and offline mode need HTTPS or `localhost`.
+  Easiest: use the live link. Or a tunnel such as `cloudflared tunnel --url http://localhost:8000`.
+- **Repo inside OneDrive on Windows?** OneDrive placeholders break `docker build` ("invalid file request Dockerfile").
+  Build from a tar stream: `tar --exclude=./.git -cf - . | docker build -t asha-saathi-app -` then `docker compose up --no-build`.
+  On some Windows PCs `localhost:8000` is taken by WSL: use http://127.0.0.1:8000.
 
-Ollama in a container instead (deploy): set `LLM_BASE_URL=http://ollama:11434` in `.env`, then
-
-```powershell
-docker compose --profile ollama up --build -d
-docker compose exec ollama ollama pull qwen3:1.7b
-```
-
-### On a phone
-
-Speech recognition and service workers need HTTPS. Use a tunnel, e.g. `cloudflared tunnel --url http://localhost:8000`, and open the https URL in Chrome on Android.
-
-### Tests (without Docker)
-
-```powershell
-python -m venv .venv
-.venv\Scripts\pip install -r backend/requirements-dev.txt
-cd backend; ..\.venv\Scripts\python -m pytest -q
-```
-
-```powershell
-node --test "frontend/tests/*.test.mjs"
-```
-
-### Extraction eval
-
-```powershell
-node scripts/eval_extraction.mjs --verbose          # rule parser only
-node scripts/eval_extraction.mjs --llm --verbose    # + Ollama via /api/extract, and the merged result (server running)
-```
-
-### Official PDF
-
-Saving a visit fills the official form on the phone (pdf-lib, offline): the 1a card (top copy) and the 1c form pages, one day column per visit, all earlier visits of the baby included. Sample output: [day 7, low-weight baby](docs/images/filled_1c_page19_meena_day7.png), [referral row](docs/images/filled_1c_page21_referral.png), [1a card](docs/images/filled_1a_card_meena.png). Regenerate samples: `node scripts/sample_pdf.mjs <out_dir>`.
-
-### Offline voice (Whisper on the phone)
-
-Home → "Offline voice": downloads Whisper (large-v3-turbo ~565 MB on phones with WebGPU, else base ~80 MB) into the browser. After that, the 🎤 works in airplane mode: speech is transcribed on the phone and the rule parser fills the form. For local development put the models in `MODELS_DIR` (served at `/models/`), else they download from Hugging Face. On Windows use `http://127.0.0.1:8000` if `localhost` is taken by WSL.
-
-### Sync and ANM view
-
-Visits are saved on the phone first and uploaded when the server is reachable: on app open, when the phone comes back online, after each save, or by tapping the ↻ badge. Beneficiaries go first, then visits with their filled PDF. Every record carries the phone's own UUID, so a retry never makes a duplicate. The **ANM view** (home screen → "ANM view", PIN = `DEMO_ANM_PIN`) lists synced visits per mother with refer signs, opens each PDF, and marks visits Verified. "Reset server demo data" there clears the server.
-
-### Demo data
-
-On first open the app loads 6 synthetic mothers from `frontend/assets/demo_beneficiaries.json`, dated relative to today: 5 are due today (days 1, 3, 7, 7, 14) and 1 is between visits. "Reset demo data" on the home screen re-seeds them.
-
-## Layout
+## How it works
 
 ```
-backend/app/        FastAPI: API + serves frontend/ as static files
-  main.py           routes (/api/health works; others are stubs naming their phase)
-  config.py         env settings
-  template.py       loads frontend/assets/hbnc_home_visit.v1.json (single source of truth)
-  validation.py     same rules as frontend/src/validation.js
-  llm.py            Ollama / OpenAI-compatible adapter
-  extraction.py     prompt + post-checks (Phase 2)
-  db.py, models.py  SQLite in DATA_DIR, Pydantic models
-frontend/           PWA (plain ES modules, no build step)
-  assets/hbnc_home_visit.v1.json              template: fields, danger rules, counselling, pdf_layout
-  assets/HBNC_Blank_Forms_Annexure_1a_1b_1c.pdf  official blank forms, upright
-  src/*.js          one module per concern (see docs/PLAN.md section 6)
-sample-data/        test transcripts for the extraction eval
-scripts/
-  make_blank_forms.py   rebuilds the blank-forms PDF from the guidelines
-  measure_layout.py     reads the form's cell grid into template.pdf_layout (--check renders overlays)
-  sample_pdf.mjs        fills the official PDF for 3 synthetic visits (alignment check)
-  eval_extraction.mjs    accuracy numbers for the deck (rules / llm / hybrid)
-docs/               plan, analysis, source guidelines PDF
+ Phone (PWA, works offline)                                   Server (FastAPI, Docker)
+ ─────────────────────────────────────────────                ─────────────────────────────
+  speak ──► speech-to-text ─┬─ online:  ───────────────────►  /api/transcribe ─► Groq Whisper (or Sarvam)
+                            ├─ offline: Whisper on the phone (Transformers.js + ONNX Runtime, in a worker)
+                            └─ fallback: Chrome speech / keyboard mic
+  text ──► rule parser (Tamil + English numbers, yes/no, cue words)   ◄── main path, offline
+       └─► online, only for gaps ──────────────────────────►  /api/extract ─► LLM (gpt-oss-120b on Groq)
+  answers ─► danger rules (plain code, form wording) ─► review ─► confirm
+  confirm ─► official PDF filled on the phone (pdf-lib; Tamil drawn by the browser)
+  saved in IndexedDB ─► sync when online (idempotent, phone UUIDs) ─►  /api/visits ─► SQLite or Postgres
+                                                                       Supervisor view (PIN)
 ```
 
-## Config
+- **One template is the single source of truth:** [`frontend/assets/hbnc_home_visit.v1.json`](frontend/assets/hbnc_home_visit.v1.json)
+  holds every field (Tamil + English wording), voice cue words, danger rules, counselling and the PDF layout. Phone and server both read it.
+  A new ASHA form = a new template, not a new app ([`frontend/assets/forms.json`](frontend/assets/forms.json)).
+- **AI never decides.** Numbers come from a deterministic rule parser first; the LLM only fills empty answers and everything it fills is marked "check this".
+  `null` (not said) is never turned into "no". Danger signs are plain code with the form's own wording. Section D (referral) is the ASHA's own decision, never filled by voice.
+- **Offline first.** A service worker caches the app; visits, drafts and PDFs live in IndexedDB until they are sent; every upload is idempotent, so a retry never duplicates.
 
-All config is env vars; see [.env.example](.env.example). Never commit `.env`.
+## Tests
+
+| | Command | Result |
+| --- | --- | --- |
+| Server (pytest, SQLite; also runs on Postgres with `TEST_DATABASE_URL`) | `cd backend && python -m pytest -q` | 30 passed |
+| Phone code (Node test runner) | `node --test "frontend/tests/*.test.mjs"` | 68 passed |
+| Answer extraction (rule parser on Tamil/English transcripts) | `node scripts/eval_extraction.mjs` | 45/45 answers, 0 wrongly filled |
+
+Python setup: `python -m venv .venv`, then `.venv/bin/pip install -r backend/requirements-dev.txt`
+(Windows: `.venv\Scripts\pip ...`). Node 20+.
+
+## Configuration
+
+All settings are environment variables with safe defaults in [`docker-compose.yml`](docker-compose.yml);
+put your own in `.env` (see [`.env.example`](.env.example)). Never commit `.env`.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `LLM_API_KEY`, `STT_API_KEY` | empty | Groq key (free tier) for the online AI and server speech-to-text. Empty = offline parts only. |
+| `LLM_MODEL` / `STT_PROVIDER` | `openai/gpt-oss-120b` / `groq` | Switch to Sarvam (`sarvam-105b`, `STT_PROVIDER=sarvam`) by config only. |
+| `STT_LANGUAGE` | `ta-IN` | Default listening language; the phone sends the chosen app language with each clip. |
+| `DEMO_ANM_PIN` | `1234` | Supervisor view PIN (10 wrong tries in a minute lock it for a minute). |
+| `APP_PORT` | `8000` | Port on your computer. |
+| `DATABASE_URL` | empty | Postgres instead of SQLite (used on Render). |
+| `MODELS_DIR` | empty | Folder of offline-voice model files to serve at `/models/`; empty = phones download them from Hugging Face. |
+
+## Deploy
+
+Render free plan via [`render.yaml`](render.yaml) (Docker web service + free Postgres, Singapore):
+see [docs/DEPLOY.md](docs/DEPLOY.md). Every push to `main` redeploys.
+
+## Project layout
+
+```
+backend/app/
+  main.py          API routes: health, extract, transcribe, beneficiaries, visits, PDFs, verify
+  extraction.py    LLM prompt + checks (fills gaps only)      llm.py   Groq / Sarvam / Ollama adapter
+  stt.py           server speech-to-text (Groq Whisper / Sarvam)
+  records.py db.py storage (SQLite or Postgres), idempotent sync
+  validation.py    same rules as frontend/src/validation.js   template.py  loads the template
+frontend/          PWA: plain ES modules, no build step
+  assets/          hbnc_home_visit.v1.json (template), forms.json, blank official forms PDF, demo mothers
+  src/app.js       screens          rules_parser.js  Tamil/English answer parser   danger_rules.js
+  src/voice.js     recording + live waveform     whisper.js / whisper_worker.js  offline Whisper
+  src/pdf_fill.js  official PDF     sync.js  sending     store.js  IndexedDB     i18n.js  language
+  src/beneficiary.js / card_voice.js  new birth card     sw.js  offline cache
+scripts/           eval_extraction.mjs, sample_pdf.mjs, make_blank_forms.py, measure_layout.py
+docs/              PLAN.md (scope), ANALYSIS.md (findings, numbers), DEPLOY.md, source guidelines
+```
+
+## Limitations (honest)
+
+- Synthetic data only; not tested with ASHA workers yet. Tamil labels need review by a native speaker.
+- Offline voice on phones uses Whisper small (about 250 MB, CPU): it works without signal but needs more corrections than the online voice, and takes several seconds per clip.
+  The large model stopped mid-run on a Samsung S23's GPU, so phones use the CPU model.
+- One form (HBNC) and two languages today; Hindi and other forms need their template and word lists.
+- The free live server sleeps when idle (about a minute to wake), and its free database is deleted after 30 days.
 
 ## Source
 
-Forms from *Home Based Newborn Care Operational Guidelines (Revised 2014)*, Ministry of Health and Family Welfare, Government of India (Annexure 1a, 1b, 1c).
+Forms from *Home Based Newborn Care Operational Guidelines (Revised 2014)*, Ministry of Health and
+Family Welfare, Government of India (Annexure 1a, 1b, 1c). Details and decisions: [docs/PLAN.md](docs/PLAN.md), [docs/ANALYSIS.md](docs/ANALYSIS.md).

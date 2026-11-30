@@ -1,21 +1,52 @@
-# Local dev (uses the Ollama already running on your machine):
-#   docker compose up --build
-# With Ollama in a container (deploy, or a machine without Ollama):
-#   set LLM_BASE_URL=http://ollama:11434 in .env, then
+# ASHA Saathi: run it locally
+#
+#   docker compose up --build          then open http://localhost:8000
+#
+# Works with no setup and no keys: every setting has a safe default below. Without keys the app
+# still fills forms (offline rule parser on the phone) and listens with the browser's own speech
+# or offline Whisper. To add the online AI (Groq, free tier) copy .env.example to .env and set
+# LLM_API_KEY and STT_API_KEY. Compose reads .env by itself; it is optional.
+#
+# Port 8000 busy?   APP_PORT=8080 docker compose up --build   (then open http://localhost:8080)
+# With Ollama in a container instead of Groq:
+#   set LLM_PROVIDER=ollama and LLM_BASE_URL=http://ollama:11434 in .env, then
 #   docker compose --profile ollama up --build -d
 services:
   app:
     build: .
-    env_file: .env
     ports:
-      - "8000:8000"
+      - "${APP_PORT:-8000}:8000"
+    environment:
+      # LLM (transcript -> form values). Empty key = the phone's rule parser only.
+      LLM_PROVIDER: ${LLM_PROVIDER:-openai_compatible}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.groq.com/openai/v1}
+      LLM_MODEL: ${LLM_MODEL:-openai/gpt-oss-120b}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_REASONING_EFFORT: ${LLM_REASONING_EFFORT:-low}
+      LLM_JSON_STRICT: ${LLM_JSON_STRICT:-true}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-20}
+      # Server speech-to-text. Empty key = the browser's own speech / offline Whisper on the phone.
+      STT_PROVIDER: ${STT_PROVIDER:-groq}
+      STT_API_KEY: ${STT_API_KEY:-}
+      STT_MODEL: ${STT_MODEL:-}
+      STT_LANGUAGE: ${STT_LANGUAGE:-ta-IN}
+      STT_MAX_SECONDS: ${STT_MAX_SECONDS:-28}
+      # Supervisor (ANM) view PIN. Demo default 1234: change it for anything beyond a local demo.
+      DEMO_ANM_PIN: ${DEMO_ANM_PIN:-1234}
+      MAX_TRANSCRIPT_CHARS: ${MAX_TRANSCRIPT_CHARS:-2000}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-5}
+      RATE_LIMIT_PER_MIN: ${RATE_LIMIT_PER_MIN:-30}
+      EMERGENCY_NUMBER: ${EMERGENCY_NUMBER:-108}
+      # Storage: SQLite in the "data" volume. Set DATABASE_URL for Postgres instead.
+      DATA_DIR: /data
+      DATABASE_URL: ${DATABASE_URL:-}
     volumes:
       - data:/data
-      # Optional: offline-voice model files (Whisper) served at /models/ (keep them outside OneDrive).
-      # Set MODELS_DIR in .env, e.g. C:/Users/Admin/gemma-models. Empty = phones download from Hugging Face.
+      # Optional: offline-voice model files served at /models/ (keep them outside OneDrive).
+      # Empty MODELS_DIR = phones download Whisper from Hugging Face.
       - ${MODELS_DIR:-./models}:/app/frontend/models:ro
     extra_hosts:
-      - "host.docker.internal:host-gateway"  # reach host Ollama on Linux too
+      - "host.docker.internal:host-gateway"  # reach an Ollama on the host, Linux too
     restart: unless-stopped
 
   ollama:
