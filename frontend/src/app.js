@@ -1065,7 +1065,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
   const fmtValue = (k) => {
     const v = state.values[k];
     const f = FIELDS[k];
-    if (f.type === "yes_no") return YN_TA[v] ?? v;
+    if (f.type === "yes_no") return L(YN_TA[v] ?? v, { yes: "Yes", no: "No", unknown: "Don't know" }[v] ?? v);
     return f.unit ? `${v} ${f.unit === "F" ? "°F" : f.unit}` : String(v);
   };
 
@@ -1704,7 +1704,7 @@ async function renderAnm() {
         refer.length ? h("span", { class: "refer-count" }, ` · ⚠ ${refer.length} refer sign(s)`) : "",
         v.corrects ? " · correction" : "",
       ),
-      refer.length ? h("div", { class: "small" }, refer.map((m) => h("div", {}, `⚠ p.${m.page}: ${m.text.slice(0, 90)}${m.text.length > 90 ? "…" : ""}`))) : null,
+      refer.length ? h("div", { class: "small" }, refer.map((m) => h("div", {}, `⚠ ${m.text.slice(0, 90)}${m.text.length > 90 ? "…" : ""}`))) : null,
       h("div", { class: "pdf-actions" }, pdfBtn, v.verified_at || v.superseded ? null : verifyBtn, status),
     );
   };
