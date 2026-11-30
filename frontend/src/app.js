@@ -183,7 +183,7 @@ async function renderHome() {
           { class: "hello-name" },
           h("span", { class: "greet" }, `${L("வணக்கம்", "Hello")}${ashaName ? `, ${ashaName}` : ""} 🙏`),
           h("span", { class: "en" }, `ASHA · ${fmtDate(today)}`),
-          h("span", { class: "hello-tag" }, L("பேசுங்கள், படிவம் தானே நிரம்பும்", "Speak, and the form fills itself")),
+          h("span", { class: "hello-tag" }, L("ஒவ்வொரு வீட்டு வாசலிலும் ஆஷாவின் அக்கறை", "An ASHA's care at every doorstep")),
         ),
       ),
       formSwitcher(),
