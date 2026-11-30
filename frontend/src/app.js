@@ -701,12 +701,14 @@ function openVoicePanel({ title, subtitle, example = null, onTranscript }) {
 
 // ---------- New birth / edit card (Annexure 1a) ----------
 
-/** The ASHA's area (name, village, sub-centre, block), taken from her last card. */
+/**
+ * Only the ASHA's own name carries over to a new card. Village, sub-centre and block start empty:
+ * every mother's card is filled fresh (spoken or typed), never guessed from the last card.
+ */
 async function ashaProfile() {
   const saved = (await store.get("meta", "asha_profile"))?.value;
-  if (saved) return saved;
-  const last = (await store.getAll("beneficiaries")).sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""))[0];
-  return last ? Object.fromEntries(PROFILE_FIELDS.map((k) => [k, last[k]])) : {};
+  const last = saved ?? (await store.getAll("beneficiaries")).sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""))[0];
+  return last?.asha_name ? { asha_name: last.asha_name } : {};
 }
 
 async function renderCardForm(id = null) {
