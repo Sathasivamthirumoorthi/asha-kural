@@ -49,8 +49,8 @@ Writing slows the visit, answers get skipped, and danger signs are missed or rep
 Needs only [Docker Desktop](https://www.docker.com/products/docker-desktop/). No keys, no `.env`, no other setup.
 
 ```bash
-git clone https://github.com/Sathasivamthirumoorthi/asha-saathi.git
-cd asha-saathi
+git clone https://github.com/Sathasivamthirumoorthi/asha-kural.git
+cd asha-kural
 docker compose up --build
 ```
 
