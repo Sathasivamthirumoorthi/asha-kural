@@ -1,7 +1,14 @@
 """Sync: idempotent uploads (no duplicates), order, server-side checks, ANM view."""
 import json
 
-PIN = {"X-ANM-PIN": "1234"}
+def login(client, phone, pin):
+    r = client.post("/api/login", json={"phone": phone, "pin": pin}, headers={"Authorization": ""})
+    return {"Authorization": "Bearer " + r.json()["token"]} if r.status_code == 200 else r
+
+
+def anm(client):
+    """ANM Jayanthi, the supervisor of the demo ASHA the tests upload as."""
+    return login(client, "9000000100", "1234")
 BID = "b0000000-0000-4000-8000-000000000004"
 PDF = b"%PDF-1.7\n% synthetic test\n%%EOF"
 
@@ -34,7 +41,7 @@ def test_beneficiary_is_idempotent(client):
     assert r1.status_code == 201 and r1.json()["created"] is True
     assert r2.status_code == 200 and r2.json()["created"] is False
     assert r2.json()["beneficiary"]["mother_name"] == "Meena"  # stored record, unchanged
-    assert len(client.get("/api/beneficiaries", headers=PIN).json()) == 1
+    assert len(client.get("/api/beneficiaries", headers=anm(client)).json()) == 1
 
 
 
@@ -47,7 +54,7 @@ def test_edited_card_replaces_the_stored_one(client):
     # A late retry of an older edit does not undo the newer one.
     old = client.post("/api/beneficiaries", json=beneficiary(mother_name="Old", updated_at="2026-11-23T08:00:00Z"))
     assert old.json()["beneficiary"]["mother_name"] == "Meena K"
-    stored = client.get("/api/beneficiaries", headers=PIN).json()
+    stored = client.get("/api/beneficiaries", headers=anm(client)).json()
     assert len(stored) == 1 and stored[0]["mother_name"] == "Meena K"
 
 def test_visit_needs_beneficiary_first(client):
@@ -61,7 +68,7 @@ def test_visit_upload_twice_no_duplicate(client):
     r2 = post_visit(client, visit())  # retry after a lost response
     assert r1.status_code == 201 and r2.status_code == 200
     assert r2.json()["created"] is False
-    listed = client.get("/api/visits", headers=PIN).json()
+    listed = client.get("/api/visits", headers=anm(client)).json()
     assert len(listed) == 1
     v = listed[0]
     assert v["mother_name"] == "Meena" and v["has_pdf"] and v["visit_day"] == 7
@@ -78,7 +85,7 @@ def test_server_rejects_bad_values(client):
     referral_from_voice = visit(field_status={"baby_referred": "voice"})
     assert post_visit(client, referral_from_voice).status_code == 422
     assert post_visit(client, visit(), pdf=b"not a pdf").status_code == 422
-    assert client.get("/api/visits", headers=PIN).json() == []
+    assert client.get("/api/visits", headers=anm(client)).json() == []
 
 
 def test_correction_is_a_new_visit_latest_wins(client):
@@ -86,37 +93,73 @@ def test_correction_is_a_new_visit_latest_wins(client):
     post_visit(client, visit())
     fix = visit(key="22222222-2222-4222-8222-222222222222", confirmed_at="2026-11-28T11:00:00Z", corrects="11111111-1111-4111-8111-111111111111")
     assert post_visit(client, fix).status_code == 201
-    listed = client.get("/api/visits", headers=PIN).json()
+    listed = client.get("/api/visits", headers=anm(client)).json()
     assert [(v["id"][:4], v["superseded"]) for v in listed] == [("2222", False), ("1111", True)]
 
 
 def test_anm_pdf_and_verify(client):
     client.post("/api/beneficiaries", json=beneficiary())
     vid = post_visit(client, visit()).json()["visit"]["id"]
-    assert client.get(f"/api/visits/{vid}/pdf").status_code == 401
-    r = client.get(f"/api/visits/{vid}/pdf", headers=PIN)
+    assert client.get(f"/api/visits/{vid}/pdf").status_code == 403  # an ASHA login is not an ANM
+    r = client.get(f"/api/visits/{vid}/pdf", headers=anm(client))
     assert r.status_code == 200 and r.content == PDF
-    assert client.post(f"/api/visits/{vid}/verify", json={"verified_by": "ANM Revathi"}).status_code == 401
-    v = client.post(f"/api/visits/{vid}/verify", json={"verified_by": "ANM Revathi"}, headers=PIN).json()
-    assert v["verified_by"] == "ANM Revathi" and v["verified_at"]
-    again = client.post(f"/api/visits/{vid}/verify", json={"verified_by": "Someone else"}, headers=PIN).json()
-    assert again["verified_by"] == "ANM Revathi"  # first verification is kept
+    assert client.post(f"/api/visits/{vid}/verify", headers={"Authorization": ""}).status_code == 401
+    v = client.post(f"/api/visits/{vid}/verify", json={"verified_by": "ANM Revathi"}, headers=anm(client)).json()
+    assert v["verified_by"] == "ANM Jayanthi" and v["verified_at"]
+    again = client.post(f"/api/visits/{vid}/verify", json={"verified_by": "Someone else"}, headers=anm(client)).json()
+    assert again["verified_by"] == "ANM Jayanthi"  # first verification is kept
 
 
 def test_visit_without_pdf_and_demo_reset(client):
     client.post("/api/beneficiaries", json=beneficiary())
     vid = post_visit(client, visit(), pdf=None).json()["visit"]["id"]
-    assert client.get(f"/api/visits/{vid}/pdf", headers=PIN).status_code == 404
-    assert client.post("/api/demo/reset").status_code == 401
-    assert client.post("/api/demo/reset", headers=PIN).status_code == 200
-    assert client.get("/api/visits", headers=PIN).json() == []
+    assert client.get(f"/api/visits/{vid}/pdf", headers=anm(client)).status_code == 404
+    assert client.post("/api/demo/reset").status_code == 403
+    assert client.post("/api/demo/reset", headers=anm(client)).status_code == 200
+    assert client.get("/api/visits", headers=anm(client)).json() == []
 
 
-def test_wrong_pins_lock_out_for_a_minute(client):
-    for _ in range(10):
-        assert client.get("/api/visits", headers={"X-ANM-PIN": "0000"}).status_code == 401
-    assert client.get("/api/visits", headers={"X-ANM-PIN": "0000"}).status_code == 429
-    assert client.get("/api/visits", headers=PIN).status_code == 429  # guessing the right one now does not help
+def test_wrong_pins_lock_the_account_for_a_minute(client):
+    for _ in range(5):
+        assert login(client, "9000000100", "0000").status_code == 401
+    assert login(client, "9000000100", "0000").status_code == 429
+    assert login(client, "9000000100", "1234").status_code == 429  # guessing the right one now does not help
+    assert isinstance(login(client, "9000000002", "1111"), dict)  # other accounts still log in
+
+
+def test_login_returns_user_and_rejects_forged_tokens(client):
+    r = client.post("/api/login", json={"phone": "90000 00001", "pin": "1111"}, headers={"Authorization": ""})
+    assert r.status_code == 200 and r.json()["user"]["name"] == "Selvi" and r.json()["user"]["anm_id"] == "anm-1"
+    assert "pin_hash" not in r.json()["user"]
+    token = r.json()["token"]
+    forged = token.replace(token.split(".")[0], token.split(".")[0][:-2] + "AA")
+    assert client.post("/api/beneficiaries", json=beneficiary(), headers={"Authorization": f"Bearer {forged}"}).status_code == 401
+    assert client.post("/api/beneficiaries", json=beneficiary(), headers={"Authorization": ""}).status_code == 401
+    accounts = client.get("/api/demo/accounts").json()
+    assert {a["phone"] for a in accounts} >= {"9000000001", "9000000100"} and all("pin" not in a for a in accounts)
+
+
+def test_each_anm_sees_only_her_ashas(client):
+    client.post("/api/beneficiaries", json=beneficiary())
+    vid = post_visit(client, visit()).json()["visit"]["id"]
+    sumathi = login(client, "9000000200", "1234")  # supervises Malar only
+    assert client.get("/api/visits", headers=sumathi).json() == []
+    assert client.get("/api/beneficiaries", headers=sumathi).json() == []
+    assert client.get(f"/api/visits/{vid}/pdf", headers=sumathi).status_code == 404
+    assert client.post(f"/api/visits/{vid}/verify", headers=sumathi).status_code == 404
+    client.post("/api/demo/reset", headers=sumathi)  # her reset leaves Jayanthi's data alone
+    listed = client.get("/api/visits", headers=anm(client)).json()
+    assert len(listed) == 1 and listed[0]["asha_name"] == "Selvi"
+    assert [a["name"] for a in client.get("/api/team", headers=anm(client)).json()] == ["Selvi", "Valli"]
+
+
+def test_an_asha_cannot_overwrite_another_ashas_records(client):
+    client.post("/api/beneficiaries", json=beneficiary())
+    valli = login(client, "9000000002", "1111")
+    edited = beneficiary(mother_name="Changed", updated_at="2099-01-01T00:00:00Z")
+    assert client.post("/api/beneficiaries", json=edited, headers=valli).status_code == 403
+    r = client.post("/api/visits", data={"visit": json.dumps(visit())}, headers=valli)
+    assert r.status_code == 403
 
 
 def test_duplicate_insert_race_returns_stored_record(client, monkeypatch):
@@ -154,4 +197,4 @@ def test_duplicate_insert_race_returns_stored_record(client, monkeypatch):
     r = post_visit(client, visit())
     assert r.status_code == 200 and r.json()["created"] is False
     monkeypatch.setattr(records, "connect", real_connect)
-    assert len(client.get("/api/visits", headers=PIN).json()) == 1
+    assert len(client.get("/api/visits", headers=anm(client)).json()) == 1

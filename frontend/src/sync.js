@@ -4,6 +4,7 @@
 // Runs when the app opens, when the phone comes back online, after every save, and from the
 // "Sync now" button. One run at a time. Failures leave records "pending" for the next run.
 import * as store from "./store.js";
+import { authHeaders } from "./auth.js";
 
 let running = null;
 const listeners = new Set();
@@ -39,7 +40,7 @@ async function post(url, init) {
   const timer = setTimeout(() => ctrl.abort(), SYNC_TIMEOUT_MS);
   let r;
   try {
-    r = await fetch(url, { ...init, signal: ctrl.signal });
+    r = await fetch(url, { ...init, headers: { ...(init.headers ?? {}), ...authHeaders() }, signal: ctrl.signal });
   } catch (err) {
     throw new Error(err.name === "AbortError" ? `${url}: no answer in ${SYNC_TIMEOUT_MS / 1000} s` : `${url}: ${err.message}`);
   } finally {
@@ -47,7 +48,7 @@ async function post(url, init) {
   }
   if (r.status === 200 || r.status === 201) return r.json();
   const detail = await r.text().catch(() => "");
-  const err = new Error(`${url} ${r.status} ${detail.slice(0, 160)}`);
+  const err = new Error(r.status === 401 ? "Login expired: log out and log in again with internet" : `${url} ${r.status} ${detail.slice(0, 160)}`);
   err.status = r.status;
   throw err;
 }
@@ -79,6 +80,7 @@ export function syncNow({ makePdf } = {}) {
         } catch (err) {
           result.failed++;
           lastError = err.message;
+          if (err.status === 401) return result;
         }
       }
       // 2. Visits, oldest first, each with its filled PDF.
@@ -100,6 +102,7 @@ export function syncNow({ makePdf } = {}) {
         } catch (err) {
           result.failed++;
           lastError = err.message;
+          if (err.status === 401) return result;
           // 422 = the server refused the data: retrying will not help; keep it visible as an error.
           if (err.status === 422) await store.put("visits", { ...v, sync_status: "rejected", sync_error: err.message.slice(0, 300) });
         }

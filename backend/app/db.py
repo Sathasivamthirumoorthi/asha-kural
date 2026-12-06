@@ -35,6 +35,26 @@ TABLES = [
         id    TEXT PRIMARY KEY REFERENCES visits(id),
         data  {blob} NOT NULL
     )""",
+    """CREATE TABLE IF NOT EXISTS users (
+        id        TEXT PRIMARY KEY,
+        name      TEXT NOT NULL,
+        role      TEXT NOT NULL,              -- asha | anm
+        phone     TEXT NOT NULL UNIQUE,       -- login id (synthetic demo numbers)
+        anm_id    TEXT,                       -- an ASHA's supervisor
+        area      TEXT,
+        salt      TEXT NOT NULL,
+        pin_hash  TEXT NOT NULL               -- pbkdf2; empty = login off
+    )""",
+    """CREATE TABLE IF NOT EXISTS app_meta (
+        key    TEXT PRIMARY KEY,
+        value  TEXT NOT NULL
+    )""",
+]
+
+# Columns added after the first release: (table, column, type). Existing databases get them at start-up.
+COLUMNS = [
+    ("beneficiaries", "asha_id", "TEXT"),
+    ("visits", "asha_id", "TEXT"),
 ]
 
 
@@ -63,6 +83,11 @@ def init_db() -> None:
     with connect() as conn:
         for stmt in TABLES:
             conn.execute(stmt.replace("{blob}", blob))
+        for table, column, kind in COLUMNS:
+            if is_postgres():
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {column} {kind}")
+            elif column not in {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
 
 
 @contextmanager

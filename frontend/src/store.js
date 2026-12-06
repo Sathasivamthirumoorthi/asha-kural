@@ -12,10 +12,20 @@ export const DB_NAME = "asha-saathi";
 export const DB_VERSION = 1;
 
 let dbPromise;
+let dbName = DB_NAME;
+
+/** Each logged-in person has her own database on the phone: two ASHAs on one phone never mix. */
+export function useUser(userId) {
+  const next = userId ? `${DB_NAME}-${userId}` : DB_NAME;
+  if (next === dbName) return;
+  dbPromise?.then((db) => db.close()).catch(() => {});
+  dbPromise = undefined;
+  dbName = next;
+}
 
 export function openDb() {
   dbPromise ??= new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    const req = indexedDB.open(dbName, DB_VERSION);
     req.onupgradeneeded = () => {
       const db = req.result;
       db.createObjectStore("beneficiaries", { keyPath: "id" });
@@ -114,7 +124,19 @@ export async function onlyDemoData() {
  * Load the synthetic demo data. Dates are relative to today so the due list always has work.
  * Runs once on first open; `force` wipes everything and seeds again ("Reset demo data").
  */
-export async function seedDemo({ force = false, template } = {}) {
+/**
+ * Demo ids for one ASHA: the same six synthetic mothers, but each ASHA's copies have their own ids,
+ * so two ASHAs' demo mothers never clash on the server. tag: 3 digits from the user id.
+ */
+export function demoTag(userId) {
+  if (!userId) return "000";
+  let n = 0;
+  for (const ch of String(userId)) n = (n * 31 + ch.charCodeAt(0)) % 997;
+  return String(n + 1).padStart(3, "0");
+}
+
+export async function seedDemo({ force = false, template, ashaName, userId } = {}) {
+  const tag = demoTag(userId);
   if (!force && (await get("meta", "seeded_on"))) return false;
   if (force) await clearAll();
   const today = isoDate();
@@ -123,6 +145,8 @@ export async function seedDemo({ force = false, template } = {}) {
     const { delivery_days_ago, discharge_mother_days_ago, discharge_baby_days_ago, past_visits = [], _demo, ...rest } = src;
     const b = {
       ...rest,
+      id: tag === "000" ? rest.id : `${DEMO_ID_PREFIX}${tag}${rest.id.slice(-9)}`,
+      ...(ashaName ? { asha_name: ashaName } : {}), // the demo mothers are the logged-in ASHA's
       delivery_date: addDays(today, -delivery_days_ago),
       discharge_date_mother: discharge_mother_days_ago == null ? null : addDays(today, -discharge_mother_days_ago),
       discharge_date_baby: discharge_baby_days_ago == null ? null : addDays(today, -discharge_baby_days_ago),
@@ -134,7 +158,7 @@ export async function seedDemo({ force = false, template } = {}) {
       const visitDate = addDays(b.delivery_date, pv.visit_day - 1);
       await put("visits", {
         // Stable, unique per mother + day, UUID-shaped.
-        idempotency_key: `d0000000-0000-4000-8${b.id.slice(-3)}-${String(pv.visit_day).padStart(12, "0")}`,
+        idempotency_key: `d0000000-0000-4000-8${b.id.slice(-3)}-${tag}${String(pv.visit_day).padStart(9, "0")}`,
         beneficiary_id: b.id,
         template_id: template?.template_id ?? "hbnc_home_visit",
         template_version: template?.version ?? 1,

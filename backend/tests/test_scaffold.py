@@ -17,9 +17,11 @@ def test_index_served(client):
     assert "ASHA Kural" in r.text
 
 
-def test_anm_routes_need_pin(client):
-    assert client.get("/api/visits").status_code == 401
-    assert client.get("/api/visits", headers={"X-ANM-PIN": "1234"}).status_code == 200
+def test_anm_routes_need_an_anm_login(client):
+    assert client.get("/api/visits", headers={"Authorization": ""}).status_code == 401
+    assert client.get("/api/visits").status_code == 403  # the client is logged in as an ASHA
+    token = client.post("/api/login", json={"phone": "9000000100", "pin": "1234"}).json()["token"]
+    assert client.get("/api/visits", headers={"Authorization": f"Bearer {token}"}).status_code == 200
 
 
 def test_template_keys_unique_and_rules_point_to_fields():

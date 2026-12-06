@@ -1,9 +1,9 @@
 """ASHA Kural API + static frontend.
 
 Routes: health, extract (LLM), transcribe (speech-to-text), and sync: beneficiaries and visits
-(idempotent, client UUIDs), plus the ANM view (PIN): visit list, PDFs, verify. See docs/PLAN.md section 11.
+(idempotent, client UUIDs), plus the ANM view: visit list, PDFs, verify. Logins: auth.py
+(ASHA and ANM; `Authorization: Bearer <token>`). See docs/PLAN.md section 11.
 """
-import secrets
 import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
@@ -14,7 +14,7 @@ import httpx
 from fastapi import FastAPI, File, Form, Header, HTTPException, Request, Response, UploadFile
 from fastapi.staticfiles import StaticFiles
 
-from . import extraction, llm, records, stt
+from . import auth, extraction, llm, records, stt
 from .config import get_settings
 from .db import init_db
 from .models import Beneficiary, ExtractRequest, ExtractResponse
@@ -24,6 +24,7 @@ from .template import load_template
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    auth.seed_users()
     load_template()  # fail fast if the template is missing or broken
     yield
 
@@ -31,21 +32,46 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="ASHA Kural", version="0.1.0", lifespan=lifespan)
 
 
-_pin_fails: deque = deque()
-PIN_FAILS_PER_MIN = 10
+def current_user(authorization: str | None, role: str | None = None) -> dict:
+    """The logged-in user from `Authorization: Bearer <token>`; 401 without one, 403 for the wrong role."""
+    token = (authorization or "").removeprefix("Bearer ").strip()
+    if not token:
+        raise HTTPException(status_code=401, detail="Please log in")
+    try:
+        user = auth.read_token(token)
+    except auth.AuthError as e:
+        raise HTTPException(status_code=e.status, detail=e.detail) from None
+    if role and user["role"] != role:
+        raise HTTPException(status_code=403, detail=f"Only for {role.upper()} logins")
+    return user
 
 
-def require_pin(x_anm_pin: str | None) -> None:
-    """A 4-digit PIN is guessable: after 10 wrong tries in a minute, every PIN try waits (429)."""
-    pin = get_settings().demo_anm_pin
-    now = time.monotonic()
-    while _pin_fails and now - _pin_fails[0] > 60:
-        _pin_fails.popleft()
-    if len(_pin_fails) >= PIN_FAILS_PER_MIN:
-        raise HTTPException(status_code=429, detail="Too many wrong PINs, wait a minute")
-    if not pin or not x_anm_pin or not secrets.compare_digest(x_anm_pin, pin):
-        _pin_fails.append(now)
-        raise HTTPException(status_code=401, detail="ANM PIN required")
+def anm_scope(authorization: str | None) -> tuple[dict, list[str]]:
+    """An ANM and the ids of her ASHAs (she sees only their records)."""
+    user = current_user(authorization, "anm")
+    return user, [a["id"] for a in auth.ashas_of(user["sub"])]
+
+
+@app.post("/api/login")
+async def login(body: dict, request: Request):
+    rate_limit(request, "login", 20)
+    try:
+        return auth.login(str(body.get("phone") or ""), str(body.get("pin") or ""))
+    except auth.AuthError as e:
+        raise HTTPException(status_code=e.status, detail=e.detail) from None
+
+
+@app.get("/api/demo/accounts")
+async def demo_accounts():
+    """Demo login helper: the synthetic accounts (never their PINs)."""
+    return auth.demo_accounts()
+
+
+@app.get("/api/team")
+async def team(authorization: str | None = Header(default=None)):
+    """An ANM's ASHAs."""
+    user, _ = anm_scope(authorization)
+    return auth.ashas_of(user["sub"])
 
 
 @app.get("/api/health")
@@ -67,16 +93,20 @@ def sync_error(e: records.SyncError):
 
 
 @app.get("/api/beneficiaries")
-async def list_beneficiaries(x_anm_pin: str | None = Header(default=None)):
-    require_pin(x_anm_pin)
-    return records.list_beneficiaries()
+async def list_beneficiaries(authorization: str | None = Header(default=None)):
+    _, scope = anm_scope(authorization)
+    return records.list_beneficiaries(scope)
 
 
 @app.post("/api/beneficiaries")
-async def create_beneficiary(b: Beneficiary, request: Request, response: Response):
+async def create_beneficiary(b: Beneficiary, request: Request, response: Response, authorization: str | None = Header(default=None)):
     """Idempotent: the phone's UUID is the key. Same id again returns the stored record (200)."""
+    user = current_user(authorization, "asha")
     rate_limit(request, "sync", SYNC_PER_MIN)
-    record, created = records.upsert_beneficiary(b)
+    try:
+        record, created = records.upsert_beneficiary(b, user["sub"])
+    except records.SyncError as e:
+        raise sync_error(e) from None
     response.status_code = 201 if created else 200
     return {"created": created, "beneficiary": record}
 
@@ -138,8 +168,9 @@ async def transcribe(request: Request, file: UploadFile = File(...), language: s
 
 
 @app.post("/api/visits")
-async def upload_visit(request: Request, response: Response, visit: str = Form(...), pdf: UploadFile | None = File(default=None)):
+async def upload_visit(request: Request, response: Response, visit: str = Form(...), pdf: UploadFile | None = File(default=None), authorization: str | None = Header(default=None)):
     """Multipart: `visit` (JSON) + optional `pdf`. Idempotent on idempotency_key: no duplicates."""
+    user = current_user(authorization, "asha")
     rate_limit(request, "sync", SYNC_PER_MIN)
     try:
         raw = json.loads(visit)
@@ -152,7 +183,7 @@ async def upload_visit(request: Request, response: Response, visit: str = Form(.
     if pdf_bytes and not pdf_bytes.startswith(b"%PDF"):
         raise HTTPException(status_code=422, detail="Not a PDF")
     try:
-        record, created = records.save_visit(raw, pdf_bytes)
+        record, created = records.save_visit(raw, pdf_bytes, user["sub"])
     except records.SyncError as e:
         raise sync_error(e) from None
     response.status_code = 201 if created else 200
@@ -160,35 +191,36 @@ async def upload_visit(request: Request, response: Response, visit: str = Form(.
 
 
 @app.get("/api/visits")
-async def list_visits(x_anm_pin: str | None = Header(default=None)):
-    require_pin(x_anm_pin)
-    return records.list_visits()
+async def list_visits(authorization: str | None = Header(default=None)):
+    user, scope = anm_scope(authorization)
+    names = {a["id"]: a["name"] for a in auth.ashas_of(user["sub"])}
+    return [{**v, "asha_name": names.get(v["asha_id"])} for v in records.list_visits(scope)]
 
 
 @app.get("/api/visits/{visit_id}/pdf")
-async def visit_pdf(visit_id: str, x_anm_pin: str | None = Header(default=None)):
-    require_pin(x_anm_pin)
+async def visit_pdf(visit_id: str, authorization: str | None = Header(default=None)):
+    _, scope = anm_scope(authorization)
     try:
-        data = records.pdf_bytes(visit_id)
+        data = records.pdf_bytes(visit_id, scope)
     except records.SyncError as e:
         raise sync_error(e) from None
     return Response(content=data, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="HBNC_visit_{visit_id[:8]}_SYNTHETIC.pdf"'})
 
 
 @app.post("/api/visits/{visit_id}/verify")
-async def verify_visit(visit_id: str, body: dict | None = None, x_anm_pin: str | None = Header(default=None)):
-    require_pin(x_anm_pin)
+async def verify_visit(visit_id: str, authorization: str | None = Header(default=None)):
+    user, scope = anm_scope(authorization)
     try:
-        return records.verify(visit_id, str((body or {}).get("verified_by") or "ANM"))
+        return records.verify(visit_id, f"ANM {user['name']}", scope)
     except records.SyncError as e:
         raise sync_error(e) from None
 
 
 @app.post("/api/demo/reset")
-async def demo_reset(x_anm_pin: str | None = Header(default=None)):
-    """Delete all synced data (synthetic demo data only). PIN required."""
-    require_pin(x_anm_pin)
-    records.reset_all()
+async def demo_reset(authorization: str | None = Header(default=None)):
+    """Delete this ANM's ASHAs' synced data (synthetic demo data only)."""
+    _, scope = anm_scope(authorization)
+    records.reset_scope(scope)
     return {"status": "reset"}
 
 

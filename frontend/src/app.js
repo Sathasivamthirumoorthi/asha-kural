@@ -5,6 +5,8 @@
 //   #/b/<id>/edit           correct the card
 //   #/visit/<id>/<day>      HBNC form for that visit day
 //   #/dev                   speech test (Phase 0)
+//   #/anm                   supervisor (ANM) screen: the home screen of an ANM login
+// Before any screen: the login (auth.js). Each person's records are in their own store on the phone.
 import { extractCard } from "./card_voice.js";
 import { ANNEX_1A, DISCHARGE_ROW, PROFILE_FIELDS, SCHEDULE_FIELDS, blankCard, cardAnswer, cardRecord, cleanCard, validateCard } from "./beneficiary.js";
 import { extractField, extractSection } from "./extract_client.js";
@@ -15,6 +17,7 @@ import { buildPdfForBaby } from "./pdf_fill.js";
 import { actionableVisit, babyDay, isoDate, nextVisit, visitPlan } from "./schedule.js";
 import { L, LANGS, applyLang, currentLang, setUiLang, uiLang } from "./i18n.js";
 import * as store from "./store.js";
+import { authHeaders, cleanPhone, currentUser, knownAccounts, login, logout } from "./auth.js";
 import { onSyncChange, syncNow } from "./sync.js";
 import { fieldsByKey, isVisible, validateValues } from "./validation.js";
 import { createRecognizer, createRecorder, createSession, recordingSupported, speechSupported, transcribeOnServer } from "./voice.js";
@@ -25,7 +28,7 @@ const app = document.getElementById("app");
 // Testing tools (reset demo data, speech test, voice details) are hidden from the ASHA.
 // Turn on: tap the version line in "More" 5 times, or open the app with ?tools=1.
 const TOOLS_KEY = "asha-saathi-tools";
-const APP_VERSION = "1.6";
+const APP_VERSION = "1.8";
 function toolsOn() {
   try {
     if (new URLSearchParams(location.search).get("tools") === "1") localStorage.setItem(TOOLS_KEY, "1");
@@ -146,7 +149,7 @@ async function renderHome() {
   const seededOn = (await store.get("meta", "seeded_on"))?.value;
   const resetDemo = async () => {
     if (!confirm("Reset demo data? All mothers and visits on this phone will be deleted, including new births you added.")) return;
-    await store.seedDemo({ force: true, template });
+    await seedDemoForMe({ force: true });
     toast("Demo data reset");
     route();
   };
@@ -166,7 +169,7 @@ async function renderHome() {
         h("a", { class: "button", href: "#/voice-setup" }, "Set up"),
       );
 
-  const ashaName = people.find((b) => b.asha_name)?.asha_name;
+  const ashaName = currentUser()?.name ?? people.find((b) => b.asha_name)?.asha_name;
   const overdue = due.filter((r) => r.act.status === "overdue").length;
   const stat = (n, ta, en, cls = "") => h("div", { class: `stat ${cls}` }, h("strong", {}, String(n)), h("span", { class: "ta" }, ta), h("span", { class: "en" }, en));
 
@@ -182,7 +185,7 @@ async function renderHome() {
           "div",
           { class: "hello-name" },
           h("span", { class: "greet" }, `${L("வணக்கம்", "Hello")}${ashaName ? `, ${ashaName}` : ""} 🙏`),
-          h("span", { class: "en" }, `ASHA · ${fmtDate(today)}`),
+          h("span", { class: "en" }, `ASHA${currentUser()?.area ? ` · ${currentUser().area}` : ""} · ${fmtDate(today)}`),
           h("span", { class: "hello-tag" }, L("ஒவ்வொரு வீட்டு வாசலிலும் ஆஷாவின் அக்கறை", "An ASHA's care at every doorstep")),
         ),
       ),
@@ -213,13 +216,102 @@ async function renderHome() {
       h("div", { class: "more-title" }, "More · மேலும்"),
       h("button", { class: "install-app", hidden: !installPrompt, onclick: installApp }, "📲 Install app · செயலியாக நிறுவு"),
       h("a", { href: "#/voice-setup", class: "more-row" }, h("span", {}, "🎤 Offline voice"), h("span", { class: "muted small" }, ON_DEVICE.ready ? "Ready ✓" : "Not set up")),
-      h("a", { href: "#/anm", class: "more-row" }, h("span", {}, "🧑‍⚕️ Supervisor (ANM)"), h("span", { class: "muted small" }, "PIN")),
+      accountRow(),
       toolsOn() ? h("div", { class: "more-title tools-title" }, "Testing tools") : null,
       toolsOn() ? h("button", { class: "more-row", type: "button", onclick: resetDemo }, h("span", {}, "↺ Reset demo data"), h("span", { class: "muted small" }, "this phone")) : null,
       toolsOn() ? h("a", { href: "#/dev", class: "more-row" }, h("span", {}, "🧪 Speech test"), h("span", { class: "muted small" }, "")) : null,
       versionLine(),
     ),
   );
+}
+
+/** Who is logged in, and Log out (her records stay on the phone for her next login). */
+function accountRow() {
+  const u = currentUser();
+  return h(
+    "button",
+    {
+      class: "more-row",
+      type: "button",
+      onclick: () => {
+        if (!confirm(L("வெளியேறவா? உங்கள் பதிவுகள் இந்த போனில் இருக்கும்.", "Log out? Your records stay on this phone for your next login."))) return;
+        logout();
+        location.hash = "#/";
+        location.reload();
+      },
+    },
+    h("span", {}, `👤 ${u?.name ?? ""} · ${u?.role === "anm" ? "ANM" : "ASHA"}`),
+    h("span", { class: "muted small" }, L("வெளியேறு", "Log out")),
+  );
+}
+
+/** The synthetic demo mothers, as this ASHA's own (her name, her own ids). */
+function seedDemoForMe({ force = false } = {}) {
+  const u = currentUser();
+  return store.seedDemo({ force, template, ashaName: u?.name, userId: u?.id });
+}
+
+// ---------- Login ----------
+
+function renderLogin(message = "") {
+  const phone = h("input", { type: "tel", inputmode: "numeric", autocomplete: "username", maxlength: "14", placeholder: "98765 43210", "aria-label": "Mobile number" });
+  const pin = h("input", { type: "password", inputmode: "numeric", autocomplete: "current-password", maxlength: "4", "aria-label": "PIN" });
+  const error = h("p", { class: "error", role: "alert" }, message);
+  const btn = h("button", { type: "submit" }, L("உள்நுழை", "Log in"));
+  const pick = (number) => {
+    phone.value = number;
+    pin.value = "";
+    pin.focus();
+  };
+  const go = async (e) => {
+    e?.preventDefault();
+    btn.disabled = true;
+    error.textContent = "";
+    try {
+      await login(phone.value, pin.value);
+      location.hash = "#/";
+      location.reload(); // start clean with this person's own records
+    } catch (err) {
+      error.textContent = err.message;
+      btn.disabled = false;
+      pin.value = "";
+      pin.focus();
+    }
+  };
+  const chip = (a, note) =>
+    h("button", { type: "button", class: "login-chip", onclick: () => pick(a.phone) }, h("strong", {}, a.name), h("span", { class: "muted small" }, `${a.role === "anm" ? "ANM" : "ASHA"} · ${note ?? a.area ?? ""}`));
+  const known = knownAccounts();
+  const demoBox = h("div", { class: "login-demo" });
+  if (navigator.onLine) {
+    fetch("/api/demo/accounts")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((list) => {
+        const others = list.filter((a) => !known.some((k) => k.phone === a.phone));
+        if (others.length) demoBox.replaceChildren(h("div", { class: "muted small" }, L("டெமோ கணக்குகள் (மாதிரி)", "Demo accounts (synthetic)")), ...others.map((a) => chip(a)));
+      })
+      .catch(() => {});
+  }
+  show(
+    h(
+      "section",
+      { class: "login" },
+      h("div", { class: "hello-hero login-hero", role: "img", "aria-label": "An ASHA worker on a home visit with a mother and baby" }, h("div", { class: "hello-name" }, h("span", { class: "greet" }, "ASHA Kural"), h("span", { class: "hello-tag" }, L("ஒவ்வொரு வீட்டு வாசலிலும் ஆஷாவின் அக்கறை", "An ASHA's care at every doorstep")))),
+      known.length
+        ? h("div", { class: "card login-known" }, h("div", { class: "muted small" }, L("இந்த போனில் முன்பு உள்நுழைந்தவர்கள்", "Logged in on this phone before (works offline)")), known.map((a) => chip(a, a.area)))
+        : null,
+      h(
+        "form",
+        { class: "card login-form", onsubmit: go },
+        h("label", {}, h("span", {}, L("மொபைல் எண்", "Mobile number")), phone),
+        h("label", {}, h("span", {}, L("4 இலக்க PIN", "4-digit PIN")), pin),
+        btn,
+        error,
+        h("p", { class: "muted small" }, navigator.onLine ? L("முதல் முறை உள்நுழைய இணையம் வேண்டும்.", "The first login on a phone needs internet.") : L("இணையம் இல்லை: இந்த போனில் முன்பு உள்நுழைந்திருந்தால் மட்டும்.", "No internet: works only if you logged in on this phone before.")),
+      ),
+      demoBox,
+    ),
+  );
+  (known.length === 1 ? (pick(known[0].phone), pin) : phone).focus();
 }
 
 /** "ASHA Kural 1.6": tapping it 5 times turns the hidden testing tools on or off. */
@@ -706,6 +798,7 @@ function openVoicePanel({ title, subtitle, example = null, onTranscript }) {
  * every mother's card is filled fresh (spoken or typed), never guessed from the last card.
  */
 async function ashaProfile() {
+  if (currentUser()?.role === "asha") return { asha_name: currentUser().name };
   const saved = (await store.get("meta", "asha_profile"))?.value;
   const last = saved ?? (await store.getAll("beneficiaries")).sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""))[0];
   return last?.asha_name ? { asha_name: last.asha_name } : {};
@@ -1500,7 +1593,8 @@ function notFound() {
 
 // ---------- sync status (header badge) ----------
 
-const runSync = () => syncNow({ makePdf: (b) => pdfForBaby(b) });
+// Only an ASHA uploads (her visits, with her login). An ANM's phone has nothing to send.
+const runSync = () => (currentUser()?.role === "asha" ? syncNow({ makePdf: (b) => pdfForBaby(b) }) : Promise.resolve(null));
 
 let SYNC_STATE = { pending: 0, rejected: 0, running: false, lastError: null };
 
@@ -1524,7 +1618,7 @@ function showSyncState(state) {
     }
   }
   const el = document.getElementById("sync");
-  el.hidden = false;
+  el.hidden = currentUser()?.role !== "asha";
   el.className = `sync-badge ${running ? "running" : pending ? "pending" : rejected ? "rejected" : "done"}`;
   // Plain words: has her work reached the supervisor? Tap for the details.
   el.textContent = running ? "↻ Sending…" : pending ? `📤 ${pending} waiting` : rejected ? `⚠ ${rejected} not sent` : "✓ All sent";
@@ -1610,65 +1704,36 @@ function syncLine(key, storeName = "visits") {
   return el;
 }
 
-// ---------- ANM view (PIN) ----------
-
-const PIN_KEY = "asha-saathi-anm-pin";
-const getPin = () => {
-  try {
-    return sessionStorage.getItem(PIN_KEY);
-  } catch {
-    return null;
-  }
-};
-const setPin = (v) => {
-  try {
-    if (v) sessionStorage.setItem(PIN_KEY, v);
-    else sessionStorage.removeItem(PIN_KEY);
-  } catch {
-    /* private mode: PIN asked again next time */
-  }
-};
+// ---------- ANM view (supervisor login) ----------
 
 async function anmFetch(url, init = {}) {
-  const r = await fetch(url, { ...init, headers: { ...(init.headers ?? {}), "X-ANM-PIN": getPin() ?? "" } });
-  if (r.status === 401) {
-    setPin(null);
-    throw new Error("PIN not accepted");
-  }
+  const r = await fetch(url, { ...init, headers: { ...(init.headers ?? {}), ...authHeaders() } });
+  if (r.status === 401) throw new Error("Login expired: log out and log in again");
+  if (r.status === 403) throw new Error("This screen is for supervisor (ANM) logins");
   if (!r.ok) throw new Error(`Server ${r.status}`);
   return r;
 }
 
-function renderAnmLogin(message = "") {
-  const input = h("input", { type: "password", inputmode: "numeric", autocomplete: "off", placeholder: "PIN", "aria-label": "ANM PIN" });
-  const go = () => {
-    setPin(input.value.trim());
-    renderAnm();
-  };
-  input.addEventListener("keydown", (e) => e.key === "Enter" && go());
+function renderAnmMessage(message) {
   show(
-    h("a", { href: "#/", class: "back" }, "← Visits"),
     h("h2", { class: "screen-title" }, h("span", { class: "ta" }, "மேற்பார்வை"), h("span", { class: "en" }, "Supervisor (ANM)")),
-    h(
-      "div",
-      { class: "card" },
-      h("p", {}, h("span", { class: "ta" }, "ASHA-க்கள் அனுப்பிய வீட்டு வருகைகள், அபாய அறிகுறிகள், நிரப்பிய படிவங்கள்."), h("span", { class: "en" }, "See the home visits your ASHAs have sent, the danger signs, and each filled form.")),
-      h("p", { class: "muted small" }, "Enter your supervisor PIN."),
-      h("div", { class: "num" }, input, h("button", { onclick: go }, "Open")),
-      message ? h("p", { class: "error" }, message === "PIN not accepted" ? "Wrong PIN. Try again." : message) : null,
-    ),
+    h("p", { class: "card" }, message),
+    h("div", { class: "footer-actions" }, h("button", { class: "secondary", onclick: () => renderAnm() }, "↻ Try again"), accountRow()),
   );
-  input.focus();
 }
 
 async function renderAnm() {
-  if (!navigator.onLine) return show(h("a", { href: "#/", class: "back" }, "← Visits"), h("p", { class: "card" }, "The supervisor screen needs internet: it shows the visits ASHAs have sent."));
-  if (!getPin()) return renderAnmLogin();
+  if (currentUser()?.role !== "anm") {
+    location.hash = "#/";
+    return;
+  }
+  if (!navigator.onLine) return renderAnmMessage("The supervisor screen needs internet: it shows the visits your ASHAs have sent.");
   let visits;
+  let team = [];
   try {
-    visits = await (await anmFetch("/api/visits")).json();
+    [visits, team] = await Promise.all([anmFetch("/api/visits").then((r) => r.json()), anmFetch("/api/team").then((r) => r.json())]);
   } catch (err) {
-    return renderAnmLogin(err.message);
+    return renderAnmMessage(err.message);
   }
   const byMother = new Map();
   for (const v of visits) {
@@ -1695,7 +1760,7 @@ async function renderAnm() {
       onclick: async () => {
         checkBtn.disabled = true;
         try {
-          await anmFetch(`/api/visits/${v.id}/verify`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ verified_by: "ANM" }) });
+          await anmFetch(`/api/visits/${v.id}/verify`, { method: "POST" });
           renderAnm();
         } catch (err) {
           status.textContent = err.message;
@@ -1726,7 +1791,7 @@ async function renderAnm() {
         : v.verified_at ? h("span", { class: "chip done" }, "✓ Checked")
         : h("span", { class: "chip overdue" }, "To check"),
       ),
-      h("div", { class: "muted small" }, `ASHA ${v.worker_name ?? "—"} · received ${when(v.synced_at)}${v.corrects ? " · a correction" : ""}`),
+      h("div", { class: "muted small" }, `ASHA ${v.asha_name ?? v.worker_name ?? "—"} · received ${when(v.synced_at)}${v.corrects ? " · a correction" : ""}`),
       refer.length
         ? h("div", { class: "anm-refer" }, h("strong", {}, `⚠ Form says refer (${refer.length})`), refer.map((m) => h("div", {}, m.text)))
         : h("div", { class: "small anm-ok" }, "No refer signs on the form"),
@@ -1736,9 +1801,8 @@ async function renderAnm() {
 
   const stat2 = (n, ta, en, cls = "") => h("div", { class: `anm-stat ${cls}` }, h("strong", {}, String(n)), h("span", { class: "ta" }, ta), h("span", { class: "en" }, en));
   show(
-    h("a", { href: "#/", class: "back" }, "← Visits"),
-    h("h2", { class: "screen-title" }, h("span", { class: "ta" }, "மேற்பார்வை"), h("span", { class: "en" }, "Supervisor (ANM)")),
-    h("p", { class: "muted small" }, "Home visits your ASHAs have sent. Open each form, follow up danger signs, then mark it checked."),
+    h("h2", { class: "screen-title" }, h("span", { class: "ta" }, `வணக்கம், ${currentUser().name}`), h("span", { class: "en" }, `Supervisor (ANM) · ${currentUser().area ?? ""}`)),
+    h("p", { class: "muted small" }, `Your ASHAs: ${team.map((a) => `${a.name} (${a.area})`).join(", ") || "none"}. Open each form they send, follow up danger signs, then mark it checked.`),
     h(
       "div",
       { class: "anm-stats" },
@@ -1756,7 +1820,7 @@ async function renderAnm() {
       "div",
       { class: "footer-actions" },
       h("button", { class: "secondary", onclick: () => renderAnm() }, "↻ Refresh"),
-      h("button", { class: "link", onclick: () => { setPin(null); location.hash = "#/"; } }, "🔒 Lock"),
+      accountRow(),
       !toolsOn() ? null : h("button", {
         class: "link",
         onclick: async (e) => {
@@ -1975,7 +2039,9 @@ async function route() {
   const [path, query = ""] = location.hash.replace(/^#/, "").split("?");
   const parts = path.split("/").filter(Boolean);
   window.scrollTo(0, 0);
+  if (!currentUser()) return renderLogin();
   try {
+    if (currentUser().role === "anm") return await renderAnm(); // an ANM login opens on her screen
     if (parts[0] === "new") return await renderCardForm();
     if (parts[0] === "b" && parts[1] && parts[2] === "edit") return await renderCardForm(parts[1]);
     if (parts[0] === "b" && parts[1]) return await renderBeneficiary(parts[1]);
@@ -2011,10 +2077,15 @@ async function main() {
   template = await (await fetch(activeForm()?.template ?? "assets/hbnc_home_visit.v1.json")).json();
   FIELDS = fieldsByKey(template);
   setTools(toolsOn());
-  await store.seedDemo({ template });
-  // Demo mothers are dated from the day they were loaded. On a later day, load them again for
-  // today, but only when the phone holds nothing but demo data (never touch real work).
-  if (await store.onlyDemoData()) await store.seedDemo({ force: true, template });
+  const user = currentUser();
+  store.useUser(user?.id); // her own records on this phone
+  document.getElementById("sync").hidden = user?.role !== "asha"; // "waiting to send" is an ASHA's
+  if (user?.role === "asha") {
+    await seedDemoForMe();
+    // Demo mothers are dated from the day they were loaded. On a later day, load them again for
+    // today, but only when the phone holds nothing but demo data (never touch real work).
+    if (await store.onlyDemoData()) await seedDemoForMe({ force: true });
+  }
   addEventListener("hashchange", route);
   onSyncChange(showSyncState);
   document.getElementById("lang")?.addEventListener("click", () => openLangPicker());
@@ -2030,7 +2101,7 @@ async function main() {
   navigator.storage?.persist?.().catch(() => {});
   await route();
   if (!uiLang()) openLangPicker({ firstRun: true }); // ask once; 🌐 in the header changes it later
-  runSync(); // on open: upload anything saved while offline
+  if (user?.role === "asha") runSync(); // on open: upload anything saved while offline
   // On a flaky network the "online" event may never fire: retry every 3 minutes while anything waits.
   setInterval(() => {
     if (navigator.onLine && (SYNC_STATE.pending > 0 || SYNC_STATE.lastError)) runSync();

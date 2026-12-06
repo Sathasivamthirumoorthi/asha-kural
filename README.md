@@ -27,20 +27,23 @@ Writing slows the visit, answers get skipped, and danger signs are missed or rep
 | ⚠ **Danger signs, in the form's words** | Answers are checked against the form's own rules in plain code (not AI). A matching sign shows the official wording ("refer to SNCU…") and a 📞 108 button. The ASHA decides; the app never refers on its own. |
 | 📄 **The real official form** | The filled MoHFW HBNC form (Annexure 1a card + 1b + 1c, 7 pages, Tamil printed correctly) is made on the phone, ready to show or share. |
 | 👶 **New birth** | Opens the mother-and-baby card (Annexure 1a) by hand or by voice; the visit days are planned automatically. |
-| 🧑‍⚕️ **Supervisor (ANM) view** | Synced visits per mother, danger signs highlighted, each PDF, "verified" button (PIN). |
+| 🧑‍⚕️ **Supervisor (ANM) view** | Synced visits per mother, danger signs highlighted, each PDF, "verified" button. Each ANM sees only her own ASHAs. |
 | 🌐 **Tamil or English** | One setting (🌐) changes the screens, the forms and the language the app listens in. Other forms and languages are listed as coming soon: each form is one template file. |
 
 ## Try it in 5 minutes (judges)
 
 1. Open the live link (or run it locally, below) in **Chrome on Android** or desktop Chrome.
-2. Choose **தமிழ்** or **English**. Home shows today's visits for six synthetic mothers.
+2. Choose **தமிழ்** or **English**, then log in: tap the demo ASHA **Selvi** and enter PIN **1111**.
+   Home shows today's visits for six synthetic mothers. (After one online login, the same person
+   can log in again with no signal.)
 3. Tap **Meena · Day 7 visit** → **Speak this section** → allow the microphone → speak →
    tap the red button → **Fill form**. Try: *"Baby weight 1.7 kg, temperature 98.6, no jaundice, feeding well"*.
 4. See the **⚠ Form says refer** box (weight under 1.8 kg) with the 📞 108 button.
 5. **Review → Confirm** → **Open official form (PDF)**: the day-7 column of the real form is filled.
 6. Header badge: **✓ All sent** (or **📤 1 waiting** when offline). Tap it to see what that means.
-7. **More → Supervisor (ANM)** → PIN → the visit with its danger sign and PDF.
-   Local Docker PIN: **1234**. Live site PIN: given in the submission form.
+7. **More → Log out**, then log in as the demo ANM **Jayanthi** (Selvi's supervisor) → the visit with
+   its danger sign and PDF. Local Docker ANM PIN: **1234**. Live site ANM PIN: given in the submission form.
+   The other ANM, **Sumathi**, sees none of Selvi's visits.
 8. Offline: **More → Offline voice → Download** (about 250 MB, Wi-Fi), then turn on airplane mode
    and repeat step 3. The voice is written down on the phone.
 
@@ -55,7 +58,7 @@ docker compose up --build
 ```
 
 Open **http://localhost:8000** (first build: about 2 minutes). Health check: http://localhost:8000/api/health.
-Supervisor PIN: **1234**. Stop with `Ctrl+C`; data stays in the `data` volume (`docker compose down -v` deletes it).
+Demo PINs: ASHA **1111**, ANM **1234**. Stop with `Ctrl+C`; data stays in the `data` volume (`docker compose down -v` deletes it).
 
 - **Port 8000 busy?** `APP_PORT=8080 docker compose up --build` (PowerShell: `$env:APP_PORT=8080; docker compose up --build`), then open http://localhost:8080.
 - **Without keys** everything works except the online AI: answers come from the on-phone rule parser
@@ -113,7 +116,8 @@ put your own in `.env` (see [`.env.example`](.env.example)). Never commit `.env`
 | `LLM_API_KEY`, `STT_API_KEY` | empty | Groq key (free tier) for the online AI and server speech-to-text. Empty = offline parts only. |
 | `LLM_MODEL` / `STT_PROVIDER` | `openai/gpt-oss-120b` / `groq` | Switch to Sarvam (`sarvam-105b`, `STT_PROVIDER=sarvam`) by config only. |
 | `STT_LANGUAGE` | `ta-IN` | Default listening language; the phone sends the chosen app language with each clip. |
-| `DEMO_ANM_PIN` | `1234` | Supervisor view PIN (10 wrong tries in a minute lock it for a minute). |
+| `DEMO_ASHA_PIN` / `DEMO_ANM_PIN` | `1111` / `1234` | PINs of the demo logins (5 wrong tries in a minute lock that account for a minute). |
+| `AUTH_SECRET` | empty | Signs login tokens; empty = a random secret kept in the database. |
 | `APP_PORT` | `8000` | Port on your computer. |
 | `DATABASE_URL` | empty | Postgres instead of SQLite (used on Render). |
 | `MODELS_DIR` | empty | Folder of offline-voice model files to serve at `/models/`; empty = phones download them from Hugging Face. |

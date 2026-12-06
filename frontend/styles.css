@@ -326,3 +326,15 @@ a.speak-section.new-birth { text-decoration: none; padding: 12px 14px; margin: 4
 .hello-hero .greet { font-size: 20px; font-weight: 700; color: #fff; }
 .hello-tag { margin-top: 4px; font-size: 13px; font-weight: 600; color: #fdf1d8; line-height: 1.3; }
 @media (min-width: 520px) { .hello-hero { min-height: 280px; } }
+
+/* ---------- Login ---------- */
+.login { display: flex; flex-direction: column; gap: 12px; }
+.login-hero { min-height: 180px; }
+.login-form { display: flex; flex-direction: column; gap: 12px; }
+.login-form label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+.login-form input { font-size: 22px; letter-spacing: 2px; padding: 10px 12px; min-height: 48px; }
+.login-form button[type="submit"] { min-height: 52px; font-size: 18px; }
+.login-form .error:empty { display: none; }
+.login-known, .login-demo { display: flex; flex-direction: column; gap: 8px; }
+.login-chip { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 10px 12px;
+  background: var(--card, #fff); color: inherit; border: 1px solid var(--line); border-radius: 12px; text-align: left; font: inherit; }

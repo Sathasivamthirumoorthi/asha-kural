@@ -26,7 +26,11 @@ class Settings(BaseSettings):
     stt_timeout_seconds: float = 30
     stt_max_seconds: int = 28  # the phone stops recording here (Sarvam REST limit is 30 s)
 
+    # Demo logins (synthetic accounts, see auth.py). Empty = those accounts cannot log in.
     demo_anm_pin: str = ""
+    demo_asha_pin: str = "1111"
+    # Signs login tokens. Empty = a random secret kept in the database.
+    auth_secret: str = ""
     max_transcript_chars: int = 2000
     max_upload_mb: int = 5
     rate_limit_per_min: int = 30

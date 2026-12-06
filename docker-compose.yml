@@ -33,6 +33,7 @@ services:
       STT_MAX_SECONDS: ${STT_MAX_SECONDS:-28}
       # Supervisor (ANM) view PIN. Demo default 1234: change it for anything beyond a local demo.
       DEMO_ANM_PIN: ${DEMO_ANM_PIN:-1234}
+      DEMO_ASHA_PIN: ${DEMO_ASHA_PIN:-1111}
       MAX_TRANSCRIPT_CHARS: ${MAX_TRANSCRIPT_CHARS:-2000}
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-5}
       RATE_LIMIT_PER_MIN: ${RATE_LIMIT_PER_MIN:-30}
