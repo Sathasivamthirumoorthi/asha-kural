@@ -1,6 +1,6 @@
 // Service worker: cache the app shell, template, blank PDF and font so the app works offline.
 // Bump VERSION on every deploy (Phase 6: service worker versioning).
-const VERSION = "v1.8.0";
+const VERSION = "v1.9.0";
 const CACHE = `asha-saathi-${VERSION}`;
 const NETWORK_TIMEOUT_MS = 3000;
 const SHELL = [
@@ -32,6 +32,9 @@ const SHELL = [
   "src/i18n.js",
   "src/sync.js",
   "src/auth.js",
+  "src/anc.js",
+  "src/record_pdf.js",
+  "assets/anc_home_visit.v1.json",
   "src/whisper.js",
   "src/whisper_worker.js",
   // Offline voice runtime (small files). The model itself and the 27 MB ONNX Runtime .wasm are

@@ -27,6 +27,7 @@ Writing slows the visit, answers get skipped, and danger signs are missed or rep
 | ⚠ **Danger signs, in the form's words** | Answers are checked against the form's own rules in plain code (not AI). A matching sign shows the official wording ("refer to SNCU…") and a 📞 108 button. The ASHA decides; the app never refers on its own. |
 | 📄 **The real official form** | The filled MoHFW HBNC form (Annexure 1a card + 1b + 1c, 7 pages, Tamil printed correctly) is made on the phone, ready to show or share. |
 | 👶 **New birth** | Opens the mother-and-baby card (Annexure 1a) by hand or by voice; the visit days are planned automatically. |
+| 🤰 **Pregnancy check-ups (ANC)** | A second form in the same app (Home → form switcher): a pregnancy card from the LMP (due date worked out), 4 ANC check-ups by week of pregnancy, danger signs from the MCP card and national ANC guidance (bleeding, high BP, Hb below 7…), birth plan, and a visit-record PDF. There is no official printed ASHA form for this visit, so the questions are our draft for health-worker review. |
 | 🧑‍⚕️ **Supervisor (ANM) view** | Synced visits per mother, danger signs highlighted, each PDF, "verified" button. Each ANM sees only her own ASHAs. |
 | 🌐 **Tamil or English** | One setting (🌐) changes the screens, the forms and the language the app listens in. Other forms and languages are listed as coming soon: each form is one template file. |
 
@@ -44,7 +45,10 @@ Writing slows the visit, answers get skipped, and danger signs are missed or rep
 7. **More → Log out**, then log in as the demo ANM **Jayanthi** (Selvi's supervisor) → the visit with
    its danger sign and PDF. Local Docker ANM PIN: **1234**. Live site ANM PIN: given in the submission form.
    The other ANM, **Sumathi**, sees none of Selvi's visits.
-8. Offline: **More → Offline voice → Download** (about 250 MB, Wi-Fi), then turn on airplane mode
+8. Second form: on Home tap the form name → **Pregnancy check-ups (ANC)**. Four synthetic pregnant
+   women appear; **Saranya · ANC 3** shows last visit's low Hb; say *"முகம் வீக்கம் இருக்கு"* (swelling)
+   to see a refer sign.
+9. Offline: **More → Offline voice → Download** (about 250 MB, Wi-Fi), then turn on airplane mode
    and repeat step 3. The voice is written down on the phone.
 
 ## Run it locally with Docker

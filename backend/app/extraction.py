@@ -11,7 +11,7 @@ import unicodedata
 from . import llm
 from .config import get_settings
 from .models import ExtractResponse
-from .template import card_fields, load_template
+from .template import DEFAULT_TEMPLATE, card_fields, load_template
 from .validation import validate_value
 
 SYSTEM_PROMPT = """You fill one section of a newborn home-visit form from what an ASHA health worker said.
@@ -54,10 +54,10 @@ def _type_schema(field: dict) -> dict:
     return {"type": ["string", "null"]}
 
 
-def extractable_fields(section_id: str) -> list[dict]:
+def extractable_fields(section_id: str, template_id: str = DEFAULT_TEMPLATE) -> list[dict]:
     if section_id == "card":
-        return card_fields()
-    for section in load_template()["sections"]:
+        return card_fields(template_id)
+    for section in load_template(template_id)["sections"]:
         if section["id"] == section_id:
             return [f for f in section["fields"] if not f.get("worker_only") and not f.get("auto")]
     raise KeyError(section_id)
@@ -79,7 +79,7 @@ def build_user_prompt(fields: list[dict], transcript: str, today: str | None = N
     lines = []
     for f in fields:
         unit = f" in {f['unit']}" if f.get("unit") else ""
-        choices = f"; one of: {'; '.join(o['value'] + ' = ' + o['en'] for o in f['options'])}" if f["type"] == "choice" else ""
+        choices = f"; one of: {'; '.join(o['value'] + ' = ' + (o.get('en') or o.get('label_en', '')) for o in f['options'])}" if f["type"] == "choice" else ""
         lines.append(f"- {f['key']} ({f['type']}{unit}{choices}): {f['label_en']} / {f['label_ta']}")
     day = f"Today is {today}.\n\n" if today else ""
     return day + "Fields:\n" + "\n".join(lines) + f"\n\nTranscript:\n<<<{transcript}>>>"
@@ -120,11 +120,40 @@ def post_check(raw: dict, fields: list[dict], transcript: str) -> tuple[dict, di
     return values, snippets, needs_review
 
 
-async def extract(section: str, transcript: str, today: str | None = None) -> ExtractResponse:
-    fields = extractable_fields(section)
+ANC_PROMPT = """You fill one section of a pregnancy (antenatal care) home-visit form from what an ASHA health worker said.
+The speech is usually Tamil (sometimes English or mixed) and comes from speech-to-text, so there is no punctuation.
+
+Rules:
+- Return JSON with exactly the given keys. Each key has {"value": ..., "snippet": ...}.
+- Fill a value ONLY when the transcript says it. Otherwise value = null and snippet = null.
+- Never guess, infer, diagnose or recommend. Do not fill a field from general knowledge.
+- yes_no fields: "yes", "no", or "unknown" (the worker said she does not know: தெரியாது / தெரியல). Read each question carefully: a danger sign that is absent means "no".
+- choice fields: one of the listed values, or null.
+- Numbers: digits. Blood pressure "120 by 80" = upper 120, lower 80. Tamil number words: ரெண்டு=2, மூணு=3, நாலு=4, அஞ்சு=5, புள்ளி=decimal point.
+- If the speaker corrects herself, use the last value.
+- snippet: copy the exact words from the transcript that gave the value."""
+
+ANC_CARD_PROMPT = """You fill a pregnancy (ANC) registration card from what an ASHA health worker said about a pregnant woman.
+The speech is usually Tamil (sometimes English or mixed) and comes from speech-to-text, so there is no punctuation.
+
+Rules:
+- Return JSON with exactly the given keys. Each key has {"value": ..., "snippet": ...}.
+- Fill a value ONLY when the transcript says it. Otherwise value = null and snippet = null. Never guess.
+- Names and village: write them as spoken, in the same script as the transcript, without words like "name is".
+- lmp_date: the first day of her last period, YYYY-MM-DD, only when a date is said ("last period was on 3rd October"); work it out from today's date given below; never after today. "5 months pregnant" is NOT a date: leave lmp_date null.
+- age_years: whole number.
+- choice fields: one of the listed values, or null. yes_no fields: "yes", "no", or "unknown".
+- snippet: copy the exact words from the transcript that gave the value."""
+
+
+async def extract(section: str, transcript: str, today: str | None = None, template_id: str = DEFAULT_TEMPLATE) -> ExtractResponse:
+    fields = extractable_fields(section, template_id)
     if not fields:
         return ExtractResponse(values={}, snippets={}, engine="none", model=None)
-    system = CARD_PROMPT if section == "card" else SYSTEM_PROMPT
+    if template_id == "anc_home_visit":
+        system = ANC_CARD_PROMPT if section == "card" else ANC_PROMPT
+    else:
+        system = CARD_PROMPT if section == "card" else SYSTEM_PROMPT
     content = await llm.chat_json(system, build_user_prompt(fields, transcript, today if section == "card" else None), build_schema(fields))
     try:
         raw = json.loads(content)

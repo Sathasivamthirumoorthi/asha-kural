@@ -288,14 +288,14 @@ export function toCard(result, today) {
   return { values, snippets: result.snippets ?? {}, needs_review: (result.needs_review ?? []).filter((k) => k in values) };
 }
 
-async function callServer(transcript, today, timeoutMs) {
+async function callServer(transcript, today, timeoutMs, templateId) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const r = await fetch("/api/extract", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ section: "card", transcript, today }),
+      body: JSON.stringify({ section: "card", transcript, today, ...(templateId ? { template_id: templateId } : {}) }),
       signal: ctrl.signal,
     });
     if (!r.ok) throw new Error(`server ${r.status}`);
@@ -308,12 +308,12 @@ async function callServer(transcript, today, timeoutMs) {
 /**
  * Like extractSection: `rules` at once (card terms), `final` = rules + LLM gaps (or rules alone when offline / failing).
  */
-export function extractCard(transcript, fields, today, { timeoutMs = 20000 } = {}) {
+export function extractCard(transcript, fields, today, { timeoutMs = 20000, templateId = null } = {}) {
   const rules = parseCard(transcript, fields, today);
   const final = (async () => {
     if (typeof navigator !== "undefined" && !navigator.onLine) return { ...toCard(mergeResults(rules, null, fields), today), fallback: "offline" };
     try {
-      const llm = await callServer(transcript, today, timeoutMs);
+      const llm = await callServer(transcript, today, timeoutMs, templateId);
       return { ...toCard(mergeResults(rules, llm, fields), today), model: llm.model };
     } catch (err) {
       return { ...toCard(mergeResults(rules, null, fields), today), fallback: err.name === "AbortError" ? "timeout" : err.message };

@@ -33,14 +33,14 @@ export function mergeResults(rules, llm, fields) {
   return out;
 }
 
-async function callServer(section, transcript, timeoutMs) {
+async function callServer(section, transcript, timeoutMs, templateId) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const r = await fetch("/api/extract", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ section, transcript }),
+      body: JSON.stringify({ section, transcript, ...(templateId ? { template_id: templateId } : {}) }),
       signal: ctrl.signal,
     });
     if (!r.ok) throw new Error(`server ${r.status}`);
@@ -54,13 +54,13 @@ async function callServer(section, transcript, timeoutMs) {
  * Extract one section. Returns the rule result at once, and `final`, a promise of the merged result
  * (equal to the rule result when offline, slow or failing; `final.fallback` says why).
  */
-export function extractSection(sectionId, transcript, fields, { timeoutMs = 20000 } = {}) {
+export function extractSection(sectionId, transcript, fields, { timeoutMs = 20000, templateId = null } = {}) {
   const usable = fields.filter((f) => !f.worker_only && !f.auto);
   const rules = parseSection(transcript, usable);
   const final = (async () => {
     if (typeof navigator !== "undefined" && !navigator.onLine) return { ...mergeResults(rules, null, usable), fallback: "offline" };
     try {
-      const llm = await callServer(sectionId, transcript, timeoutMs);
+      const llm = await callServer(sectionId, transcript, timeoutMs, templateId);
       return { ...mergeResults(rules, llm, usable), model: llm.model };
     } catch (err) {
       return { ...mergeResults(rules, null, usable), fallback: err.name === "AbortError" ? "timeout" : err.message };

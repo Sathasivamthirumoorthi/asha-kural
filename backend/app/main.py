@@ -18,14 +18,15 @@ from . import auth, extraction, llm, records, stt
 from .config import get_settings
 from .db import init_db
 from .models import Beneficiary, ExtractRequest, ExtractResponse
-from .template import load_template
+from .template import TEMPLATE_FILES, load_template
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
     auth.seed_users()
-    load_template()  # fail fast if the template is missing or broken
+    for template_id in TEMPLATE_FILES:
+        load_template(template_id)  # fail fast if a template is missing or broken
     yield
 
 
@@ -134,12 +135,12 @@ async def extract(req: ExtractRequest, request: Request):
     if len(req.transcript) > get_settings().max_transcript_chars:
         raise HTTPException(status_code=413, detail="Transcript too long")
     try:
-        extraction.extractable_fields(req.section)
+        extraction.extractable_fields(req.section, req.template_id)
     except KeyError:
-        raise HTTPException(status_code=404, detail=f"Unknown section {req.section}") from None
+        raise HTTPException(status_code=404, detail=f"Unknown form or section {req.template_id}/{req.section}") from None
     rate_limit(request)
     try:
-        return await extraction.extract(req.section, req.transcript, req.today)
+        return await extraction.extract(req.section, req.transcript, req.today, req.template_id)
     except httpx.HTTPStatusError as e:
         if e.response.status_code == 429:  # provider quota (Groq free tier: 8K tokens/min)
             raise HTTPException(status_code=429, detail="LLM rate limit, try again shortly") from None

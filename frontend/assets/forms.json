@@ -1,5 +1,5 @@
 {
-  "_note": "Every ASHA form is one template file (fields, voice cues, danger rules, PDF layout). Adding a form = adding its template here; the app code stays the same. The prototype ships one form: HBNC.",
+  "_note": "Every ASHA form is one template file (fields, voice cues, danger rules, PDF layout or record). Adding a form = adding its template here. Ready: HBNC (official form) and ANC (app form from the national ANC guidance).",
   "default": "hbnc_home_visit",
   "forms": [
     {
@@ -9,15 +9,18 @@
       "name_en": "Newborn home visits (HBNC)",
       "detail_en": "Mother and newborn check on days 1, 3, 7, 14, 21, 28, 42 · Annexure 1a/1c",
       "status": "ready",
-      "template": "assets/hbnc_home_visit.v1.json"
+      "template": "assets/hbnc_home_visit.v1.json",
+      "template_id": "hbnc_home_visit"
     },
     {
       "id": "anc_pregnancy",
       "icon": "🤰",
       "name_ta": "கர்ப்பகால பரிசோதனை",
       "name_en": "Pregnancy check-ups (ANC)",
-      "detail_en": "Registration, 4 ANC visits, danger signs, MCP card",
-      "status": "soon"
+      "detail_en": "4 check-ups by week of pregnancy, danger signs, birth plan · MCP card",
+      "status": "ready",
+      "template": "assets/anc_home_visit.v1.json",
+      "template_id": "anc_home_visit"
     },
     {
       "id": "hbyc_child",

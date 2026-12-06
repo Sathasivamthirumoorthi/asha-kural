@@ -1,18 +1,20 @@
 """Pydantic models. Values are validated again in validation.py against the template."""
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class Beneficiary(BaseModel):
+    """A person the ASHA follows: a newborn's card (HBNC, Annexure 1a) or a pregnancy card (ANC)."""
     id: str  # UUID made on the phone
+    program: Literal["hbnc_home_visit", "anc_home_visit"] = "hbnc_home_visit"
     village: str | None = None
     sub_center: str | None = None
     block: str | None = None
     mother_name: str
     father_name: str | None = None
     asha_name: str | None = None
-    delivery_date: str  # ISO date
+    delivery_date: str | None = None  # ISO date; needed for HBNC
     delivery_place: Literal["public", "private", "home"] | None = None
     delivery_mode: Literal["normal", "assisted", "c_section"] | None = None
     baby_sex: Literal["male", "female"] | None = None
@@ -25,10 +27,27 @@ class Beneficiary(BaseModel):
     mcts_id: str | None = None  # synthetic only
     created_at: str | None = None
     updated_at: str | None = None  # set by "Edit card"; a newer one replaces the stored card
+    # Pregnancy (ANC) card
+    husband_name: str | None = None
+    age_years: int | None = Field(default=None, ge=14, le=50)
+    lmp_date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")  # first day of last period; needed for ANC
+    edd: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    gravida: Literal["g1", "g2", "g3plus"] | None = None
+    past_problem: bool | None = None
+    rch_id: str | None = None  # synthetic only
+
+    @model_validator(mode="after")
+    def _dates_for_program(self):
+        if self.program == "hbnc_home_visit" and not self.delivery_date:
+            raise ValueError("delivery_date is needed for a newborn card")
+        if self.program == "anc_home_visit" and not self.lmp_date:
+            raise ValueError("lmp_date is needed for a pregnancy card")
+        return self
 
 
 class ExtractRequest(BaseModel):
     section: str
+    template_id: str = "hbnc_home_visit"
     transcript: str
     today: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")  # the phone's date: "yesterday" etc. (card only)
 

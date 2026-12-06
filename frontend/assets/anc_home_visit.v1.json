@@ -1,0 +1,917 @@
+{
+  "template_id": "anc_home_visit",
+  "version": 1,
+  "status": "draft (7 Dec 2026): written by ASHA Kural from the national ANC guidance below, not an official printed form. Wording, Tamil labels and danger rules need review by an ANM / VHN before real use.",
+  "source": {
+    "document": "MoHFW: Mother and Child Protection (MCP) Card 2018; Guidelines for Antenatal Care and Skilled Attendance at Birth by ANMs/LHVs/SNs (2010); ASHA Module 6; Anaemia Mukt Bharat (2018)",
+    "form": "ASHA home visit during pregnancy (app form; no official printed ASHA form is filled)",
+    "page_note": "There is no official blank form for this visit, so the app makes a simple visit record PDF instead of filling one."
+  },
+  "record_title": "Pregnancy (ANC) home visit record",
+  "language": {
+    "primary": "ta-IN",
+    "secondary": "en-IN"
+  },
+  "units": {
+    "weight": "kg"
+  },
+  "visit_label": {
+    "en": "ANC {n}",
+    "ta": "கர்ப்ப பரிசோதனை {n}"
+  },
+  "visit_windows": [
+    {
+      "n": 1,
+      "from_week": 0,
+      "to_week": 12,
+      "label_en": "As soon as pregnancy is known, by 12 weeks"
+    },
+    {
+      "n": 2,
+      "from_week": 14,
+      "to_week": 26,
+      "label_en": "14 to 26 weeks"
+    },
+    {
+      "n": 3,
+      "from_week": 28,
+      "to_week": 34,
+      "label_en": "28 to 34 weeks"
+    },
+    {
+      "n": 4,
+      "from_week": 36,
+      "to_week": 40,
+      "label_en": "36 weeks to delivery"
+    }
+  ],
+  "visit_windows_source": "Guidelines for ANC and Skilled Attendance at Birth (2010): at least 4 ANC check-ups, the 1st as soon as pregnancy is known (ideally within 12 weeks), then 14-26, 28-34 and 36 weeks to term. The ASHA visits the woman at home around each one.",
+  "kind_labels_en": {
+    "refer": "Guideline says refer",
+    "advise": "Guideline says advise",
+    "watch": "Guideline says visit again soon",
+    "record": "Guideline says record"
+  },
+  "card_voice": {
+    "id": "card",
+    "title_en": "New pregnancy: ANC card",
+    "title_ta": "புதிய கர்ப்பம்: கர்ப்பகால அட்டை",
+    "note": "Voice for the new-pregnancy card. Keys match ANC_CARD in frontend/src/anc.js. LMP and age are typed or filled by the AI (marked check this).",
+    "fields": [
+      {
+        "key": "mother_name",
+        "type": "text",
+        "max_len": 60,
+        "label_en": "Pregnant woman's name",
+        "label_ta": "கர்ப்பிணியின் பெயர்",
+        "voice_cues": [
+          "அம்மா பெயர்",
+          "அம்மா பேரு",
+          "பெயர்",
+          "பேரு",
+          "கர்ப்பிணி பெயர்",
+          "name",
+          "woman's name",
+          "her name"
+        ]
+      },
+      {
+        "key": "husband_name",
+        "type": "text",
+        "max_len": 60,
+        "label_en": "Husband's name",
+        "label_ta": "கணவர் பெயர்",
+        "voice_cues": [
+          "கணவர் பெயர்",
+          "கணவர் பேரு",
+          "கணவன் பெயர்",
+          "வீட்டுக்காரர் பெயர்",
+          "husband name",
+          "husband's name"
+        ]
+      },
+      {
+        "key": "village",
+        "type": "text",
+        "max_len": 60,
+        "label_en": "Village",
+        "label_ta": "கிராமம்",
+        "voice_cues": [
+          "ஊர்",
+          "ஊரு",
+          "கிராமம்",
+          "village"
+        ]
+      },
+      {
+        "key": "age_years",
+        "type": "integer",
+        "min": 14,
+        "max": 50,
+        "label_en": "Age (years)",
+        "label_ta": "வயது",
+        "voice_cues": [
+          "வயது",
+          "வயசு",
+          "age",
+          "years old"
+        ]
+      },
+      {
+        "key": "lmp_date",
+        "type": "date",
+        "label_en": "First day of last period (LMP)",
+        "label_ta": "கடைசி மாதவிடாய் முதல் நாள்",
+        "voice_cues": [
+          "மாதவிடாய்",
+          "பீரியட்",
+          "தலைக்கு",
+          "period",
+          "lmp",
+          "last period"
+        ]
+      },
+      {
+        "key": "gravida",
+        "type": "choice",
+        "label_en": "Which pregnancy is this?",
+        "label_ta": "இது எத்தனையாவது கர்ப்பம்?",
+        "options": [
+          {
+            "value": "g1",
+            "label_en": "First",
+            "label_ta": "முதல்",
+            "voice_cues": [
+              "முதல்",
+              "முதலாவது",
+              "first",
+              "தலைச்சன்",
+              "தலை பிரசவம்"
+            ],
+            "en": "First"
+          },
+          {
+            "value": "g2",
+            "label_en": "Second",
+            "label_ta": "இரண்டாவது",
+            "voice_cues": [
+              "இரண்டாவது",
+              "ரெண்டாவது",
+              "second"
+            ],
+            "en": "Second"
+          },
+          {
+            "value": "g3plus",
+            "label_en": "Third or more",
+            "label_ta": "மூன்று அல்லது அதற்கு மேல்",
+            "voice_cues": [
+              "மூன்றாவது",
+              "மூணாவது",
+              "நாலாவது",
+              "third",
+              "fourth"
+            ],
+            "en": "Third or more"
+          }
+        ]
+      },
+      {
+        "key": "past_problem",
+        "type": "yes_no",
+        "label_en": "Problem in an earlier pregnancy or delivery (C-section, heavy bleeding, stillbirth, fits)?",
+        "label_ta": "முந்தைய கர்ப்பம் / பிரசவத்தில் பிரச்சனை (அறுவை, அதிக ரத்தப்போக்கு, இறந்து பிறப்பு, வலிப்பு)?",
+        "voice_cues": [
+          "பிரச்சனை",
+          "சிக்கல்",
+          "ஆபரேஷன்",
+          "problem",
+          "complication"
+        ]
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": "header",
+      "title_en": "Visit",
+      "title_ta": "வருகை",
+      "fields": [
+        {
+          "key": "visit_date",
+          "type": "date",
+          "label_en": "Date of ASHA's visit",
+          "label_ta": "ஆஷா வருகை தேதி",
+          "auto": "today"
+        }
+      ]
+    },
+    {
+      "id": "A",
+      "title_en": "A. Ask the woman",
+      "title_ta": "அ. கர்ப்பிணியிடம் கேளுங்கள்",
+      "fields": [
+        {
+          "key": "anc_checkup_done",
+          "type": "yes_no",
+          "label_en": "Did she get her ANC check-up (health centre or VHSND) since the last visit?",
+          "label_ta": "கடந்த வருகைக்குப் பிறகு கர்ப்ப பரிசோதனை (சுகாதார நிலையம் / கிராம சுகாதார நாள்) செய்தாரா?",
+          "voice_cues": [
+            "பரிசோதனை",
+            "செக்கப்",
+            "செக் அப்",
+            "ஹாஸ்பிடல் போனாங்க",
+            "checkup",
+            "check-up",
+            "check up"
+          ]
+        },
+        {
+          "key": "ifa_daily",
+          "type": "yes_no",
+          "label_en": "Taking one iron-folic acid (IFA) tablet every day?",
+          "label_ta": "தினமும் இரும்புச்சத்து (IFA) மாத்திரை சாப்பிடுகிறாரா?",
+          "voice_cues": [
+            "இரும்பு",
+            "மாத்திரை",
+            "ஐஎஃப்ஏ",
+            "iron",
+            "ifa",
+            "tablet"
+          ]
+        },
+        {
+          "key": "calcium_daily",
+          "type": "yes_no",
+          "label_en": "Taking calcium tablets every day?",
+          "label_ta": "தினமும் கால்சியம் மாத்திரை சாப்பிடுகிறாரா?",
+          "voice_cues": [
+            "கால்சியம்",
+            "calcium"
+          ]
+        },
+        {
+          "key": "td_dose",
+          "type": "choice",
+          "label_en": "Td injection received so far",
+          "label_ta": "இதுவரை போட்ட Td ஊசி",
+          "voice_cues": [
+            "டிடி",
+            "ஊசி",
+            "td",
+            "tt",
+            "tetanus",
+            "injection"
+          ],
+          "options": [
+            {
+              "value": "none",
+              "label_en": "None yet",
+              "label_ta": "இன்னும் இல்லை",
+              "voice_cues": [
+                "இல்லை",
+                "இல்ல",
+                "none",
+                "not yet"
+              ]
+            },
+            {
+              "value": "td1",
+              "label_en": "Td 1",
+              "label_ta": "Td 1",
+              "voice_cues": [
+                "ஒன்று",
+                "ஒண்ணு",
+                "முதல்",
+                "one",
+                "first"
+              ]
+            },
+            {
+              "value": "td2_or_booster",
+              "label_en": "Td 2 or booster",
+              "label_ta": "Td 2 அல்லது பூஸ்டர்",
+              "voice_cues": [
+                "இரண்டு",
+                "ரெண்டு",
+                "பூஸ்டர்",
+                "two",
+                "second",
+                "booster"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "meals_per_day",
+          "type": "integer",
+          "min": 0,
+          "max": 10,
+          "label_en": "Meals a day (she needs one extra meal in pregnancy)",
+          "label_ta": "ஒரு நாளில் எத்தனை வேளை சாப்பாடு",
+          "voice_cues": [
+            "வேளை",
+            "சாப்பாடு",
+            "சாப்பிடுறாங்க",
+            "meals",
+            "times a day"
+          ]
+        },
+        {
+          "key": "baby_moving",
+          "type": "yes_no",
+          "label_en": "Baby moving as usual? (after 5 months)",
+          "label_ta": "குழந்தை வழக்கம் போல் அசைகிறதா? (5 மாதத்திற்கு பிறகு)",
+          "voice_cues": [
+            "அசைவு",
+            "அசையுது",
+            "அசைகிறது",
+            "உதைக்குது",
+            "moving",
+            "movement",
+            "kicks"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "title_en": "B. Danger signs (ask and look)",
+      "title_ta": "ஆ. அபாய அறிகுறிகள் (கேட்டு, பாருங்கள்)",
+      "fields": [
+        {
+          "key": "bleeding",
+          "type": "yes_no",
+          "label_en": "Any bleeding from the vagina?",
+          "label_ta": "பிறப்புறுப்பில் இருந்து ரத்தப்போக்கு உள்ளதா?",
+          "voice_cues": [
+            "ரத்தம்",
+            "ரத்தப்போக்கு",
+            "இரத்தம்",
+            "bleeding",
+            "blood"
+          ]
+        },
+        {
+          "key": "headache_vision",
+          "type": "yes_no",
+          "label_en": "Severe headache or blurred vision?",
+          "label_ta": "கடுமையான தலைவலி அல்லது கண் மங்கல்?",
+          "voice_cues": [
+            "தலைவலி",
+            "தலை வலி",
+            "கண் மங்கல்",
+            "மங்கலா",
+            "headache",
+            "blurred",
+            "vision"
+          ]
+        },
+        {
+          "key": "fits",
+          "type": "yes_no",
+          "label_en": "Fits (convulsions) or fainting?",
+          "label_ta": "வலிப்பு அல்லது மயக்கம்?",
+          "voice_cues": [
+            "வலிப்பு",
+            "ஜன்னி",
+            "மயக்கம்",
+            "fits",
+            "convulsion",
+            "faint"
+          ]
+        },
+        {
+          "key": "swelling",
+          "type": "yes_no",
+          "label_en": "Swelling of the face or hands?",
+          "label_ta": "முகம் அல்லது கைகளில் வீக்கம்?",
+          "voice_cues": [
+            "வீக்கம்",
+            "வீங்கி",
+            "swelling",
+            "swollen"
+          ]
+        },
+        {
+          "key": "fever",
+          "type": "yes_no",
+          "label_en": "Fever for more than 2 days?",
+          "label_ta": "இரண்டு நாட்களுக்கு மேல் காய்ச்சல்?",
+          "voice_cues": [
+            "காய்ச்சல்",
+            "ஜுரம்",
+            "fever"
+          ]
+        },
+        {
+          "key": "abdominal_pain",
+          "type": "yes_no",
+          "label_en": "Severe pain in the abdomen?",
+          "label_ta": "வயிற்றில் கடுமையான வலி?",
+          "voice_cues": [
+            "வயிறு வலி",
+            "வயிற்று வலி",
+            "வயிற்றில் வலி",
+            "abdominal pain",
+            "stomach pain",
+            "tummy pain"
+          ]
+        },
+        {
+          "key": "leaking_water",
+          "type": "yes_no",
+          "label_en": "Water leaking from the vagina?",
+          "label_ta": "பனிக்குடம் உடைந்து நீர் கசிகிறதா?",
+          "voice_cues": [
+            "பனிக்குடம்",
+            "தண்ணீர்",
+            "தண்ணி",
+            "leaking",
+            "water"
+          ]
+        },
+        {
+          "key": "breathless",
+          "type": "yes_no",
+          "label_en": "Breathless or very tired doing normal work?",
+          "label_ta": "சாதாரண வேலை செய்தாலே மூச்சுத் திணறல் அல்லது மிகுந்த சோர்வு?",
+          "voice_cues": [
+            "மூச்சு",
+            "திணறல்",
+            "சோர்வு",
+            "breathless",
+            "breathing",
+            "tired"
+          ]
+        },
+        {
+          "key": "very_pale",
+          "type": "yes_no",
+          "label_en": "Very pale (inside the eyelids, palms, tongue)?",
+          "label_ta": "மிகவும் வெளிறி இருக்கிறாரா (கண் இமை உள்பக்கம், உள்ளங்கை, நாக்கு)?",
+          "voice_cues": [
+            "வெளிறி",
+            "வெளுத்து",
+            "ரத்த சோகை",
+            "pale",
+            "anaemia",
+            "anemia"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "title_en": "C. Check-up results (from the MCP card, if recorded)",
+      "title_ta": "இ. பரிசோதனை முடிவுகள் (MCP அட்டையில் இருந்தால்)",
+      "note_en": "Copy what the ANM wrote on the MCP card. Leave empty when not measured.",
+      "fields": [
+        {
+          "key": "weight_kg",
+          "type": "number",
+          "unit": "kg",
+          "min": 30,
+          "max": 130,
+          "decimals": 1,
+          "label_en": "Weight",
+          "label_ta": "எடை",
+          "voice_cues": [
+            "எடை",
+            "வெயிட்",
+            "weight",
+            "weighs"
+          ]
+        },
+        {
+          "key": "bp_systolic",
+          "type": "integer",
+          "min": 60,
+          "max": 240,
+          "unit": "mmHg",
+          "label_en": "Blood pressure: upper number",
+          "label_ta": "இரத்த அழுத்தம்: மேல் எண்",
+          "voice_cues": [
+            "பிபி",
+            "பி பி",
+            "ரத்த அழுத்தம்",
+            "இரத்த அழுத்தம்",
+            "bp",
+            "blood pressure",
+            "pressure"
+          ]
+        },
+        {
+          "key": "bp_diastolic",
+          "type": "integer",
+          "min": 30,
+          "max": 160,
+          "unit": "mmHg",
+          "label_en": "Blood pressure: lower number",
+          "label_ta": "இரத்த அழுத்தம்: கீழ் எண்",
+          "voice_cues": [
+            "கீழ்",
+            "டயஸ்டாலிக்",
+            "lower",
+            "diastolic"
+          ]
+        },
+        {
+          "key": "hb_g_dl",
+          "type": "number",
+          "unit": "g/dL",
+          "min": 3,
+          "max": 18,
+          "decimals": 1,
+          "label_en": "Haemoglobin (Hb)",
+          "label_ta": "ஹீமோகுளோபின் (Hb)",
+          "voice_cues": [
+            "ஹீமோகுளோபின்",
+            "எச்பி",
+            "ஹெச்பி",
+            "ரத்த அளவு",
+            "hb",
+            "haemoglobin",
+            "hemoglobin"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D",
+      "title_en": "D. Referral",
+      "title_ta": "ஈ. பரிந்துரை",
+      "worker_only": true,
+      "referral": true,
+      "note_en": "Filled by the worker only. The app never fills or suggests these.",
+      "fields": [
+        {
+          "key": "woman_referred",
+          "type": "yes_no",
+          "worker_only": true,
+          "label_en": "Woman referred for any reason?",
+          "label_ta": "கர்ப்பிணி ஏதேனும் காரணத்திற்காக பரிந்துரைக்கப்பட்டாரா?"
+        },
+        {
+          "key": "referral_date",
+          "type": "date",
+          "worker_only": true,
+          "label_en": "Referral: date",
+          "label_ta": "பரிந்துரை தேதி",
+          "hidden_unless": {
+            "woman_referred": "yes"
+          }
+        },
+        {
+          "key": "referral_reason",
+          "type": "text",
+          "max_len": 80,
+          "worker_only": true,
+          "label_en": "Referral: reason",
+          "label_ta": "பரிந்துரை காரணம்",
+          "hidden_unless": {
+            "woman_referred": "yes"
+          }
+        },
+        {
+          "key": "referral_place",
+          "type": "text",
+          "max_len": 60,
+          "worker_only": true,
+          "label_en": "Referral: place",
+          "label_ta": "பரிந்துரை இடம்",
+          "hidden_unless": {
+            "woman_referred": "yes"
+          }
+        }
+      ]
+    },
+    {
+      "id": "E",
+      "title_en": "E. Ready for the birth",
+      "title_ta": "உ. பிரசவத்திற்கு தயார்",
+      "fields": [
+        {
+          "key": "birth_place_planned",
+          "type": "choice",
+          "label_en": "Where will she give birth?",
+          "label_ta": "எங்கு பிரசவம் பார்க்க திட்டம்?",
+          "voice_cues": [
+            "பிரசவம்",
+            "டெலிவரி",
+            "delivery",
+            "birth"
+          ],
+          "options": [
+            {
+              "value": "public",
+              "label_en": "Government facility",
+              "label_ta": "அரசு மருத்துவமனை",
+              "voice_cues": [
+                "அரசு",
+                "கவர்மெண்ட்",
+                "ஜிஎச்",
+                "பிஎச்சி",
+                "government",
+                "gh",
+                "phc"
+              ]
+            },
+            {
+              "value": "private",
+              "label_en": "Private facility",
+              "label_ta": "தனியார் மருத்துவமனை",
+              "voice_cues": [
+                "தனியார்",
+                "பிரைவேட்",
+                "private"
+              ]
+            },
+            {
+              "value": "not_decided",
+              "label_en": "Not decided",
+              "label_ta": "முடிவு செய்யவில்லை",
+              "voice_cues": [
+                "முடிவு",
+                "தெரியல",
+                "not decided",
+                "undecided"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "transport_ready",
+          "type": "yes_no",
+          "label_en": "Knows the ambulance number (108 / 102) and how she will reach the hospital?",
+          "label_ta": "ஆம்புலன்ஸ் எண் (108 / 102) தெரியுமா, மருத்துவமனைக்கு எப்படி போவது என்று திட்டம் உள்ளதா?",
+          "voice_cues": [
+            "ஆம்புலன்ஸ்",
+            "108",
+            "வண்டி",
+            "ambulance",
+            "transport",
+            "vehicle"
+          ]
+        },
+        {
+          "key": "money_saved",
+          "type": "yes_no",
+          "label_en": "Money kept aside for the birth?",
+          "label_ta": "பிரசவத்திற்கு பணம் சேமித்து வைத்துள்ளாரா?",
+          "voice_cues": [
+            "பணம்",
+            "காசு",
+            "money",
+            "saved"
+          ]
+        },
+        {
+          "key": "benefit_registered",
+          "type": "yes_no",
+          "label_en": "Registered for the maternity benefit scheme (JSY / PMMVY / state scheme)?",
+          "label_ta": "மகப்பேறு உதவித் திட்டத்தில் பதிவு செய்தாரா (JSY / PMMVY / மாநிலத் திட்டம்)?",
+          "voice_cues": [
+            "திட்டம்",
+            "உதவித்தொகை",
+            "பதிவு",
+            "jsy",
+            "pmmvy",
+            "scheme"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sign",
+      "title_en": "Names and observations",
+      "title_ta": "பெயர்கள் மற்றும் குறிப்புகள்",
+      "fields": [
+        {
+          "key": "asha_name",
+          "type": "text",
+          "max_len": 60,
+          "label_en": "Name of ASHA",
+          "label_ta": "ஆஷா பெயர்",
+          "auto": "worker_name"
+        },
+        {
+          "key": "worker_notes",
+          "type": "text",
+          "max_len": 200,
+          "worker_only": true,
+          "label_en": "Observations",
+          "label_ta": "குறிப்புகள்"
+        }
+      ]
+    }
+  ],
+  "danger_rules": [
+    {
+      "id": "anc_bleeding",
+      "when": {
+        "field": "bleeding",
+        "op": "eq",
+        "value": "yes"
+      },
+      "form_text": "Bleeding in pregnancy is a danger sign: refer to the health facility at once (MCP card).",
+      "kind": "refer"
+    },
+    {
+      "id": "anc_headache_vision",
+      "when": {
+        "field": "headache_vision",
+        "op": "eq",
+        "value": "yes"
+      },
+      "form_text": "Severe headache or blurred vision is a danger sign: refer to the health facility (MCP card).",
+      "kind": "refer"
+    },
+    {
+      "id": "anc_fits",
+      "when": {
+        "field": "fits",
+        "op": "eq",
+        "value": "yes"
+      },
+      "form_text": "Fits or fainting is a danger sign: refer to the health facility at once (MCP card).",
+      "kind": "refer"
+    },
+    {
+      "id": "anc_swelling",
+      "when": {
+        "field": "swelling",
+        "op": "eq",
+        "value": "yes"
+      },
+      "form_text": "Swelling of the face or hands is a danger sign: refer to the health facility (MCP card).",
+      "kind": "refer"
+    },
+    {
+      "id": "anc_fever",
+      "when": {
+        "field": "fever",
+        "op": "eq",
+        "value": "yes"
+      },
+      "form_text": "Fever for more than 2 days is a danger sign: refer to the health facility (MCP card).",
+      "kind": "refer"
+    },
+    {
+      "id": "anc_abdominal_pain",
+      "when": {
+        "field": "abdominal_pain",
+        "op": "eq",
+        "value": "yes"
+      },
+      "form_text": "Severe pain in the abdomen is a danger sign: refer to the health facility (MCP card).",
+      "kind": "refer"
+    },
+    {
+      "id": "anc_leaking_water",
+      "when": {
+        "field": "leaking_water",
+        "op": "eq",
+        "value": "yes"
+      },
+      "form_text": "Water leaking from the vagina is a danger sign: refer to the health facility (MCP card).",
+      "kind": "refer"
+    },
+    {
+      "id": "anc_baby_not_moving",
+      "when": {
+        "field": "baby_moving",
+        "op": "eq",
+        "value": "no"
+      },
+      "form_text": "Baby moving less or not at all is a danger sign: refer to the health facility (MCP card).",
+      "kind": "refer"
+    },
+    {
+      "id": "anc_breathless",
+      "when": {
+        "field": "breathless",
+        "op": "eq",
+        "value": "yes"
+      },
+      "form_text": "Breathless or very tired with normal work can mean severe anaemia: refer to the health facility.",
+      "kind": "refer"
+    },
+    {
+      "id": "anc_very_pale",
+      "when": {
+        "field": "very_pale",
+        "op": "eq",
+        "value": "yes"
+      },
+      "form_text": "Very pale can mean severe anaemia: refer for a haemoglobin test.",
+      "kind": "refer"
+    },
+    {
+      "id": "anc_bp_high_systolic",
+      "when": {
+        "field": "bp_systolic",
+        "op": "gte",
+        "value": 140
+      },
+      "form_text": "Blood pressure 140/90 or more: refer to the medical officer (ANC guidelines).",
+      "kind": "refer"
+    },
+    {
+      "id": "anc_bp_high_diastolic",
+      "when": {
+        "field": "bp_diastolic",
+        "op": "gte",
+        "value": 90
+      },
+      "form_text": "Blood pressure 140/90 or more: refer to the medical officer (ANC guidelines).",
+      "kind": "refer"
+    },
+    {
+      "id": "anc_hb_severe",
+      "when": {
+        "field": "hb_g_dl",
+        "op": "lt",
+        "value": 7
+      },
+      "form_text": "Hb below 7 g/dL is severe anaemia: refer to the medical officer (Anaemia Mukt Bharat).",
+      "kind": "refer"
+    },
+    {
+      "id": "anc_hb_low",
+      "when": {
+        "field": "hb_g_dl",
+        "op": "lt",
+        "value": 11
+      },
+      "form_text": "Hb below 11 g/dL is anaemia in pregnancy: make sure she takes her IFA tablets as the ANM advised, and gets Hb checked again.",
+      "kind": "advise"
+    },
+    {
+      "id": "anc_no_ifa",
+      "when": {
+        "field": "ifa_daily",
+        "op": "eq",
+        "value": "no"
+      },
+      "form_text": "Not taking IFA daily: advise one IFA tablet every day from the 4th month, at least 180 days.",
+      "kind": "advise"
+    },
+    {
+      "id": "anc_meals_low",
+      "when": {
+        "field": "meals_per_day",
+        "op": "lt",
+        "value": 4
+      },
+      "form_text": "In pregnancy she needs one extra meal a day: advise her and the family.",
+      "kind": "advise"
+    },
+    {
+      "id": "anc_no_checkup",
+      "when": {
+        "field": "anc_checkup_done",
+        "op": "eq",
+        "value": "no"
+      },
+      "form_text": "No ANC check-up yet: help her go to the next VHSND or health centre.",
+      "kind": "advise"
+    }
+  ],
+  "counselling": {
+    "app_addition": true,
+    "note_en": "Checklist added by ASHA Kural (MCP card topics).",
+    "items": [
+      {
+        "key": "c_danger_signs",
+        "label_en": "Danger signs in pregnancy and where to go",
+        "label_ta": "கர்ப்பகால அபாய அறிகுறிகள், எங்கு செல்ல வேண்டும்"
+      },
+      {
+        "key": "c_food_rest",
+        "label_en": "One extra meal a day, rest, no heavy work",
+        "label_ta": "ஒரு வேளை கூடுதல் உணவு, ஓய்வு, கனமான வேலை வேண்டாம்"
+      },
+      {
+        "key": "c_ifa_calcium",
+        "label_en": "IFA and calcium tablets every day",
+        "label_ta": "தினமும் இரும்புச்சத்து, கால்சியம் மாத்திரை"
+      },
+      {
+        "key": "c_birth_plan",
+        "label_en": "Birth plan: hospital, transport, money, a person to go with her",
+        "label_ta": "பிரசவ திட்டம்: மருத்துவமனை, வண்டி, பணம், உடன் வர ஒருவர்"
+      },
+      {
+        "key": "c_next_checkup",
+        "label_en": "Date of the next ANC check-up",
+        "label_ta": "அடுத்த பரிசோதனை தேதி"
+      },
+      {
+        "key": "c_breastfeeding",
+        "label_en": "Breastfeed within one hour of birth",
+        "label_ta": "பிறந்த ஒரு மணி நேரத்திற்குள் தாய்ப்பால்"
+      }
+    ]
+  }
+}

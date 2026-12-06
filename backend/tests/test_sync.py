@@ -198,3 +198,32 @@ def test_duplicate_insert_race_returns_stored_record(client, monkeypatch):
     assert r.status_code == 200 and r.json()["created"] is False
     monkeypatch.setattr(records, "connect", real_connect)
     assert len(client.get("/api/visits", headers=anm(client)).json()) == 1
+
+
+def test_pregnancy_card_and_anc_visit_sync(client):
+    """The ANC form: a pregnancy card (LMP, no delivery date) and an ANC check-up with its own fields."""
+    preg = {"id": "b0000000-0000-4000-8000-000000000101", "program": "anc_home_visit", "mother_name": "Deepa",
+            "lmp_date": "2026-10-01", "edd": "2027-07-08", "gravida": "g1", "age_years": 21}
+    assert client.post("/api/beneficiaries", json=preg).status_code == 201
+    no_lmp = {**preg, "id": "b0000000-0000-4000-8000-000000000102", "lmp_date": None}
+    assert client.post("/api/beneficiaries", json=no_lmp).status_code == 422
+    anc = visit(key="33333333-3333-4333-8333-333333333333", day=1, beneficiary_id=preg["id"], template_id="anc_home_visit",
+                values={"bleeding": "no", "bp_systolic": 150, "bp_diastolic": 96, "td_dose": "td1", "hb_g_dl": 10.5},
+                field_status={}, danger_matches=[{"id": "anc_bp_high_systolic", "kind": "refer", "page": None, "text": "..."}])
+    r = post_visit(client, anc)
+    assert r.status_code == 201, r.text
+    listed = client.get("/api/visits", headers=anm(client)).json()
+    assert listed[0]["template_id"] == "anc_home_visit" and listed[0]["mother_name"] == "Deepa"
+    # HBNC fields are not ANC fields, and an unknown form is refused.
+    wrong = visit(key="44444444-4444-4444-8444-444444444444", day=2, beneficiary_id=preg["id"], template_id="anc_home_visit")
+    assert post_visit(client, wrong).status_code == 422
+    unknown = visit(key="55555555-5555-4555-8555-555555555555", day=2, beneficiary_id=preg["id"], template_id="no_such_form", values={})
+    assert post_visit(client, unknown).status_code == 422
+
+
+def test_anc_choice_values_are_checked(client):
+    preg = {"id": "b0000000-0000-4000-8000-000000000103", "program": "anc_home_visit", "mother_name": "Saranya", "lmp_date": "2026-05-01"}
+    client.post("/api/beneficiaries", json=preg)
+    bad = visit(key="66666666-6666-4666-8666-666666666666", day=3, beneficiary_id=preg["id"], template_id="anc_home_visit",
+                values={"td_dose": "td9"}, field_status={}, danger_matches=[])
+    assert post_visit(client, bad).status_code == 422

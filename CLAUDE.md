@@ -1,7 +1,7 @@
 # ASHA Kural: notes for Claude
 
-- Plan of record: `docs/PLAN.md` (scope is fixed: HBNC Annexure 1c only, Tamil, one demo phone). Findings and open questions: `docs/ANALYSIS.md`.
-- `frontend/assets/hbnc_home_visit.v1.json` is the single source of truth for fields, danger rules and PDF layout. Browser and server both read it.
+- Plan of record: `docs/PLAN.md`. Finale scope (Dec 2026): HBNC (official form) + ANC pregnancy form, logins, Tamil/English. Findings and open questions: `docs/ANALYSIS.md`.
+- `frontend/assets/hbnc_home_visit.v1.json` and `anc_home_visit.v1.json` are the single source of truth for fields, danger rules and PDF layout (ANC: no official blank, `record_pdf.js` makes a visit record). Browser and server both read them (`backend/app/template.py` TEMPLATE_FILES). The open form is chosen on Home (`asha-kural-form` in localStorage); a beneficiary's `program` = its template id (missing = HBNC). ANC schedule: `schedule.js` `ancPlan` (visit_day = ANC number 1-4); card: `anc.js`.
 - Keep `backend/app/validation.py` and `frontend/src/validation.js` in sync.
 - Hard rules: `null` (never said) and `"unknown"` (don't know) are never turned into `"no"`. Section D / `worker_only` fields never come from extraction. Danger display uses form wording only; medicine wording hidden on screen. Synthetic data only.
 - Blank-forms PDF pages are upright landscape 792 × 612 pt, origin bottom-left, no `/Rotate`. Rebuild with `python scripts/make_blank_forms.py`.

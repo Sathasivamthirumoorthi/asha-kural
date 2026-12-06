@@ -13,8 +13,10 @@ import { extractField, extractSection } from "./extract_client.js";
 import { numbersIn } from "./rules_parser.js";
 import { checkDanger } from "./danger_rules.js";
 import { h, micIcon, renderField, renderSection } from "./form_renderer.js";
-import { buildPdfForBaby } from "./pdf_fill.js";
-import { actionableVisit, babyDay, isoDate, nextVisit, visitPlan } from "./schedule.js";
+import { buildPdfForBaby, canvasTextImage, loadPdfLib } from "./pdf_fill.js";
+import { makeRecordPdf } from "./record_pdf.js";
+import { ANC_TEMPLATE_ID, actionableVisit, babyDay, isAnc, isoDate, nextVisit, pregnancyWeek, visitPlan } from "./schedule.js";
+import { ANC_CARD, ANC_SCHEDULE_FIELDS, blankAncCard, cleanAncCard, pregnancyLine, validateAncCard } from "./anc.js";
 import { L, LANGS, applyLang, currentLang, setUiLang, uiLang } from "./i18n.js";
 import * as store from "./store.js";
 import { authHeaders, cleanPhone, currentUser, knownAccounts, login, logout } from "./auth.js";
@@ -28,7 +30,7 @@ const app = document.getElementById("app");
 // Testing tools (reset demo data, speech test, voice details) are hidden from the ASHA.
 // Turn on: tap the version line in "More" 5 times, or open the app with ?tools=1.
 const TOOLS_KEY = "asha-saathi-tools";
-const APP_VERSION = "1.8";
+const APP_VERSION = "1.9";
 function toolsOn() {
   try {
     if (new URLSearchParams(location.search).get("tools") === "1") localStorage.setItem(TOOLS_KEY, "1");
@@ -86,7 +88,14 @@ const show = (...nodes) => app.replaceChildren(...nodes.flat(Infinity).filter((n
 let template;
 let FIELDS;
 
-const DAY_LABEL_TA = (d) => `நாள் ${d}`;
+const HBNC_ID = "hbnc_home_visit";
+/** Which form a record belongs to (records from before the ANC form have no `program`: HBNC). */
+const programOf = (b) => b?.program ?? HBNC_ID;
+const ancOn = () => template?.template_id === ANC_TEMPLATE_ID;
+/** "Day 7" / "ANC 2": a visit's name in the open form (template `visit_label`). */
+const VISIT_EN = (d, tid = template?.template_id) => (tid === ANC_TEMPLATE_ID ? `ANC ${d}` : `Day ${d}`);
+const DAY_LABEL_TA = (d) => (ancOn() ? `கர்ப்ப பரிசோதனை ${d}` : `நாள் ${d}`);
+const SERIES_EN = () => (ancOn() ? "ANC check-ups" : "HBNC visits");
 const STATUS = {
   due: { ta: "இன்று", en: "Due today" },
   overdue: { ta: "தாமதம்", en: "Overdue" },
@@ -102,7 +111,8 @@ function fmtDate(iso) {
 }
 
 function chip(status) {
-  const s = STATUS[status];
+  // ANC check-ups are due over weeks, not on one day.
+  const s = status === "due" && ancOn() ? { ta: "இப்போது", en: "Due now" } : STATUS[status];
   return h("span", { class: `chip ${status}` }, `${s.ta} · ${s.en}`);
 }
 
@@ -120,11 +130,12 @@ async function doneDays(beneficiaryId) {
 
 async function renderHome() {
   const today = isoDate();
-  const people = await store.getAll("beneficiaries");
+  // Only the open form's people: newborn cards for HBNC, pregnant women for ANC.
+  const people = (await store.getAll("beneficiaries")).filter((b) => programOf(b) === template.template_id);
   const rows = [];
   for (const b of people) {
     const done = await doneDays(b.id);
-    rows.push({ b, act: actionableVisit(b, done, today), next: nextVisit(b, done, today), day: babyDay(b.delivery_date, today) });
+    rows.push({ b, act: actionableVisit(b, done, today), next: nextVisit(b, done, today), day: isAnc(b) ? pregnancyWeek(b.lmp_date, today) : babyDay(b.delivery_date, today) });
   }
   const due = rows.filter((r) => r.act).sort((a, b) => (a.act.status === "overdue") - (b.act.status === "overdue") || a.act.day - b.act.day);
   const rest = rows.filter((r) => !r.act).sort((a, b) => (a.next?.date ?? "9").localeCompare(b.next?.date ?? "9"));
@@ -138,10 +149,10 @@ async function renderHome() {
         "div",
         { class: "muted" },
         r.act
-          ? `${DAY_LABEL_TA(r.act.day)} · Day ${r.act.day} visit · baby is on day ${r.day} · ${r.b.village}`
+          ? `${DAY_LABEL_TA(r.act.day)} · ${VISIT_EN(r.act.day)} visit · ${isAnc(r.b) ? `${r.day} weeks pregnant` : `baby is on day ${r.day}`} · ${r.b.village}`
           : r.next
-            ? `Next: Day ${r.next.day} on ${fmtDate(r.next.date)} · ${r.b.village}`
-            : `HBNC visits complete · ${r.b.village}`,
+            ? `Next: ${VISIT_EN(r.next.day)} on ${fmtDate(r.next.date)} · ${r.b.village}`
+            : `${SERIES_EN()} complete · ${r.b.village}`,
       ),
     );
 
@@ -193,7 +204,7 @@ async function renderHome() {
       h(
         "div",
         { class: "stats" },
-        stat(due.length - overdue, "இன்று", "Due today"),
+        stat(due.length - overdue, ancOn() ? "இப்போது" : "இன்று", ancOn() ? "Due now" : "Due today"),
         stat(overdue, "தாமதம்", "Overdue", overdue ? "amber" : ""),
         stat(SYNC_STATE.pending, "காத்திருப்பு", "Waiting to send", SYNC_STATE.pending ? "amber" : ""),
       ),
@@ -204,11 +215,13 @@ async function renderHome() {
       "a",
       { class: "speak-section new-birth", href: "#/new" },
       h("span", { class: "speak-dot plus", "aria-hidden": "true" }, "+"),
-      h("span", { class: "speak-text" }, h("span", { class: "ta" }, "புதிய பிறப்பு"), h("span", { class: "en" }, "New birth · open an HBNC card")),
+      ancOn()
+        ? h("span", { class: "speak-text" }, h("span", { class: "ta" }, "புதிய கர்ப்பிணி"), h("span", { class: "en" }, "New pregnancy · open an ANC card"))
+        : h("span", { class: "speak-text" }, h("span", { class: "ta" }, "புதிய பிறப்பு"), h("span", { class: "en" }, "New birth · open an HBNC card")),
     ),
     h("h2", { class: "screen-title" }, h("span", { class: "ta" }, "இன்றைய வருகைகள்"), h("span", { class: "en" }, "Visits due today")),
     due.length ? due.map(card) : h("p", { class: "card muted" }, "இன்று வருகை இல்லை · No visits due today."),
-    rest.length ? h("h2", { class: "screen-title" }, h("span", { class: "ta" }, "மற்ற தாய்மார்கள்"), h("span", { class: "en" }, "Other mothers")) : null,
+    rest.length ? h("h2", { class: "screen-title" }, h("span", { class: "ta" }, ancOn() ? "மற்ற கர்ப்பிணிகள்" : "மற்ற தாய்மார்கள்"), h("span", { class: "en" }, ancOn() ? "Other pregnant women" : "Other mothers")) : null,
     rest.map(card),
     h(
       "section",
@@ -341,7 +354,30 @@ function versionLine() {
 // ---------- Forms: one app for every ASHA form; each form is a template (assets/forms.json) ----------
 
 let FORMS = { default: "hbnc_home_visit", forms: [] };
-const activeForm = () => FORMS.forms.find((f) => f.id === FORMS.default) ?? FORMS.forms[0];
+const FORM_KEY = "asha-kural-form";
+const chosenFormId = () => {
+  try {
+    return localStorage.getItem(FORM_KEY);
+  } catch {
+    return null;
+  }
+};
+const activeForm = () => {
+  const ready = FORMS.forms.filter((f) => f.status === "ready");
+  return ready.find((f) => f.id === chosenFormId()) ?? ready.find((f) => f.id === FORMS.default) ?? FORMS.forms[0];
+};
+/** Open another form: the app loads that form's template (questions, danger signs, schedule). */
+function switchForm(formId, hash = "#/") {
+  try {
+    localStorage.setItem(FORM_KEY, formId);
+  } catch {
+    /* storage blocked: this page only */
+  }
+  location.hash = hash;
+  location.reload();
+}
+/** The form a record belongs to, from its template id. */
+const formForTemplate = (tid) => FORMS.forms.find((f) => f.template_id === tid || (!f.template_id && tid === HBNC_ID && f.id === FORMS.default));
 
 function formSwitcher() {
   const f = activeForm();
@@ -415,8 +451,9 @@ function openFormPicker() {
         type: "button",
         class: `form-option${current ? " current" : ""}${ready ? "" : " soon"}`,
         onclick: () => {
-          if (!ready) return toast(`${f.name_en}: coming soon. This prototype has the HBNC form.`);
+          if (!ready) return toast(`${f.name_en}: coming soon.`);
           close();
+          if (!current) switchForm(f.id);
         },
       },
       h("span", { class: "form-icon" }, f.icon),
@@ -430,7 +467,7 @@ function openFormPicker() {
     { class: "voice-panel form-sheet", role: "dialog", "aria-label": "Choose a form" },
     h("div", { class: "voice-title" }, h("span", { class: "ta" }, "படிவத்தைத் தேர்ந்தெடுங்கள்"), h("span", { class: "en" }, "Choose a form · one app for every ASHA form")),
     ...FORMS.forms.map(row),
-    h("p", { class: "muted small" }, "Each form is one template (questions, voice words, danger signs, official PDF), so a new form needs no new app. This prototype has HBNC."),
+    h("p", { class: "muted small" }, "Each form is one template (questions, voice words, danger signs, official PDF), so a new form needs no new app. Ready now: newborn visits (HBNC) and pregnancy check-ups (ANC)."),
     h("div", { class: "voice-actions" }, h("button", { type: "button", class: "link", onclick: close }, "Close")),
   );
   document.body.append(backdrop, sheet);
@@ -443,6 +480,7 @@ function openFormPicker() {
  * `collapsed` (visit screen): a one-line header that opens to the full card.
  */
 function cardSummary(b, { collapsed = false } = {}) {
+  if (isAnc(b)) return ancCardSummary(b, { collapsed });
   // Three cells per row, like the paper card; the discharge row starts with its title.
   const cells = ANNEX_1A.flatMap((f) => [
     f.key === "discharge_date_mother" ? h("div", { class: "card-cell row-title" }, h("span", { class: "muted" }, DISCHARGE_ROW)) : null,
@@ -459,9 +497,27 @@ function cardSummary(b, { collapsed = false } = {}) {
   );
 }
 
+function ancCardSummary(b, { collapsed = false } = {}) {
+  const fields = ANC_CARD.filter((f) => !(f.hideIf && Object.entries(f.hideIf).every(([k, v]) => b[k] === v)));
+  const cells = fields.map((f) => h("div", { class: "card-cell" }, h("span", { class: "muted" }, f.en), h("strong", {}, cardAnswer(f, b[f.key]))));
+  const { week, month } = pregnancyLine(b, isoDate());
+  const title = h("div", { class: "muted small" }, `Pregnancy card · ${week} weeks (month ${month})`);
+  if (!collapsed) return h("div", { class: "card summary" }, title, h("div", { class: "card-grid" }, cells));
+  return h("details", { class: "card summary" }, h("summary", {}, title, h("div", {}, `${b.mother_name} · EDD ${cardAnswer({ kind: "date" }, b.edd)}`)), h("div", { class: "card-grid" }, cells));
+}
+
+/** A record of the other form (e.g. opened from a link): open that form first. */
+function ensureFormFor(b) {
+  if (programOf(b) === template.template_id) return false;
+  const f = formForTemplate(programOf(b));
+  if (f) switchForm(f.id, location.hash);
+  return true;
+}
+
 async function renderBeneficiary(id) {
   const b = await store.get("beneficiaries", id);
   if (!b) return notFound();
+  if (ensureFormFor(b)) return;
   const done = await doneDays(id);
   const plan = visitPlan(b, done);
   const act = actionableVisit(b, done, isoDate());
@@ -470,8 +526,8 @@ async function renderBeneficiary(id) {
     h("a", { href: "#/", class: "back" }, "← Visits"),
     h("h2", { class: "screen-title" }, b.mother_name),
     act
-      ? h("a", { class: "button start-visit", href: `#/visit/${id}/${act.day}` }, `▶ ${DAY_LABEL_TA(act.day)} · Start Day ${act.day} visit`)
-      : h("p", { class: "card muted" }, next ? `Next visit: Day ${next.day} on ${fmtDate(next.date)} · அடுத்த வருகை` : "HBNC visits complete"),
+      ? h("a", { class: "button start-visit", href: `#/visit/${id}/${act.day}` }, `▶ ${DAY_LABEL_TA(act.day)} · Start ${VISIT_EN(act.day)} visit`)
+      : h("p", { class: "card muted" }, next ? `Next visit: ${VISIT_EN(next.day)} on ${fmtDate(next.date)} · அடுத்த வருகை` : `${SERIES_EN()} complete`),
     cardSummary(b),
     h(
       "div",
@@ -483,12 +539,12 @@ async function renderBeneficiary(id) {
     h(
       "div",
       { class: "card" },
-      h("div", { class: "muted small" }, "HBNC visits"),
+      h("div", { class: "muted small" }, SERIES_EN()),
       plan.map((v) =>
         h(
           "a",
           { class: "plan-row", href: v.status === "upcoming" || v.status === "missed" ? null : `#/visit/${id}/${v.day}` },
-          h("span", {}, `Day ${v.day} · ${fmtDate(v.date)}`),
+          h("span", {}, v.due_by ? `${VISIT_EN(v.day)} · ${fmtDate(v.date)} to ${fmtDate(v.due_by)}` : `Day ${v.day} · ${fmtDate(v.date)}`),
           chip(v.status),
         ),
       ),
@@ -808,6 +864,8 @@ async function renderCardForm(id = null) {
   const today = isoDate();
   const before = id ? await store.get("beneficiaries", id) : null;
   if (id && !before) return notFound();
+  if (before && ensureFormFor(before)) return;
+  if (ancOn()) return renderAncCardForm(before);
   const hasVisits = before ? (await store.visitsFor(id)).length > 0 : false;
   const values = before ? { ...before } : blankCard(await ashaProfile(), today);
   let tried = false; // show errors only after the first Save tap
@@ -1031,6 +1089,193 @@ async function renderCardForm(id = null) {
   draw();
 }
 
+// ---------- New pregnancy / edit card (ANC) ----------
+
+async function renderAncCardForm(before = null) {
+  const today = isoDate();
+  const hasVisits = before ? (await store.visitsFor(before.id)).length > 0 : false;
+  const values = before ? { ...before } : blankAncCard(await ashaProfile());
+  let tried = false;
+  const status = {};
+  const snippets = {};
+  const root = h("div", { class: "card-form" });
+  const check = () => {
+    const clean = cleanAncCard(values);
+    return { clean, errors: validateAncCard(clean, today, { before, hasVisits }) };
+  };
+  const locked = (k) => hasVisits && ANC_SCHEDULE_FIELDS.includes(k);
+  const label = (ta, en, req) => h("div", { class: "label" }, h("span", { class: "ta" }, ta), h("span", { class: "en" }, en, req ? " *" : ""));
+  const errLine = (k) => h("div", { class: "error", "aria-live": "polite", "data-err": k });
+  const voiceNote = (k) =>
+    status[k] ? h("div", { class: "status" }, micIcon(13), status[k].endsWith("check") ? " check this · சரிபார்க்கவும்" : " from voice", snippets[k] ? ` “${snippets[k]}”` : "") : null;
+  const fieldClass = (k) => `field ${status[k] ? "voice" : ""} ${status[k]?.endsWith("check") ? "check" : ""}`;
+
+  const planPreview = () => {
+    const { clean, errors } = check();
+    if (errors.lmp_date) return h("div", { class: "card plan-preview muted" }, "Choose the first day of her last period to see the check-up weeks and the expected delivery date.");
+    const plan = visitPlan(clean, [], today);
+    const act = actionableVisit(clean, [], today);
+    const { week, month } = pregnancyLine(clean, today);
+    return h(
+      "div",
+      { class: "card plan-preview" },
+      h("div", {}, h("strong", {}, `${week} weeks pregnant (month ${month}) · EDD ${cardAnswer({ kind: "date" }, clean.edd)}`)),
+      h("div", { class: "muted small" }, "ANC check-ups · கர்ப்ப பரிசோதனைகள்"),
+      h("div", { class: "plan-days" }, plan.map((v) => h("span", { class: `chip ${v.status}` }, `ANC ${v.day} · ${fmtDate(v.date)}–${fmtDate(v.due_by)}`))),
+      act ? h("p", {}, h("strong", {}, `ANC ${act.day} is ${act.status === "due" ? "due now" : "overdue"}.`), " You can start it right after saving.") : null,
+    );
+  };
+  const refresh = () => {
+    const { errors } = check();
+    root.querySelectorAll("[data-err]").forEach((el) => (el.textContent = tried ? errors[el.dataset.err] ?? "" : ""));
+    root.querySelector(".plan-preview")?.replaceWith(planPreview());
+  };
+
+  const fieldFor = (f) => {
+    if (f.hideIf && Object.entries(f.hideIf).every(([k, v]) => values[k] === v)) return null;
+    if (f.computed) return null; // EDD: shown in the plan box, worked out from the LMP
+    if (f.kind === "choice") {
+      return h(
+        "div",
+        { class: fieldClass(f.key), "data-key": f.key },
+        label(f.ta, f.en, f.required),
+        h(
+          "div",
+          { class: `choices c${f.options.length}`, role: "group" },
+          f.options.map((o) =>
+            h(
+              "button",
+              {
+                type: "button",
+                class: `choice ${values[f.key] === o.value ? "on" : ""}`,
+                "aria-pressed": values[f.key] === o.value ? "true" : "false",
+                disabled: locked(f.key),
+                onclick: () => {
+                  values[f.key] = values[f.key] === o.value ? null : o.value;
+                  delete status[f.key];
+                  draw();
+                },
+              },
+              h("span", { class: "ta" }, o.ta),
+              h("span", { class: "en" }, o.en),
+            ),
+          ),
+        ),
+        voiceNote(f.key),
+        errLine(f.key),
+      );
+    }
+    const HINT = { mother_name: "Made-up names only (demo)", rch_id: "Synthetic only (demo)", age_years: "24" };
+    return h(
+      "div",
+      { class: fieldClass(f.key), "data-key": f.key },
+      label(f.ta, f.en, f.required),
+      h("input", {
+        type: f.kind === "date" ? "date" : "text",
+        inputmode: f.kind === "number" ? "numeric" : undefined,
+        placeholder: HINT[f.key],
+        value: values[f.key] ?? "",
+        maxlength: f.kind === "text" ? 60 : null,
+        max: f.kind === "date" ? today : null,
+        disabled: locked(f.key),
+        "aria-label": f.en,
+        oninput: (e) => {
+          values[f.key] = e.target.value;
+          delete status[f.key];
+          refresh();
+        },
+      }),
+      voiceNote(f.key),
+      errLine(f.key),
+    );
+  };
+
+  const save = async () => {
+    tried = true;
+    const { clean, errors } = check();
+    if (Object.keys(errors).length) {
+      refresh();
+      root.querySelector(".error:not(:empty)")?.closest(".field")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    const rec = cardRecord(clean, before);
+    await store.put("beneficiaries", rec);
+    toast(before ? "Card updated · அட்டை திருத்தப்பட்டது" : "Card saved · அட்டை சேமிக்கப்பட்டது");
+    runSync();
+    location.hash = `#/b/${rec.id}`;
+  };
+
+  const VOICE_FIELDS = template.card_voice?.fields ?? [];
+  const speak = () =>
+    openVoicePanel({
+      title: "கர்ப்பிணி விவரங்களைச் சொல்லுங்கள்",
+      subtitle: "Speak her details · the card fills itself; you check it",
+      example: L(
+        "உதாரணம்: “பெயர் மாலா, கணவர் பெயர் ரவி, ஊர் புதூர், வயசு இருபத்தி நாலு, இது ரெண்டாவது கர்ப்பம்”",
+        "For example: “Her name is Mala, husband Ravi, village Pudur, age 24, second pregnancy”. Tamil works too.",
+      ),
+      onTranscript: async (transcript) => {
+        const apply = (r, onlyEmpty) => {
+          const got = [];
+          for (const [k, v] of Object.entries(r.values)) {
+            if (v === null || v === undefined || locked(k)) continue;
+            if (onlyEmpty && values[k] !== null && values[k] !== undefined && values[k] !== "") continue;
+            values[k] = k === "past_problem" ? v === "yes" || v === true : v;
+            status[k] = r.needs_review.includes(k) ? "voice · check" : "voice";
+            if (r.snippets[k]) snippets[k] = r.snippets[k];
+            got.push(k);
+          }
+          return got;
+        };
+        const { rules, final } = extractCard(transcript, VOICE_FIELDS, today, { templateId: template.template_id });
+        const first = apply(rules, false);
+        draw();
+        toast(first.length ? `Filled ${first.length}` : "Checking with the AI model…");
+        const extra = apply(await final, true);
+        if (!root.isConnected) return;
+        if (extra.length) {
+          draw();
+          toast(`+${extra.length} from AI, please check`);
+        } else if (!first.length) toast(`Nothing filled from: “${transcript}”. Type the answers instead.`);
+      },
+    });
+
+  const draw = () => {
+    root.replaceChildren(
+      h(
+        "section",
+        { class: "form-section" },
+        h("h2", {}, h("span", { class: "ta" }, "கர்ப்பகால அட்டை"), h("span", { class: "en" }, "Pregnancy card")),
+        h(
+          "button",
+          { type: "button", class: "mic speak-section", onclick: speak },
+          h("span", { class: "speak-dot" }, micIcon(20)),
+          h("span", { class: "speak-text" }, h("span", { class: "ta" }, "விவரங்களைப் பேசுங்கள்"), h("span", { class: "en" }, "Speak her details")),
+          h("span", { class: "speak-wave", "aria-hidden": "true" }, h("i"), h("i"), h("i"), h("i"), h("i")),
+        ),
+        hasVisits ? h("p", { class: "note" }, "A check-up is already saved, so the LMP date stays as it is.") : null,
+        ANC_CARD.map(fieldFor),
+      ),
+      planPreview(),
+      h(
+        "div",
+        { class: "save-bar" },
+        h("a", { href: before ? `#/b/${before.id}` : "#/", class: "back" }, "Cancel"),
+        h("button", { type: "button", onclick: save }, before ? "Save changes · சேமி" : "Save card · சேமி"),
+      ),
+    );
+    refresh();
+  };
+
+  show(
+    h("a", { href: before ? `#/b/${before.id}` : "#/", class: "back" }, before ? `← ${before.mother_name}` : "← Visits"),
+    h("h2", { class: "screen-title" }, h("span", { class: "ta" }, before ? "அட்டையைத் திருத்து" : "புதிய கர்ப்பிணி"), h("span", { class: "en" }, before ? "Edit pregnancy card" : "New pregnancy")),
+    h("p", { class: "muted small" }, "Open a card for every pregnant woman in your area. * = needed to plan the check-ups."),
+    root,
+  );
+  draw();
+}
+
 // ---------- Visit form ----------
 
 function emptyValues() {
@@ -1042,10 +1287,15 @@ function emptyValues() {
 /** Fill the official form for this baby (all confirmed visits, latest per day). */
 async function pdfForBaby(b) {
   const visits = await store.visitsFor(b.id);
+  if (!template.pdf_layout) {
+    // No official blank for this form (ANC): a visit record made by the app.
+    const bytes = await makeRecordPdf({ PDFLib: await loadPdfLib(), template, beneficiary: b, cardFields: ANC_CARD, visits, columns: [1, 2, 3, 4], textImage: canvasTextImage });
+    return new Blob([bytes], { type: "application/pdf" });
+  }
   return buildPdfForBaby(template, b, visits);
 }
 
-const pdfName = (b, day) => `HBNC_${b.mother_name.replace(/\W+/g, "_")}_${day ? `day${day}` : "all"}_SYNTHETIC.pdf`;
+const pdfName = (b, day) => `${ancOn() ? "ANC" : "HBNC"}_${b.mother_name.replace(/\W+/g, "_")}_${day ? `day${day}` : "all"}_SYNTHETIC.pdf`;
 
 /** "Open PDF" / "Download" buttons. `preset` = a Blob already made (e.g. right after saving). */
 function pdfButtons(b, day, preset = null) {
@@ -1063,7 +1313,7 @@ function pdfButtons(b, day, preset = null) {
       throw err;
     }
   };
-  const open = h("button", { type: "button", onclick: async () => window.open(URL.createObjectURL(await get()), "_blank") }, "📄 Open official form (PDF)");
+  const open = h("button", { type: "button", onclick: async () => window.open(URL.createObjectURL(await get()), "_blank") }, ancOn() ? "📄 Open visit record (PDF)" : "📄 Open official form (PDF)");
   const dl = h("button", {
     type: "button",
     class: "secondary",
@@ -1087,10 +1337,10 @@ function renderLockedVisit(b, day, visit) {
   const matches = visit.danger_matches ?? [];
   show(
     h("a", { href: `#/b/${b.id}`, class: "back" }, `← ${b.mother_name}`),
-    h("h2", { class: "screen-title" }, `Day ${day} visit`, " ", chip("done")),
+    h("h2", { class: "screen-title" }, `${VISIT_EN(day)} visit`, " ", chip("done")),
     h("p", { class: "muted" }, `Confirmed ${new Date(visit.confirmed_at).toLocaleString("en-IN")}. A confirmed visit is locked. `, syncLine(visit.idempotency_key)),
     matches.length
-      ? h("div", { class: "card danger-panel" }, h("h3", {}, "Danger signs recorded at this visit"), matches.map((m) => h("div", { class: `danger ${m.kind}` }, h("div", { class: "danger-kind" }, KIND[m.kind] ? `${KIND[m.kind].icon} ${KIND[m.kind].ta} · ${KIND[m.kind].en}` : m.kind), h("div", {}, m.text))), referralNote(visit.values))
+      ? h("div", { class: "card danger-panel" }, h("h3", {}, "Danger signs recorded at this visit"), matches.map((m) => h("div", { class: `danger ${m.kind}` }, h("div", { class: "danger-kind" }, KIND[m.kind] ? `${KIND[m.kind].icon} ${KIND[m.kind].ta} · ${kindEn(m.kind)}` : m.kind), h("div", {}, m.text))), referralNote(visit.values))
       : null,
     h("div", { class: "card" }, rows.length ? rows : h("p", { class: "muted" }, "No values recorded.")),
     pdfButtons(b, day),
@@ -1107,6 +1357,7 @@ function renderLockedVisit(b, day, visit) {
 async function renderVisit(id, day, { edit = false } = {}) {
   const b = await store.get("beneficiaries", id);
   if (!b) return notFound();
+  if (ensureFormFor(b)) return;
   const visits = await store.visitsFor(id);
   const latest = store.latestPerDay(visits);
   const draft = await store.loadDraft(id, day);
@@ -1203,7 +1454,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
       toast(applied.length ? `${L(field.label_ta, field.label_en)}: ${fmtValue(field.key)}` : `Not understood: “${transcript}”. Tap an answer instead.`);
       return;
     }
-    const { rules, final } = extractSection(section.id, transcript, section.fields);
+    const { rules, final } = extractSection(section.id, transcript, section.fields, { templateId: template.template_id });
     const first = applyExtraction(rules);
     entry.engine = "rules";
     save();
@@ -1266,7 +1517,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
     const errors = validateValues(Object.fromEntries(Object.entries(values).filter(([, v]) => v !== null)), FIELDS);
     const result = danger();
     const empty = Object.values(FIELDS).filter((f) => !f.worker_only && !f.auto && isVisible(f, state.values) && state.values[f.key] === null);
-    const sectionD = template.sections.find((s) => s.id === "D");
+    const sectionD = template.sections.find((s) => s.referral) ?? template.sections.find((s) => s.id === "D");
     const reviewChange = (k, v, o) => {
       onChange(k, v, o);
       if (o?.rerender) showReview();
@@ -1277,7 +1528,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
 
     show(
       h("button", { class: "link back", onclick: () => backToForm() }, "← Back to the form"),
-      h("h2", { class: "screen-title" }, h("span", { class: "ta" }, "சரிபார்த்து உறுதிசெய்"), h("span", { class: "en" }, `Review · Day ${day} visit · ${b.mother_name}`)),
+      h("h2", { class: "screen-title" }, h("span", { class: "ta" }, "சரிபார்த்து உறுதிசெய்"), h("span", { class: "en" }, `Review · ${VISIT_EN(day)} visit · ${b.mother_name}`)),
       Object.keys(errors).length
         ? h("div", { class: "card error-card" }, h("strong", {}, "Fix before saving:"), Object.entries(errors).map(([k, e]) => h("div", {}, h("a", { href: "#", onclick: (ev) => { ev.preventDefault(); backToForm(k); } }, FIELDS[k].label_en), `: ${e}`)))
         : null,
@@ -1386,14 +1637,14 @@ async function renderVisit(id, day, { edit = false } = {}) {
     const next = nextVisit(b, [...latest.keys(), day], today);
     const refer = visit.danger_matches.filter((m) => m.kind === "refer");
     show(
-      h("div", { class: "card saved" }, h("div", { class: "big" }, "✓"), h("h2", {}, "சேமிக்கப்பட்டது · Saved"), h("p", { class: "muted" }, `Day ${day} visit for ${b.mother_name} is confirmed and locked.`), syncLine(visit.idempotency_key)),
+      h("div", { class: "card saved" }, h("div", { class: "big" }, "✓"), h("h2", {}, "சேமிக்கப்பட்டது · Saved"), h("p", { class: "muted" }, `${VISIT_EN(day)} visit for ${b.mother_name} is confirmed and locked.`), syncLine(visit.idempotency_key)),
       next
-        ? h("div", { class: "card next" }, h("div", { class: "muted small" }, "அடுத்த வருகை · Next visit"), h("div", { class: "big-date" }, `Day ${next.day} · ${fmtDate(next.date)}`))
-        : h("div", { class: "card next" }, "HBNC visits complete for this baby."),
+        ? h("div", { class: "card next" }, h("div", { class: "muted small" }, "அடுத்த வருகை · Next visit"), h("div", { class: "big-date" }, `${VISIT_EN(next.day)} · ${fmtDate(next.date)}`))
+        : h("div", { class: "card next" }, `${SERIES_EN()} complete.`),
       refer.length
         ? h("div", { class: "card danger-card" }, h("strong", {}, `${refer.length} danger sign(s) on the form say refer.`), h("div", {}, `Emergency: `, h("a", { href: `tel:${EMERGENCY}` }, EMERGENCY)), referralNote(values))
         : null,
-      h("div", { class: "card" }, h("div", { class: "muted small" }, "Official HBNC form, filled for all visits of this baby"), pdfButtons(b, day, pdfBlob)),
+      h("div", { class: "card" }, h("div", { class: "muted small" }, ancOn() ? "Visit record (PDF), all check-ups of this pregnancy" : "Official HBNC form, filled for all visits of this baby"), pdfButtons(b, day, pdfBlob)),
       h("p", {}, h("a", { href: "#/", class: "button" }, "← Back to visits"), " ", h("a", { href: `#/visit/${id}/${day}`, class: "muted" }, "View saved visit")),
     );
   }
@@ -1410,7 +1661,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
       "h2",
       { class: "screen-title" },
       h("span", { class: "ta" }, `${DAY_LABEL_TA(day)} வருகை`),
-      h("span", { class: "en" }, `Day ${day} visit · ${b.mother_name} · ${fmtDate(state.values.visit_date)}`),
+      h("span", { class: "en" }, `${VISIT_EN(day)} visit · ${b.mother_name} · ${fmtDate(state.values.visit_date)}`),
       status ? chip(status) : null,
     ),
     cardSummary(b, { collapsed: true }),
@@ -1418,9 +1669,12 @@ async function renderVisit(id, day, { edit = false } = {}) {
       ? h(
           "div",
           { class: "card muted small" },
-          `Last visit: Day ${previous.visit_day}`,
+          `Last visit: ${VISIT_EN(previous.visit_day)}`,
           previous.values.baby_weight_kg != null ? ` · weight ${previous.values.baby_weight_kg} kg` : "",
           previous.values.baby_temp_f != null ? ` · temp ${previous.values.baby_temp_f} °F` : "",
+          previous.values.weight_kg != null ? ` · weight ${previous.values.weight_kg} kg` : "",
+          previous.values.bp_systolic != null ? ` · BP ${previous.values.bp_systolic}/${previous.values.bp_diastolic ?? "?"}` : "",
+          previous.values.hb_g_dl != null ? ` · Hb ${previous.values.hb_g_dl}` : "",
         )
       : null,
     h(
@@ -1441,6 +1695,10 @@ async function renderVisit(id, day, { edit = false } = {}) {
 const YN = { yes: "ஆம் · Yes", no: "இல்லை · No", unknown: "தெரியாது · Don't know" };
 function fmtAnswer(f, v) {
   if (f.type === "yes_no") return YN[v] ?? String(v);
+  if (f.type === "choice") {
+    const o = f.options?.find((x) => x.value === v);
+    return o ? `${o.label_ta} · ${o.label_en}` : String(v);
+  }
   if (v === "unknown") return YN.unknown;
   if (f.unit) return `${v} ${f.unit === "F" ? "°F" : f.unit}`;
   return String(v);
@@ -1449,6 +1707,7 @@ function fmtAnswer(f, v) {
 function referralNote(values) {
   const parts = [];
   if (values.baby_referred === "yes") parts.push("baby referral recorded");
+  if (values.woman_referred === "yes") parts.push("referral recorded");
   if (values.mother_referred === "yes") parts.push("mother referral recorded");
   return h("div", { class: "muted small" }, parts.length ? `Section D: ${parts.join(", ")}.` : "Section D: no referral recorded. The decision is yours.");
 }
@@ -1461,18 +1720,21 @@ const KIND = {
   record: { icon: "✎", ta: "பதிவு", en: "Form says record" },
 };
 
+/** "Form says refer" (HBNC) or the open template's own wording (ANC: "Guideline says refer"). */
+const kindEn = (kind) => template?.kind_labels_en?.[kind] ?? KIND[kind]?.en ?? kind;
+
 /** Danger signs from the form, plus questions that were not checked. */
 function renderDangerPanel({ matches, notChecked }, { compact = false } = {}) {
   const refer = matches.filter((m) => m.kind === "refer").length;
   return h(
     "div",
     { class: `card danger-panel ${refer ? "has-refer" : ""} ${compact ? "compact" : ""}`, "aria-live": "polite" },
-    h("h3", {}, h("span", { class: "ta" }, "அபாய அறிகுறிகள் (படிவத்தின்படி)"), h("span", { class: "en" }, `Danger signs on the form${matches.length ? ` · ${matches.length}` : notChecked.length ? " · none found so far" : " · none found"}`)),
+    h("h3", {}, h("span", { class: "ta" }, "அபாய அறிகுறிகள் (படிவத்தின்படி)"), h("span", { class: "en" }, `${ancOn() ? "Danger signs (guidelines)" : "Danger signs on the form"}${matches.length ? ` · ${matches.length}` : notChecked.length ? " · none found so far" : " · none found"}`)),
     matches.map((m) =>
       h(
         "div",
         { class: `danger ${m.kind}` },
-        h("div", { class: "danger-kind" }, `${KIND[m.kind].icon} ${KIND[m.kind].ta} · ${KIND[m.kind].en}`),
+        h("div", { class: "danger-kind" }, `${KIND[m.kind].icon} ${KIND[m.kind].ta} · ${kindEn(m.kind)}`),
         h("div", {}, m.text),
       ),
     ),
@@ -1485,7 +1747,7 @@ function renderDangerPanel({ matches, notChecked }, { compact = false } = {}) {
           h("div", { class: "muted small" }, notChecked.map((n) => `${n.label_en}${n.unknown ? " (don't know)" : ""}`).join(" · ")),
         )
       : null,
-    h("div", { class: "muted small" }, "Plain rules from the HBNC form (2014). Medicine wording is on the printed form. The worker decides."),
+    h("div", { class: "muted small" }, ancOn() ? "Plain rules from the MCP card and the national ANC guidelines. The worker decides." : "Plain rules from the HBNC form (2014). Medicine wording is on the printed form. The worker decides."),
   );
 }
 
@@ -1633,9 +1895,9 @@ async function openSyncSheet() {
   const name = (id) => bs.find((b) => b.id === id)?.mother_name ?? "—";
   const waiting = [
     ...bs.filter((b) => b.sync_status !== "synced").map((b) => ({ label: `${b.mother_name} · card (birth details)`, at: b.updated_at ?? b.created_at ?? "" })),
-    ...vs.filter((v) => v.sync_status !== "synced" && v.sync_status !== "rejected").map((v) => ({ label: `${name(v.beneficiary_id)} · Day ${v.visit_day} visit`, at: v.confirmed_at ?? "" })),
+    ...vs.filter((v) => v.sync_status !== "synced" && v.sync_status !== "rejected").map((v) => ({ label: `${name(v.beneficiary_id)} · ${VISIT_EN(v.visit_day, v.template_id)} visit`, at: v.confirmed_at ?? "" })),
   ].sort((a, b) => a.at.localeCompare(b.at));
-  const refused = vs.filter((v) => v.sync_status === "rejected").map((v) => `${name(v.beneficiary_id)} · Day ${v.visit_day} visit`);
+  const refused = vs.filter((v) => v.sync_status === "rejected").map((v) => `${name(v.beneficiary_id)} · ${VISIT_EN(v.visit_day, v.template_id)} visit`);
   const online = navigator.onLine;
   const last = lastSent();
   const fmtWhen = (iso) => {
@@ -1786,14 +2048,14 @@ async function renderAnm() {
       h(
         "div",
         { class: "row" },
-        h("strong", {}, `${showMother ? `${v.mother_name ?? "—"} · ` : ""}Day ${v.visit_day} visit · ${fmtDate(v.visit_date)}`),
+        h("strong", {}, `${showMother ? `${v.mother_name ?? "—"} · ` : ""}${VISIT_EN(v.visit_day, v.template_id)} visit · ${fmtDate(v.visit_date)}`),
         v.superseded ? h("span", { class: "chip missed" }, "Replaced by a newer entry")
         : v.verified_at ? h("span", { class: "chip done" }, "✓ Checked")
         : h("span", { class: "chip overdue" }, "To check"),
       ),
       h("div", { class: "muted small" }, `ASHA ${v.asha_name ?? v.worker_name ?? "—"} · received ${when(v.synced_at)}${v.corrects ? " · a correction" : ""}`),
       refer.length
-        ? h("div", { class: "anm-refer" }, h("strong", {}, `⚠ Form says refer (${refer.length})`), refer.map((m) => h("div", {}, m.text)))
+        ? h("div", { class: "anm-refer" }, h("strong", {}, `⚠ ${v.template_id === ANC_TEMPLATE_ID ? "Guideline" : "Form"} says refer (${refer.length})`), refer.map((m) => h("div", {}, m.text)))
         : h("div", { class: "small anm-ok" }, "No refer signs on the form"),
       h("div", { class: "pdf-actions" }, pdfBtn, v.verified_at || v.superseded ? null : checkBtn, status),
     );

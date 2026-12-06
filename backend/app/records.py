@@ -16,7 +16,7 @@ from datetime import UTC, datetime
 
 from .db import connect
 from .models import Beneficiary, Visit
-from .template import all_fields
+from .template import TEMPLATE_FILES, all_fields
 from .validation import validate_values
 
 
@@ -100,10 +100,12 @@ def check_visit(raw: dict) -> Visit:
         v = Visit.model_validate(raw)
     except ValueError as e:
         raise SyncError(422, f"Invalid visit: {e}") from None
-    errors = validate_values(v.values)
+    if v.template_id not in TEMPLATE_FILES:
+        raise SyncError(422, f"Unknown form template {v.template_id}")
+    errors = validate_values(v.values, template_id=v.template_id)
     if errors:
         raise SyncError(422, f"Invalid values: {errors}")
-    fields = all_fields()
+    fields = all_fields(v.template_id)
     for key, status in v.field_status.items():
         f = fields.get(key)
         if f and f.get("worker_only") and str(status).startswith("voice") and v.values.get(key) is not None:

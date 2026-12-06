@@ -15,5 +15,19 @@
       { "visit_day": 3, "values": { "baby_alive": "yes", "baby_weight_kg": 2.95, "baby_temp_f": 98.4 } },
       { "visit_day": 7, "values": { "baby_alive": "yes", "baby_weight_kg": 3.05, "baby_temp_f": 98.6 } }
     ] }
+  ],
+  "_note_pregnancies": "Synthetic pregnant women for the ANC form. lmp_days_ago is resolved to a real LMP date when seeded (weeks pregnant = days / 7). past_visits: ANC check-ups already done (visit_day = ANC number), dated inside their week window.",
+  "pregnancies": [
+    { "id": "b0000000-0000-4000-8000-000000000101", "mother_name": "Deepa", "husband_name": "Suresh", "village": "Pudur", "sub_center": "Pudur SC", "block": "Thiruvallur", "age_years": 21, "lmp_days_ago": 66, "gravida": "g1", "rch_id": "SYN-A101", "_demo": "newly registered: ANC 1 due" },
+    { "id": "b0000000-0000-4000-8000-000000000102", "mother_name": "Kalaivani", "husband_name": "Prabhu", "village": "Kilnallur", "sub_center": "Pudur SC", "block": "Thiruvallur", "age_years": 26, "lmp_days_ago": 157, "gravida": "g2", "past_problem": false, "rch_id": "SYN-A102", "past_visits": [
+      { "visit_day": 1, "values": { "anc_checkup_done": "yes", "ifa_daily": "yes", "td_dose": "td1", "weight_kg": 52.5, "bp_systolic": 110, "bp_diastolic": 70, "hb_g_dl": 11.2 } }
+    ] },
+    { "id": "b0000000-0000-4000-8000-000000000103", "mother_name": "Saranya", "husband_name": "Vignesh", "village": "Pudur", "sub_center": "Pudur SC", "block": "Thiruvallur", "age_years": 29, "lmp_days_ago": 218, "gravida": "g3plus", "past_problem": true, "rch_id": "SYN-A103", "_demo": "low Hb last time: ANC 3 due, check danger signs", "past_visits": [
+      { "visit_day": 1, "values": { "anc_checkup_done": "yes", "ifa_daily": "yes", "td_dose": "td1", "weight_kg": 48.0, "hb_g_dl": 10.1 } },
+      { "visit_day": 2, "values": { "anc_checkup_done": "yes", "ifa_daily": "no", "td_dose": "td2_or_booster", "weight_kg": 51.0, "bp_systolic": 124, "bp_diastolic": 82, "hb_g_dl": 9.4 } }
+    ] },
+    { "id": "b0000000-0000-4000-8000-000000000104", "mother_name": "Nandhini", "husband_name": "Gopi", "village": "Kilnallur", "sub_center": "Pudur SC", "block": "Thiruvallur", "age_years": 24, "lmp_days_ago": 92, "gravida": "g1", "rch_id": "SYN-A104", "past_visits": [
+      { "visit_day": 1, "values": { "anc_checkup_done": "yes", "ifa_daily": "yes", "td_dose": "td1", "weight_kg": 55.0, "hb_g_dl": 11.8 } }
+    ] }
   ]
 }

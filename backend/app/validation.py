@@ -7,7 +7,7 @@ Rules:
 """
 from typing import Any
 
-from .template import all_fields
+from .template import DEFAULT_TEMPLATE, all_fields
 
 YES_NO = {"yes", "no", "unknown"}
 
@@ -40,9 +40,9 @@ def validate_value(field: dict, value: Any) -> str | None:
     return f"unsupported type {t}"
 
 
-def validate_values(values: dict[str, Any], *, from_extraction: bool = False) -> dict[str, str]:
+def validate_values(values: dict[str, Any], *, from_extraction: bool = False, template_id: str = DEFAULT_TEMPLATE) -> dict[str, str]:
     """Return {key: error}. Empty dict means valid."""
-    fields = all_fields()
+    fields = all_fields(template_id)
     errors: dict[str, str] = {}
     for key, value in values.items():
         field = fields.get(key)

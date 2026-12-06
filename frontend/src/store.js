@@ -6,7 +6,7 @@
 //   drafts         key: "<beneficiary_id>:<day>"  unsaved form values, saved on every change
 //   pdfs           key: idempotency_key    filled PDF blobs (Phase 4)
 //   meta           key: key                misc (demo seed date, worker name)
-import { addDays, isoDate } from "./schedule.js";
+import { ANC_TEMPLATE_ID, ANC_WINDOWS, addDays, eddFrom, isoDate } from "./schedule.js";
 
 export const DB_NAME = "asha-saathi";
 export const DB_VERSION = 1;
@@ -110,12 +110,16 @@ export function demoOnly({ beneficiaries = [], visits = [], drafts = [] }) {
 }
 
 /**
- * True when the demo data is from an earlier day and the phone holds only demo data.
+ * True when the demo data is from an earlier day (or an older demo set) and the phone holds only demo data.
  * Then it is safe to load the demo again for today (this wipes the phone).
  */
+// Bump when the demo data gains something new (2: pregnant women for the ANC form).
+export const SEED_VERSION = 2;
+
 export async function onlyDemoData() {
   const seeded = (await get("meta", "seeded_on"))?.value;
-  if (!seeded || seeded === isoDate()) return false;
+  const version = (await get("meta", "seed_version"))?.value ?? 1;
+  if (!seeded || (seeded === isoDate() && version === SEED_VERSION)) return false;
   const [beneficiaries, visits, drafts] = await Promise.all([getAll("beneficiaries"), getAll("visits"), getAll("drafts")]);
   return demoOnly({ beneficiaries, visits, drafts });
 }
@@ -160,8 +164,8 @@ export async function seedDemo({ force = false, template, ashaName, userId } = {
         // Stable, unique per mother + day, UUID-shaped.
         idempotency_key: `d0000000-0000-4000-8${b.id.slice(-3)}-${tag}${String(pv.visit_day).padStart(9, "0")}`,
         beneficiary_id: b.id,
-        template_id: template?.template_id ?? "hbnc_home_visit",
-        template_version: template?.version ?? 1,
+        template_id: "hbnc_home_visit", // the births are always HBNC, whichever form is open
+        template_version: 1,
         visit_day: pv.visit_day,
         visit_date: visitDate,
         values: { visit_date: visitDate, ...pv.values },
@@ -178,6 +182,44 @@ export async function seedDemo({ force = false, template, ashaName, userId } = {
       });
     }
   }
+  // Pregnant women for the ANC form (dates relative to today, like the births above).
+  for (const src of data.pregnancies ?? []) {
+    const { lmp_days_ago, past_visits = [], _demo, ...rest } = src;
+    const lmp = addDays(today, -lmp_days_ago);
+    const b = {
+      ...rest,
+      program: ANC_TEMPLATE_ID,
+      ...(ashaName ? { asha_name: ashaName } : {}),
+      id: tag === "000" ? rest.id : `${DEMO_ID_PREFIX}${tag}${rest.id.slice(-9)}`,
+      lmp_date: lmp,
+      edd: eddFrom(lmp),
+      created_at: new Date().toISOString(),
+      sync_status: "local",
+    };
+    await put("beneficiaries", b);
+    for (const pv of past_visits) {
+      const w = ANC_WINDOWS.find((x) => x.n === pv.visit_day);
+      const visitDate = addDays(lmp, Math.max(6, w.from_week) * 7 + 5);
+      await put("visits", {
+        idempotency_key: `d0000000-0000-4000-8${b.id.slice(-3)}-${tag}${String(pv.visit_day).padStart(9, "0")}`,
+        beneficiary_id: b.id,
+        template_id: ANC_TEMPLATE_ID,
+        template_version: 1,
+        visit_day: pv.visit_day,
+        visit_date: visitDate,
+        values: { visit_date: visitDate, ...pv.values },
+        field_status: {},
+        danger_matches: [],
+        danger_not_checked: [],
+        counselling_given: [],
+        confirmed_at: `${visitDate}T10:00:00.000Z`,
+        worker_name: b.asha_name,
+        capture: { source: "demo_seed" },
+        sync_status: "synced",
+      });
+    }
+  }
   await put("meta", { key: "seeded_on", value: today });
+  await put("meta", { key: "seed_version", value: SEED_VERSION });
   return true;
 }

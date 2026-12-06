@@ -80,6 +80,28 @@ function yesNoControl(field, state, onChange) {
   );
 }
 
+/** One of the template's options (e.g. Td dose, planned place of birth). Tap again to clear. */
+function choiceControl(field, state, onChange) {
+  const current = state.values[field.key];
+  return h(
+    "div",
+    { class: `choices c${field.options.length}`, role: "group" },
+    field.options.map((o) =>
+      h(
+        "button",
+        {
+          type: "button",
+          class: `choice ${current === o.value ? "on" : ""}`,
+          "aria-pressed": current === o.value ? "true" : "false",
+          onclick: () => onChange(field.key, current === o.value ? null : o.value, { rerender: true }),
+        },
+        h("span", { class: "ta" }, o.label_ta),
+        h("span", { class: "en" }, o.label_en),
+      ),
+    ),
+  );
+}
+
 function numberControl(field, state, onChange, extras) {
   const v = state.values[field.key];
   const isUnknown = v === "unknown";
@@ -137,6 +159,7 @@ export function renderField(field, state, onChange, voice) {
   const control =
     field.type === "yes_no" ? yesNoControl(field, state, onChange)
     : field.type === "integer" || field.type === "number" ? numberControl(field, state, onChange, voice)
+    : field.type === "choice" ? choiceControl(field, state, onChange)
     : textControl(field, state, onChange);
   const status = state.fieldStatus[field.key] ?? "";
   const snippet = state.snippets?.[field.key];
