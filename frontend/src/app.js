@@ -17,6 +17,9 @@ import { buildPdfForBaby, canvasTextImage, loadPdfLib } from "./pdf_fill.js";
 import { makeRecordPdf } from "./record_pdf.js";
 import { ANC_TEMPLATE_ID, actionableVisit, babyDay, isAnc, isoDate, nextVisit, pregnancyWeek, visitPlan } from "./schedule.js";
 import { ANC_CARD, ANC_SCHEDULE_FIELDS, blankAncCard, cleanAncCard, pregnancyLine, validateAncCard } from "./anc.js";
+import { getPlace, hasPlace, mapLink, proofText } from "./proof.js";
+import { teamBoard, teamTotals } from "./team_board.js";
+import { audioFor, autoAdvance, pickVoice, setVisitMode, spokenQuestion, stepDanger, stepFields, stepIndex, visitMode } from "./step_mode.js";
 import { L, LANGS, applyLang, currentLang, setUiLang, uiLang } from "./i18n.js";
 import * as store from "./store.js";
 import { authHeaders, cleanPhone, currentUser, knownAccounts, login, logout } from "./auth.js";
@@ -30,7 +33,7 @@ const app = document.getElementById("app");
 // Testing tools (reset demo data, speech test, voice details) are hidden from the ASHA.
 // Turn on: tap the version line in "More" 5 times, or open the app with ?tools=1.
 const TOOLS_KEY = "asha-saathi-tools";
-const APP_VERSION = "1.9";
+const APP_VERSION = "1.11";
 function toolsOn() {
   try {
     if (new URLSearchParams(location.search).get("tools") === "1") localStorage.setItem(TOOLS_KEY, "1");
@@ -1450,6 +1453,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
       entry.engine = "rules";
       save();
       draw();
+      if (mode === "steps") showSteps();
       flash(applied);
       toast(applied.length ? `${L(field.label_ta, field.label_en)}: ${fmtValue(field.key)}` : `Not understood: “${transcript}”. Tap an answer instead.`);
       return;
@@ -1523,7 +1527,8 @@ async function renderVisit(id, day, { edit = false } = {}) {
       if (o?.rerender) showReview();
     };
     const confirmBox = h("input", { type: "checkbox", id: "confirm-check" });
-    const saveBtn = h("button", { disabled: true, onclick: () => saveVisit(result) }, "Confirm and save · உறுதிசெய்");
+    placePromise ??= getPlace(); // ask for the location now, so it is ready when she taps save
+    const saveBtn = h("button", { disabled: true, onclick: () => { saveBtn.disabled = true; saveBtn.textContent = "Saving…"; saveVisit(result); } }, "Confirm and save · உறுதிசெய்");
     confirmBox.addEventListener("change", () => (saveBtn.disabled = !confirmBox.checked || Object.keys(errors).length > 0));
 
     show(
@@ -1601,9 +1606,12 @@ async function renderVisit(id, day, { edit = false } = {}) {
     );
   }
 
+  let placePromise = null; // proof of visit: started on the review screen
+
   async function saveVisit(result) {
     const values = visibleValues();
     const now = new Date().toISOString();
+    const proof = { at: now, ...(await (placePromise ?? getPlace())) };
     const visit = {
       idempotency_key: crypto.randomUUID(),
       beneficiary_id: id,
@@ -1621,6 +1629,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
       worker_name: values.asha_name,
       capture: { source: state.capture.length ? "voice+manual" : "manual", voice: state.capture },
       corrects: latest.get(day)?.idempotency_key ?? null,
+      proof,
       sync_status: "local",
     };
     await store.put("visits", visit);
@@ -1637,7 +1646,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
     const next = nextVisit(b, [...latest.keys(), day], today);
     const refer = visit.danger_matches.filter((m) => m.kind === "refer");
     show(
-      h("div", { class: "card saved" }, h("div", { class: "big" }, "✓"), h("h2", {}, "சேமிக்கப்பட்டது · Saved"), h("p", { class: "muted" }, `${VISIT_EN(day)} visit for ${b.mother_name} is confirmed and locked.`), syncLine(visit.idempotency_key)),
+      h("div", { class: "card saved" }, h("div", { class: "big" }, "✓"), h("h2", {}, "சேமிக்கப்பட்டது · Saved"), h("p", { class: "muted" }, `${VISIT_EN(day)} visit for ${b.mother_name} is confirmed and locked.`), proofLine(proof), syncLine(visit.idempotency_key)),
       next
         ? h("div", { class: "card next" }, h("div", { class: "muted small" }, "அடுத்த வருகை · Next visit"), h("div", { class: "big-date" }, `${VISIT_EN(next.day)} · ${fmtDate(next.date)}`))
         : h("div", { class: "card next" }, `${SERIES_EN()} complete.`),
@@ -1649,7 +1658,92 @@ async function renderVisit(id, day, { edit = false } = {}) {
     );
   }
 
+  // ---- step by step: one question per screen (same answers as the full form) ----
+  let mode = visitMode();
+  let stepKey = null;
+
+  function modeToggle() {
+    const pick = (m) => () => {
+      if (m === mode) return;
+      mode = m;
+      setVisitMode(m);
+      if (m === "steps") showSteps();
+      else backToForm(stepKey);
+    };
+    return h(
+      "div",
+      { class: "mode-toggle", role: "group", "aria-label": "How to fill the form" },
+      h("button", { type: "button", class: mode === "form" ? "on" : "", "aria-pressed": String(mode === "form"), onclick: pick("form") }, L("முழு படிவம்", "Full form"), h("span", { class: "en" }, "Full form")),
+      h("button", { type: "button", class: mode === "steps" ? "on" : "", "aria-pressed": String(mode === "steps"), onclick: pick("steps") }, L("ஒவ்வொரு கேள்வியாக", "Step by step"), h("span", { class: "en" }, "Step by step")),
+    );
+  }
+
+  function showSteps() {
+    const steps = stepFields(template, state.values);
+    if (!steps.length) return showReview();
+    const i = stepIndex(steps, state.values, stepKey);
+    const f = steps[i];
+    stepKey = f.key;
+    const last = i === steps.length - 1;
+    // Move from this question; the list is read again because answers can add or remove questions.
+    const move = (delta) => {
+      const now = stepFields(template, state.values);
+      const at = now.findIndex((x) => x.key === f.key);
+      const to = (at < 0 ? i : at) + delta;
+      if (to >= now.length) return showReview();
+      stepKey = now[Math.max(0, to)].key;
+      showSteps();
+      window.scrollTo(0, 0);
+    };
+    const alertEl = h("div", {});
+    const drawAlert = () => {
+      const m = stepDanger(danger(), f.key);
+      alertEl.replaceChildren(...m.map((x) => h("div", { class: `step-alert ${x.kind}` }, h("strong", {}, KIND[x.kind] ? `${KIND[x.kind].icon} ${KIND[x.kind].ta} · ` : "", kindEn(x.kind)), h("div", {}, x.text))));
+      return m;
+    };
+    const stepChange = (k, v, o) => {
+      onChange(k, v, {});
+      const m = drawAlert();
+      next.textContent = state.values[f.key] == null ? (last ? "Review →" : "Skip →") : last ? "Review →" : "Next →";
+      if (o?.rerender) {
+        // Tap answers: show the choice, then move on by itself unless it raised a danger sign.
+        showSteps();
+        if (autoAdvance(f, v, m) && !last) setTimeout(() => stepKey === f.key && move(1), 450);
+      }
+    };
+    const answer = renderField(f, state, stepChange, { onTimer: (field) => openBreathTimer(field, (n) => { stepChange(field.key, n, { rerender: true }); }) });
+    const next = h("button", { type: "button", class: "step-next", onclick: () => move(1) }, state.values[f.key] == null ? (last ? "Review →" : "Skip →") : last ? "Review →" : "Next →");
+    const speakable = ["yes_no", "integer", "number", "text"].includes(f.type);
+    show(
+      h("a", { href: `#/b/${b.id}`, class: "back" }, `← ${b.mother_name}`),
+      modeToggle(),
+      h(
+        "div",
+        { class: "card step-card" },
+        h("div", { class: "step-top" }, h("span", {}, `${b.mother_name} · ${VISIT_EN(day)}`), h("span", {}, `${L("கேள்வி", "Question")} ${i + 1} / ${steps.length}`)),
+        h("div", { class: "step-bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(steps.length), "aria-valuenow": String(i + 1) }, h("i", { style: `width:${Math.round(((i + 1) / steps.length) * 100)}%` })),
+        h("div", { class: "muted small" }, L(f.section_ta, f.section_en), currentLang() === "en" ? "" : ` · ${f.section_en}`),
+        h("h2", { class: "step-q" }, h("span", { class: "ta" }, f.label_ta), h("span", { class: "en" }, f.label_en, f.unit ? ` (${f.unit === "F" ? "°F" : f.unit})` : "")),
+        h(
+          "div",
+          { class: "step-tools" },
+          h("button", { type: "button", class: "step-listen", onclick: () => listen(f) }, "🔊 ", L("கேள்", "Listen"), h("span", { class: "en" }, "Listen")),
+          speakable ? h("button", { type: "button", class: "step-speak", onclick: () => openVoice({ field: f }) }, micIcon(18), " ", L("பேசு", "Speak"), h("span", { class: "en" }, "Speak")) : null,
+        ),
+        answer,
+        alertEl,
+      ),
+      h("div", { class: "step-nav" }, h("button", { type: "button", class: "secondary", disabled: i === 0, onclick: () => move(-1) }, "← Back"), h("button", { type: "button", class: "link", onclick: showReview }, "Review all"), next),
+    );
+    if (drawAlert().length) requestAnimationFrame(() => alertEl.scrollIntoView({ block: "nearest" })); // keep the danger sign in view
+    if (f.type === "integer" || f.type === "number") requestAnimationFrame(() => answer.querySelector("input:not([disabled])")?.focus());
+  }
+
   function backToForm(key) {
+    if (mode === "steps" && (!key || stepFields(template, state.values).some((f) => f.key === key))) {
+      if (key) stepKey = key;
+      return showSteps();
+    }
     show(...formScreen);
     draw();
     if (key) requestAnimationFrame(() => document.querySelector(`[data-key="${key}"]`)?.scrollIntoView({ block: "center" }));
@@ -1657,6 +1751,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
 
   const formScreen = [
     h("a", { href: `#/b/${b.id}`, class: "back" }, `← ${b.mother_name}`),
+    modeToggle(),
     h(
       "h2",
       { class: "screen-title" },
@@ -1686,11 +1781,62 @@ async function renderVisit(id, day, { edit = false } = {}) {
     dangerEl,
     h("div", { class: "save-bar" }, progress, h("button", { onclick: showReview }, "Review → · சரிபார்")),
   ];
-  show(...formScreen);
   draw();
+  if (mode === "steps") showSteps();
+  else show(...formScreen);
 }
 
 // ---------- shared pieces for the visit screens ----------
+
+// Listen: a recorded clip when there is one (assets/audio/index.json), else the phone's own voice.
+let audioManifest;
+async function loadAudioManifest() {
+  if (audioManifest === undefined) {
+    try {
+      audioManifest = await (await fetch("assets/audio/index.json")).json();
+    } catch {
+      audioManifest = null;
+    }
+  }
+  return audioManifest;
+}
+
+async function phoneVoices(synth) {
+  let voices = synth.getVoices();
+  if (voices.length) return voices;
+  await new Promise((ok) => {
+    synth.addEventListener?.("voiceschanged", ok, { once: true });
+    setTimeout(ok, 700);
+  });
+  return synth.getVoices();
+}
+
+let playing = null;
+async function listen(field) {
+  const lang = currentLang() === "en" ? "en" : "ta";
+  const synth = globalThis.speechSynthesis;
+  synth?.cancel();
+  playing?.pause();
+  const url = audioFor(await loadAudioManifest(), template.template_id, field.key, lang);
+  if (url) {
+    try {
+      playing = new Audio(url);
+      await playing.play();
+      return;
+    } catch {
+      /* fall back to the phone's voice */
+    }
+  }
+  if (!synth) return toast("This phone cannot read aloud. Read the question to the mother.");
+  const bcp = lang === "en" ? "en-IN" : "ta-IN";
+  const voice = pickVoice(await phoneVoices(synth), bcp);
+  if (!voice && lang === "ta") return toast("No Tamil voice on this phone yet. Read the question to the mother.");
+  const u = new SpeechSynthesisUtterance(spokenQuestion(field, lang));
+  u.lang = bcp;
+  if (voice) u.voice = voice;
+  u.rate = 0.9;
+  synth.speak(u);
+}
 
 const YN = { yes: "ஆம் · Yes", no: "இல்லை · No", unknown: "தெரியாது · Don't know" };
 function fmtAnswer(f, v) {
@@ -1947,6 +2093,18 @@ async function openSyncSheet() {
 }
 
 /** A small live line: "Saved on this phone · pending sync" -> "Synced to the server ✓". */
+// Proof of visit: time and place on the saved screen (and on the ANM screen, with a map link).
+function proofLine(proof, { withMap = false } = {}) {
+  const at = proof?.at ? new Date(proof.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : null;
+  const map = withMap ? mapLink(proof) : null;
+  return h(
+    "div",
+    { class: `small proof ${hasPlace(proof) ? "ok" : "no-place"}` },
+    `📍 ${at ? `${at} · ` : ""}${proofText(proof)}`,
+    map ? [" · ", h("a", { href: map, target: "_blank", rel: "noopener" }, "map")] : null,
+  );
+}
+
 function syncLine(key, storeName = "visits") {
   const el = h("span", { class: "muted small", "data-sync-status": "1" });
   let seq = 0;
@@ -1992,11 +2150,14 @@ async function renderAnm() {
   if (!navigator.onLine) return renderAnmMessage("The supervisor screen needs internet: it shows the visits your ASHAs have sent.");
   let visits;
   let team = [];
+  let mothers = [];
   try {
-    [visits, team] = await Promise.all([anmFetch("/api/visits").then((r) => r.json()), anmFetch("/api/team").then((r) => r.json())]);
+    [visits, team, mothers] = await Promise.all(["/api/visits", "/api/team", "/api/beneficiaries"].map((u) => anmFetch(u).then((r) => r.json())));
   } catch (err) {
     return renderAnmMessage(err.message);
   }
+  const board = teamBoard(team, mothers, visits, isoDate());
+  const totals = teamTotals(board);
   const byMother = new Map();
   for (const v of visits) {
     const k = v.beneficiary_id;
@@ -2054,6 +2215,7 @@ async function renderAnm() {
         : h("span", { class: "chip overdue" }, "To check"),
       ),
       h("div", { class: "muted small" }, `ASHA ${v.asha_name ?? v.worker_name ?? "—"} · received ${when(v.synced_at)}${v.corrects ? " · a correction" : ""}`),
+      proofLine(v.proof, { withMap: true }),
       refer.length
         ? h("div", { class: "anm-refer" }, h("strong", {}, `⚠ ${v.template_id === ANC_TEMPLATE_ID ? "Guideline" : "Form"} says refer (${refer.length})`), refer.map((m) => h("div", {}, m.text)))
         : h("div", { class: "small anm-ok" }, "No refer signs on the form"),
@@ -2062,16 +2224,39 @@ async function renderAnm() {
   };
 
   const stat2 = (n, ta, en, cls = "") => h("div", { class: `anm-stat ${cls}` }, h("strong", {}, String(n)), h("span", { class: "ta" }, ta), h("span", { class: "en" }, en));
+  const monthName = new Date().toLocaleString("en-IN", { month: "long" });
+  const chip = (n, label, cls) => (n ? h("span", { class: `chip ${cls}` }, `${n} ${label}`) : null);
+  // One ASHA: today's work (due / overdue), open referrals, and this month's visits for her incentive.
+  const ashaCard = (r) =>
+    h(
+      "div",
+      { class: "card asha-board" },
+      h("div", { class: "row" }, h("h3", {}, r.name), h("span", { class: "muted small" }, `${r.area ?? ""} · ${r.mothers} mother${r.mothers === 1 ? "" : "s"}`)),
+      h("div", { class: "chips" }, chip(r.overdue, "overdue", "overdue"), chip(r.due, "due now", "due"), chip(r.referredOpen, "referral to follow up", "missed"), !r.overdue && !r.due && !r.referredOpen ? h("span", { class: "chip done" }, "Up to date") : null),
+      r.todo.length
+        ? h("div", { class: "small asha-todo" }, r.todo.slice(0, 4).map((t) => h("div", {}, `${t.status === "overdue" ? "Overdue" : "Due"}: ${t.mother_name} · ${VISIT_EN(t.day, t.program ?? "hbnc_home_visit")}`)), r.todo.length > 4 ? h("div", { class: "muted" }, `and ${r.todo.length - 4} more`) : null)
+        : null,
+      h(
+        "div",
+        { class: "claim small" },
+        h("strong", {}, `${monthName}: ${r.verifiedThisMonth} of ${r.doneThisMonth} visits checked`),
+        h("span", { class: "muted" }, r.doneThisMonth ? (r.verifiedThisMonth === r.doneThisMonth ? " · ready for her incentive slip" : " · check the rest below") : " · no visits yet"),
+        r.noPlaceThisMonth ? h("div", { class: "muted" }, `${r.noPlaceThisMonth} without a saved place`) : null,
+      ),
+    );
   show(
     h("h2", { class: "screen-title" }, h("span", { class: "ta" }, `வணக்கம், ${currentUser().name}`), h("span", { class: "en" }, `Supervisor (ANM) · ${currentUser().area ?? ""}`)),
-    h("p", { class: "muted small" }, `Your ASHAs: ${team.map((a) => `${a.name} (${a.area})`).join(", ") || "none"}. Open each form they send, follow up danger signs, then mark it checked.`),
     h(
       "div",
       { class: "anm-stats" },
-      stat2(live.length, "பெற்றவை", "Visits received"),
-      stat2(attention.length, "கவனிக்க", "Need attention", attention.length ? "warn" : ""),
-      stat2(toCheck, "சரிபார்க்க", "To check", toCheck ? "amber" : ""),
+      stat2(totals.overdue, "தவறியவை", "Overdue", totals.overdue ? "warn" : ""),
+      stat2(totals.due, "இன்று", "Due now", totals.due ? "amber" : ""),
+      stat2(totals.referredOpen, "பரிந்துரை", "Referrals open", totals.referredOpen ? "warn" : ""),
+      stat2(`${totals.verifiedThisMonth}/${totals.doneThisMonth}`, "சரிபார்த்தவை", `Checked in ${monthName}`),
     ),
+    h("h3", { class: "anm-all" }, h("span", { class: "ta" }, "என் ஆஷாக்கள்"), h("span", { class: "en" }, " · Your ASHAs")),
+    board.length ? h("div", { class: "asha-grid" }, board.map(ashaCard)) : h("p", { class: "card muted" }, "No ASHAs linked to your login."),
+    h("p", { class: "muted small" }, `${live.length} visit${live.length === 1 ? "" : "s"} received · ${toCheck} to check. Open each form, follow up danger signs, then mark it checked.`),
     visits.length ? null : h("p", { class: "card muted" }, "No visits received yet. They appear here when an ASHA's phone sends them."),
     attention.length
       ? h("div", { class: "card anm-attention" }, h("h3", {}, h("span", { class: "ta" }, "⚠ கவனிக்க வேண்டியவை"), h("span", { class: "en" }, "Need attention: refer signs, not checked yet")), attention.map((v) => row(v, { showMother: true })))

@@ -90,7 +90,7 @@ def _in(scope: list[str]) -> tuple[str, tuple]:
 def list_beneficiaries(scope: list[str]) -> list[dict]:
     where, params = _in(scope)
     with connect() as conn:
-        return [json.loads(r["data"]) for r in conn.execute(f"SELECT data FROM beneficiaries WHERE {where} ORDER BY created_at", params)]
+        return [{**json.loads(r["data"]), "asha_id": r["asha_id"]} for r in conn.execute(f"SELECT data, asha_id FROM beneficiaries WHERE {where} ORDER BY created_at", params)]
 
 
 # ---------------------------------------------------------------- visits
@@ -159,6 +159,7 @@ def summary(row) -> dict:
         "danger_matches": data.get("danger_matches", []),
         "danger_not_checked": len(data.get("danger_not_checked", [])),
         "values": data.get("values", {}),
+        "proof": data.get("proof"),
     }
 
 

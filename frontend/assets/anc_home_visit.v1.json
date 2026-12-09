@@ -1,10 +1,10 @@
 {
   "template_id": "anc_home_visit",
   "version": 1,
-  "status": "draft (7 Dec 2026): written by ASHA Kural from the national ANC guidance below, not an official printed form. Wording, Tamil labels and danger rules need review by an ANM / VHN before real use.",
+  "status": "draft (9 Dec 2026): written by ASHA Kural from the national ANC guidance below, not an official printed form. Danger-sign wording follows the MCP card and ASHA Module 6; the birth-plan questions follow ASHA Module 6 Annexe 3. Wording, Tamil labels and danger rules need review by an ANM / VHN before real use.",
   "source": {
-    "document": "MoHFW: Mother and Child Protection (MCP) Card 2018; Guidelines for Antenatal Care and Skilled Attendance at Birth by ANMs/LHVs/SNs (2010); ASHA Module 6; Anaemia Mukt Bharat (2018)",
-    "form": "ASHA home visit during pregnancy (app form; no official printed ASHA form is filled)",
+    "document": "MoHFW: Mother and Child Protection (MCP) Card 2018; NHM ASHA Module 6 (Annexe 3: Format for Individual Plans, birth preparedness); Guidelines for Antenatal Care and Skilled Attendance at Birth by ANMs/LHVs/SNs (2010); Anaemia Mukt Bharat (2018)",
+    "form": "ASHA home visit during pregnancy (app form built on the MCP card and ASHA Module 6 Annexe 3)",
     "page_note": "There is no official blank form for this visit, so the app makes a simple visit record PDF instead of filling one."
   },
   "record_title": "Pregnancy (ANC) home visit record",
@@ -253,8 +253,8 @@
         {
           "key": "td_dose",
           "type": "choice",
-          "label_en": "Td injection received so far",
-          "label_ta": "இதுவரை போட்ட Td ஊசி",
+          "label_en": "TT / Td injection received so far",
+          "label_ta": "இதுவரை போட்ட TT / Td ஊசி",
           "voice_cues": [
             "டிடி",
             "ஊசி",
@@ -384,8 +384,8 @@
         {
           "key": "swelling",
           "type": "yes_no",
-          "label_en": "Swelling of the face or hands?",
-          "label_ta": "முகம் அல்லது கைகளில் வீக்கம்?",
+          "label_en": "Swelling of the face, hands or whole body?",
+          "label_ta": "முகம், கைகள் அல்லது உடல் முழுவதும் வீக்கம்?",
           "voice_cues": [
             "வீக்கம்",
             "வீங்கி",
@@ -396,8 +396,8 @@
         {
           "key": "fever",
           "type": "yes_no",
-          "label_en": "Fever for more than 2 days?",
-          "label_ta": "இரண்டு நாட்களுக்கு மேல் காய்ச்சல்?",
+          "label_en": "High fever, or fever for more than 2 days?",
+          "label_ta": "அதிக காய்ச்சல், அல்லது இரண்டு நாட்களுக்கு மேல் காய்ச்சல்?",
           "voice_cues": [
             "காய்ச்சல்",
             "ஜுரம்",
@@ -744,7 +744,7 @@
         "op": "eq",
         "value": "yes"
       },
-      "form_text": "Swelling of the face or hands is a danger sign: refer to the health facility (MCP card).",
+      "form_text": "Swelling of the face, hands or whole body is a danger sign: refer to the health facility (MCP card; ASHA Module 6).",
       "kind": "refer"
     },
     {
@@ -754,7 +754,7 @@
         "op": "eq",
         "value": "yes"
       },
-      "form_text": "Fever for more than 2 days is a danger sign: refer to the health facility (MCP card).",
+      "form_text": "High fever in pregnancy is a danger sign: refer to the health facility (MCP card; ASHA Module 6: fever with chills).",
       "kind": "refer"
     },
     {
@@ -764,7 +764,7 @@
         "op": "eq",
         "value": "yes"
       },
-      "form_text": "Severe pain in the abdomen is a danger sign: refer to the health facility (MCP card).",
+      "form_text": "Severe pain in the abdomen: refer to the health facility (ANC guidelines).",
       "kind": "refer"
     },
     {
@@ -784,7 +784,7 @@
         "op": "eq",
         "value": "no"
       },
-      "form_text": "Baby moving less or not at all is a danger sign: refer to the health facility (MCP card).",
+      "form_text": "Baby moving less or not at all: refer to the health facility (ANC guidelines).",
       "kind": "refer"
     },
     {
@@ -864,7 +864,7 @@
         "op": "lt",
         "value": 4
       },
-      "form_text": "In pregnancy she needs one extra meal a day: advise her and the family.",
+      "form_text": "In pregnancy she needs to eat more than usual, about one extra meal a day: advise her and the family (MCP card).",
       "kind": "advise"
     },
     {

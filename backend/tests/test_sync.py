@@ -227,3 +227,19 @@ def test_anc_choice_values_are_checked(client):
     bad = visit(key="66666666-6666-4666-8666-666666666666", day=3, beneficiary_id=preg["id"], template_id="anc_home_visit",
                 values={"td_dose": "td9"}, field_status={}, danger_matches=[])
     assert post_visit(client, bad).status_code == 422
+
+
+def test_proof_of_visit_is_stored_and_checked(client):
+    """Proof of visit: time and place travel with the visit; the ANM gets them, and her list of mothers names the ASHA."""
+    client.post("/api/beneficiaries", json=beneficiary())
+    proof = {"at": "2026-12-09T05:12:00.000Z", "place": "gps", "lat": 11.0168, "lon": 76.9558, "accuracy_m": 18}
+    assert post_visit(client, visit(proof=proof)).status_code == 201
+    no_place = visit(key="77777777-7777-4777-8777-777777777777", day=14, proof={"at": "2026-12-09T06:00:00Z", "place": "denied"})
+    assert post_visit(client, no_place).status_code == 201
+    listed = {v["visit_day"]: v for v in client.get("/api/visits", headers=anm(client)).json()}
+    assert listed[7]["proof"]["lat"] == 11.0168 and listed[7]["proof"]["accuracy_m"] == 18
+    assert listed[14]["proof"]["place"] == "denied"
+    assert client.get("/api/beneficiaries", headers=anm(client)).json()[0]["asha_id"] == "asha-1"
+    # A "gps" place without coordinates, or coordinates off the globe, are refused.
+    for bad in ({"at": "x", "place": "gps"}, {"at": "x", "place": "gps", "lat": 95, "lon": 10}, {"at": "x", "place": "moon"}):
+        assert post_visit(client, visit(key="88888888-8888-4888-8888-888888888888", day=21, proof=bad)).status_code == 422

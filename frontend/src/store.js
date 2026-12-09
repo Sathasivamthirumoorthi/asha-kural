@@ -114,7 +114,7 @@ export function demoOnly({ beneficiaries = [], visits = [], drafts = [] }) {
  * Then it is safe to load the demo again for today (this wipes the phone).
  */
 // Bump when the demo data gains something new (2: pregnant women for the ANC form).
-export const SEED_VERSION = 2;
+export const SEED_VERSION = 3;
 
 export async function onlyDemoData() {
   const seeded = (await get("meta", "seeded_on"))?.value;
@@ -137,6 +137,12 @@ export function demoTag(userId) {
   let n = 0;
   for (const ch of String(userId)) n = (n * 31 + ch.charCodeAt(0)) % 997;
   return String(n + 1).padStart(3, "0");
+}
+
+// Synthetic place for demo history (proof of visit): a fixed point near each made-up mother's home.
+function demoProof(id, visitDate) {
+  const n = [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 100000, 7);
+  return { at: `${visitDate}T10:00:00.000Z`, place: "gps", lat: Math.round((11.0168 + (n % 97) / 10000) * 1e5) / 1e5, lon: Math.round((76.9558 + (n % 89) / 10000) * 1e5) / 1e5, accuracy_m: 15 };
 }
 
 export async function seedDemo({ force = false, template, ashaName, userId } = {}) {
@@ -176,9 +182,10 @@ export async function seedDemo({ force = false, template, ashaName, userId } = {
         confirmed_at: `${visitDate}T10:00:00.000Z`,
         worker_name: b.asha_name,
         capture: { source: "demo_seed" },
-        // Demo history stands for visits sent long ago: it is not uploaded, so the supervisor
-        // screen shows only the visits made in the app.
-        sync_status: "synced",
+        proof: demoProof(b.id, visitDate),
+        // Demo history is uploaded like any visit, so the supervisor's dashboard knows which
+        // visits are already done (otherwise every past visit would show as overdue there).
+        sync_status: "local",
       });
     }
   }
@@ -215,7 +222,8 @@ export async function seedDemo({ force = false, template, ashaName, userId } = {
         confirmed_at: `${visitDate}T10:00:00.000Z`,
         worker_name: b.asha_name,
         capture: { source: "demo_seed" },
-        sync_status: "synced",
+        proof: demoProof(b.id, visitDate),
+        sync_status: "local",
       });
     }
   }

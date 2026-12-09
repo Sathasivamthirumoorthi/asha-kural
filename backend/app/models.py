@@ -60,6 +60,21 @@ class ExtractResponse(BaseModel):
     model: str | None = None
 
 
+class VisitProof(BaseModel):
+    """Proof of visit: when it was confirmed and where the phone was (no place if GPS was off or slow)."""
+    at: str
+    place: Literal["gps", "denied", "timeout", "unavailable"]
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lon: float | None = Field(default=None, ge=-180, le=180)
+    accuracy_m: int | None = Field(default=None, ge=0, le=100000)
+
+    @model_validator(mode="after")
+    def _coords_with_gps(self):
+        if self.place == "gps" and (self.lat is None or self.lon is None):
+            raise ValueError("a GPS place needs lat and lon")
+        return self
+
+
 class Visit(BaseModel):
     idempotency_key: str  # UUID, also the visit id
     beneficiary_id: str
@@ -77,3 +92,4 @@ class Visit(BaseModel):
     capture: dict[str, Any] = {}
     snippets: dict[str, Any] = {}
     corrects: str | None = None  # id of the visit this one corrects (same day)
+    proof: VisitProof | None = None  # older phones send none
