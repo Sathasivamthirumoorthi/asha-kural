@@ -73,7 +73,7 @@ function normalise(field, v) {
  * number of a pair (voice_follows: diastolic in "BP 120 by 80") counts when the first one was named.
  */
 export function cueSaid(field, transcript, fields = []) {
-  const t = ` ${norm(transcript).replace(/[^\p{L}\p{N}\s/-]/gu, " ")} `;
+  const t = ` ${norm(transcript).replace(/[^\p{L}\p{M}\p{N}\s/-]/gu, " ")} `; // \p{M}: Tamil vowel signs
   const cues = [...(field.voice_cues ?? []), ...(field.voice_options_alone ? field.options.flatMap((o) => o.voice_cues ?? []) : [])].map(norm).filter((c) => c.length >= 2);
   if (cues.some((c) => (/^[a-z0-9 -]+$/.test(c) ? t.includes(` ${c}`) : t.includes(c)))) return true;
   const first = field.voice_follows && fields.find((f) => f.key === field.voice_follows);

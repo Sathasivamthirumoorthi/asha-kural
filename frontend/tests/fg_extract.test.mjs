@@ -36,6 +36,8 @@ test("place of delivery is named by its options; TT by its own words only", () =
   const td = section("A").find((f) => f.key === "td_dose");
   assert.ok(!cueSaid(td, "she is not taking calcium", section("A")));
   assert.ok(cueSaid(td, "first TT injection given", section("A")));
+  // Tamil cue words keep their vowel signs.
+  assert.ok(cueSaid(section("B").find((f) => f.key === "fever"), "மூணு நாளா காய்ச்சல்", section("B")));
 });
 
 test("English only; prompt matches training", () => {

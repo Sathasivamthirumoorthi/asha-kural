@@ -67,3 +67,14 @@ invented values on the test set and no correct value: 89% correct, 0 invented.
 
 Note: `results/base_fp32_instructed` (base model, 38%) was run before the `<bos>` fix, so the base model
 saw two start tokens; its score may be somewhat low. The fine-tuned results are after the fix.
+
+## Tamil and mixed Tamil-English (fine-tuned model, trained on English only)
+
+| Input | FunctionGemma correct | Yes/no flips | Invented (after guard) | Rules parser |
+|---|---|---|---|---|
+| English (50) | 89% | 1 | 0 | 100% |
+| Mixed Tamil-English (25) | 60% | 10 | 0 | 100% |
+| Tamil (25) | 38% | 6 | 0 (11% before the guard) | 100% |
+
+It does not understand Tamil negation (இல்ல) or "don't know" (தெரியல), and it often picks the wrong
+field. So the app never gives it Tamil or mixed text (`isEnglish`): offline Whisper translates to English first.
