@@ -9,6 +9,7 @@ from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 
 import json
+import mimetypes
 
 import httpx
 from fastapi import FastAPI, File, Form, Header, HTTPException, Request, Response, UploadFile
@@ -19,6 +20,9 @@ from .config import get_settings
 from .db import init_db
 from .models import Beneficiary, ExtractRequest, ExtractResponse
 from .template import TEMPLATE_FILES, load_template
+
+# Windows can map .mjs to text/plain (registry); browsers then refuse the ONNX Runtime module.
+mimetypes.add_type("text/javascript", ".mjs")
 
 
 @asynccontextmanager

@@ -33,3 +33,46 @@ test("LLM doubts carry over; no LLM = rules only", () => {
   assert.equal(r.engine, "rules");
   assert.equal(r.values.j, null);
 });
+
+// ---- offline AI (FunctionGemma) gating: online must stay exactly as before
+import { extractSection } from "../src/extract_client.js";
+
+function withEnv({ online, fgOn }, fn) {
+  const saved = { nav: Object.getOwnPropertyDescriptor(globalThis, "navigator"), ls: globalThis.localStorage, fetch: globalThis.fetch };
+  Object.defineProperty(globalThis, "navigator", { value: { onLine: online }, configurable: true, writable: true });
+  globalThis.localStorage = { getItem: (k) => (k === "asha-kural-fg-on" && fgOn ? "1" : null), setItem() {} };
+  const calls = [];
+  globalThis.fetch = async (url, opts) => {
+    calls.push(String(url));
+    return { ok: true, json: async () => ({ values: { fever: "yes" }, snippets: {}, needs_review: [], model: "server-llm" }) };
+  };
+  return fn(calls).finally(() => {
+    if (saved.nav) Object.defineProperty(globalThis, "navigator", saved.nav);
+    globalThis.localStorage = saved.ls;
+    globalThis.fetch = saved.fetch;
+  });
+}
+const ancFields = [{ key: "fits", type: "yes_no", voice_cues: ["fits"] }, { key: "fever", type: "yes_no", voice_cues: ["fever"] }];
+
+test("online + offline AI on: the server fills the gaps, as before", () =>
+  withEnv({ online: true, fgOn: true }, async (calls) => {
+    const r = await extractSection("B", "no fits", ancFields, { templateId: "anc_home_visit" }).final;
+    assert.deepEqual(calls, ["/api/extract"]);
+    assert.equal(r.engine, "rules+llm");
+    assert.deepEqual(r.values, { fits: "no", fever: "yes" });
+  }));
+
+test("offline + offline AI on: no server call; if the AI cannot run, the rules stay", () =>
+  withEnv({ online: false, fgOn: true }, async (calls) => {
+    const r = await extractSection("B", "no fits", ancFields, { templateId: "anc_home_visit" }).final;
+    assert.ok(!calls.includes("/api/extract"));
+    assert.deepEqual(r.values, { fits: "no", fever: null });
+    assert.match(r.fallback, /^offline/);
+  }));
+
+test("newborn (HBNC) form never uses the offline AI", () =>
+  withEnv({ online: false, fgOn: true }, async (calls) => {
+    const r = await extractSection("B", "no fits", ancFields, { templateId: "hbnc_home_visit" }).final;
+    assert.equal(calls.length, 0);
+    assert.equal(r.fallback, "offline");
+  }));

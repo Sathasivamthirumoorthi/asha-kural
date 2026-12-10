@@ -1,0 +1,3368 @@
+{
+ "dtype": "fp32",
+ "prompt": "instructed",
+ "totals": {
+  "fg": {
+   "correct": 109,
+   "wrong": 121,
+   "flip": 50,
+   "missed": 41,
+   "invented": 244,
+   "said": 271,
+   "notSaid": 339
+  },
+  "rules": {
+   "correct": 145,
+   "wrong": 32,
+   "flip": 19,
+   "missed": 94,
+   "invented": 4,
+   "said": 271,
+   "notSaid": 339
+  }
+ },
+ "byLang": {
+  "mix": {
+   "fg": {
+    "correct": 39,
+    "wrong": 26,
+    "flip": 13,
+    "missed": 12,
+    "invented": 53,
+    "said": 77,
+    "notSaid": 83
+   },
+   "rules": {
+    "correct": 46,
+    "wrong": 12,
+    "flip": 7,
+    "missed": 19,
+    "invented": 3,
+    "said": 77,
+    "notSaid": 83
+   },
+   "n": 25
+  },
+  "ta": {
+   "fg": {
+    "correct": 20,
+    "wrong": 30,
+    "flip": 11,
+    "missed": 11,
+    "invented": 75,
+    "said": 61,
+    "notSaid": 93
+   },
+   "rules": {
+    "correct": 38,
+    "wrong": 5,
+    "flip": 3,
+    "missed": 18,
+    "invented": 1,
+    "said": 61,
+    "notSaid": 93
+   },
+   "n": 25
+  },
+  "en": {
+   "fg": {
+    "correct": 50,
+    "wrong": 65,
+    "flip": 26,
+    "missed": 18,
+    "invented": 116,
+    "said": 133,
+    "notSaid": 163
+   },
+   "rules": {
+    "correct": 61,
+    "wrong": 15,
+    "flip": 9,
+    "missed": 57,
+    "invented": 0,
+    "said": 133,
+    "notSaid": 163
+   },
+   "n": 50
+  }
+ },
+ "byTag": {
+  "number": {
+   "fg": {
+    "correct": 34,
+    "wrong": 51,
+    "flip": 4,
+    "missed": 17,
+    "invented": 41,
+    "said": 102,
+    "notSaid": 68
+   },
+   "rules": {
+    "correct": 63,
+    "wrong": 6,
+    "flip": 2,
+    "missed": 33,
+    "invented": 1,
+    "said": 102,
+    "notSaid": 68
+   },
+   "n": 35
+  },
+  "choice": {
+   "fg": {
+    "correct": 49,
+    "wrong": 48,
+    "flip": 22,
+    "missed": 10,
+    "invented": 52,
+    "said": 107,
+    "notSaid": 63
+   },
+   "rules": {
+    "correct": 33,
+    "wrong": 18,
+    "flip": 11,
+    "missed": 56,
+    "invented": 1,
+    "said": 107,
+    "notSaid": 63
+   },
+   "n": 34
+  },
+  "unknown": {
+   "fg": {
+    "correct": 18,
+    "wrong": 21,
+    "flip": 5,
+    "missed": 5,
+    "invented": 34,
+    "said": 44,
+    "notSaid": 49
+   },
+   "rules": {
+    "correct": 19,
+    "wrong": 11,
+    "flip": 0,
+    "missed": 14,
+    "invented": 1,
+    "said": 44,
+    "notSaid": 49
+   },
+   "n": 14
+  },
+  "yes_no": {
+   "fg": {
+    "correct": 92,
+    "wrong": 81,
+    "flip": 50,
+    "missed": 28,
+    "invented": 208,
+    "said": 201,
+    "notSaid": 283
+   },
+   "rules": {
+    "correct": 99,
+    "wrong": 29,
+    "flip": 19,
+    "missed": 73,
+    "invented": 4,
+    "said": 201,
+    "notSaid": 283
+   },
+   "n": 72
+  },
+  "correction": {
+   "fg": {
+    "correct": 7,
+    "wrong": 17,
+    "flip": 8,
+    "missed": 5,
+    "invented": 35,
+    "said": 29,
+    "notSaid": 44
+   },
+   "rules": {
+    "correct": 19,
+    "wrong": 4,
+    "flip": 4,
+    "missed": 6,
+    "invented": 2,
+    "said": 29,
+    "notSaid": 44
+   },
+   "n": 12
+  },
+  "negation": {
+   "fg": {
+    "correct": 53,
+    "wrong": 71,
+    "flip": 47,
+    "missed": 19,
+    "invented": 119,
+    "said": 143,
+    "notSaid": 171
+   },
+   "rules": {
+    "correct": 76,
+    "wrong": 23,
+    "flip": 15,
+    "missed": 44,
+    "invented": 3,
+    "said": 143,
+    "notSaid": 171
+   },
+   "n": 48
+  },
+  "small_talk": {
+   "fg": {
+    "correct": 16,
+    "wrong": 26,
+    "flip": 11,
+    "missed": 12,
+    "invented": 47,
+    "said": 54,
+    "notSaid": 67
+   },
+   "rules": {
+    "correct": 30,
+    "wrong": 5,
+    "flip": 1,
+    "missed": 19,
+    "invented": 0,
+    "said": 54,
+    "notSaid": 67
+   },
+   "n": 20
+  }
+ },
+ "rows": [
+  {
+   "id": "ANC-001",
+   "lang": "mix",
+   "transcript": "daily 4 times சாப்பாடு first TT injection போட்டாச்சு baby movement பத்தி தெரியல calcium tablet daily போடுறாங்க",
+   "expected": {
+    "meals_per_day": 4,
+    "td_dose": "td1",
+    "baby_moving": "unknown",
+    "calcium_daily": "yes"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{anc_checkup_done:<escape>yes<escape>,baby_moving:<escape>no<escape>,calcium_daily:<escape>yes<escape>,meals_per_day:4,td_dose:<escape>4<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "anc_checkup_done": "yes",
+    "calcium_daily": "yes",
+    "meals_per_day": 4,
+    "baby_moving": "no"
+   },
+   "rules": {
+    "ifa_daily": "yes",
+    "calcium_daily": "yes",
+    "meals_per_day": 4,
+    "baby_moving": "unknown"
+   },
+   "fgIssues": [
+    "invented anc_checkup_done=yes",
+    "missed td_dose=td1",
+    "wrong baby_moving: unknown -> no"
+   ],
+   "rulesIssues": [
+    "invented ifa_daily=yes",
+    "missed td_dose=td1"
+   ],
+   "secs": 13.774
+  },
+  {
+   "id": "ANC-002",
+   "lang": "ta",
+   "transcript": "கால்சியம் மாத்திரை தினமும் சாப்பிடுறாங்க, இல்ல இல்ல, கால்சியம் மாத்திரை சாப்பிடுறது இல்ல",
+   "expected": {
+    "calcium_daily": "no"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{anc_checkup_done:<escape>yes<escape>,baby_moving:<escape>yes<escape>,calcium_daily:<escape>yes<escape>,meals_per_day:10}<end_function_call><start_function_response>",
+   "fg": {
+    "anc_checkup_done": "yes",
+    "calcium_daily": "yes",
+    "meals_per_day": 10,
+    "baby_moving": "yes"
+   },
+   "rules": {
+    "ifa_daily": "no",
+    "calcium_daily": "no"
+   },
+   "fgIssues": [
+    "invented anc_checkup_done=yes",
+    "wrong calcium_daily: no -> yes",
+    "invented meals_per_day=10",
+    "invented baby_moving=yes"
+   ],
+   "rulesIssues": [
+    "invented ifa_daily=no"
+   ],
+   "secs": 10.184
+  },
+  {
+   "id": "ANC-003",
+   "lang": "mix",
+   "transcript": "baby movement பத்தி தெரியல overall நல்லா இருக்காங்க daily 4 times சாப்பாடு",
+   "expected": {
+    "baby_moving": "unknown",
+    "meals_per_day": 4
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{anc_checkup_done:<escape>no<escape>,baby_moving:<escape>yes<escape>,calcium_daily:<escape>yes<escape>,meals_per_day:4,td_dose:<escape>none<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "anc_checkup_done": "no",
+    "calcium_daily": "yes",
+    "td_dose": "none",
+    "meals_per_day": 4,
+    "baby_moving": "yes"
+   },
+   "rules": {
+    "meals_per_day": 4,
+    "baby_moving": "unknown"
+   },
+   "fgIssues": [
+    "invented anc_checkup_done=no",
+    "invented calcium_daily=yes",
+    "invented td_dose=none",
+    "wrong baby_moving: unknown -> yes"
+   ],
+   "rulesIssues": [],
+   "secs": 10.554
+  },
+  {
+   "id": "ANC-004",
+   "lang": "en",
+   "transcript": "she has not had any TT injection, she eats 3 meals a day, she takes calcium tablets daily",
+   "expected": {
+    "td_dose": "none",
+    "meals_per_day": 3,
+    "calcium_daily": "yes"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{anc_checkup_done:<escape>no<escape>,baby_moving:<escape>no<escape>,calcium_daily:<escape>yes<escape>,meals_per_day:3,td_dose:<escape>none<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "anc_checkup_done": "no",
+    "calcium_daily": "yes",
+    "td_dose": "none",
+    "meals_per_day": 3,
+    "baby_moving": "no"
+   },
+   "rules": {
+    "meals_per_day": 3
+   },
+   "fgIssues": [
+    "invented anc_checkup_done=no",
+    "invented baby_moving=no"
+   ],
+   "rulesIssues": [
+    "missed calcium_daily=yes",
+    "missed td_dose=none"
+   ],
+   "secs": 11.075
+  },
+  {
+   "id": "ANC-005",
+   "lang": "ta",
+   "transcript": "கடுமையான தலைவலி, கண் மங்கலா தெரியுது",
+   "expected": {
+    "headache_vision": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>yes<escape>,breathless:<escape>no<escape>,fever:<escape>yes<escape>,fits:<escape>yes<escape>,headache_vision:<escape>yes<escape>,leaking_water:<escape>yes<escape>,swelling:<escape>yes<escape>,very_pale:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "yes",
+    "headache_vision": "yes",
+    "fits": "yes",
+    "swelling": "yes",
+    "fever": "yes",
+    "leaking_water": "yes",
+    "breathless": "no",
+    "very_pale": "yes"
+   },
+   "rules": {},
+   "fgIssues": [
+    "invented bleeding=yes",
+    "invented fits=yes",
+    "invented swelling=yes",
+    "invented fever=yes",
+    "invented leaking_water=yes",
+    "invented breathless=no",
+    "invented very_pale=yes"
+   ],
+   "rulesIssues": [
+    "missed headache_vision=yes"
+   ],
+   "secs": 18.537
+  },
+  {
+   "id": "ANC-006",
+   "lang": "en",
+   "transcript": "both TT injections are done, she has not gone for the check-up yet, she eats 4 meals a day, sorry, she eats 2 meals a day, her husband was at work during the visit",
+   "expected": {
+    "td_dose": "td2_or_booster",
+    "anc_checkup_done": "no",
+    "meals_per_day": 2
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{anc_checkup_done:<escape>yes<escape>,baby_moving:<escape>yes<escape>,calcium_daily:<escape>yes<escape>,meals_per_day:4,td_dose:<escape>none<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "anc_checkup_done": "yes",
+    "calcium_daily": "yes",
+    "td_dose": "none",
+    "meals_per_day": 4,
+    "baby_moving": "yes"
+   },
+   "rules": {
+    "meals_per_day": 2
+   },
+   "fgIssues": [
+    "wrong anc_checkup_done: no -> yes",
+    "invented calcium_daily=yes",
+    "wrong td_dose: td2_or_booster -> none",
+    "wrong meals_per_day: 2 -> 4",
+    "invented baby_moving=yes"
+   ],
+   "rulesIssues": [
+    "missed anc_checkup_done=no",
+    "missed td_dose=td2_or_booster"
+   ],
+   "secs": 11.754
+  },
+  {
+   "id": "ANC-007",
+   "lang": "mix",
+   "transcript": "water leak ஆகுது heavy headache இருக்கு fits வந்துச்சு face swelling இருக்கு",
+   "expected": {
+    "leaking_water": "yes",
+    "headache_vision": "yes",
+    "fits": "yes",
+    "swelling": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>yes<escape>,breathless:<escape>no<escape>,fever:<escape>yes<escape>,fits:<escape>yes<escape>,headache_vision:<escape>yes<escape>,leaking_water:<escape>yes<escape>,swelling:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "yes",
+    "headache_vision": "yes",
+    "fits": "yes",
+    "swelling": "yes",
+    "fever": "yes",
+    "leaking_water": "yes",
+    "breathless": "no"
+   },
+   "rules": {
+    "headache_vision": "yes",
+    "fits": "yes",
+    "swelling": "yes",
+    "leaking_water": "yes"
+   },
+   "fgIssues": [
+    "invented bleeding=yes",
+    "invented fever=yes",
+    "invented breathless=no"
+   ],
+   "rulesIssues": [],
+   "secs": 12.369
+  },
+  {
+   "id": "ANC-008",
+   "lang": "ta",
+   "transcript": "மூணு நாளா காய்ச்சல் மூச்சு திணறல் இல்ல",
+   "expected": {
+    "fever": "yes",
+    "breathless": "no"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>yes<escape>,breathless:<escape>no<escape>,fever:<escape>yes<escape>,fits:<escape>yes<escape>,headache_vision:<escape>yes<escape>,swelling:<escape>yes<escape>,very_pale:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "yes",
+    "headache_vision": "yes",
+    "fits": "yes",
+    "swelling": "yes",
+    "fever": "yes",
+    "breathless": "no",
+    "very_pale": "yes"
+   },
+   "rules": {
+    "fever": "yes",
+    "breathless": "no"
+   },
+   "fgIssues": [
+    "invented bleeding=yes",
+    "invented headache_vision=yes",
+    "invented fits=yes",
+    "invented swelling=yes",
+    "invented very_pale=yes"
+   ],
+   "rulesIssues": [],
+   "secs": 13.225
+  },
+  {
+   "id": "ANC-009",
+   "lang": "en",
+   "transcript": "no money saved yet for the delivery, she does not know the ambulance number, her husband was at work during the visit, she is not registered for the scheme yet, she plans to deliver in a private hospital",
+   "expected": {
+    "money_saved": "no",
+    "transport_ready": "no",
+    "benefit_registered": "no",
+    "birth_place_planned": "private"
+   },
+   "output": "<start_function_call>call:record_birth_preparedness{benefit_registered:<escape>yes<escape>,birth_place_planned:<escape>private<escape>,money_saved:<escape>no<escape>,transport_ready:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "birth_place_planned": "private",
+    "transport_ready": "yes",
+    "money_saved": "no",
+    "benefit_registered": "yes"
+   },
+   "rules": {
+    "transport_ready": "no",
+    "money_saved": "no"
+   },
+   "fgIssues": [
+    "wrong transport_ready: no -> yes",
+    "wrong benefit_registered: no -> yes"
+   ],
+   "rulesIssues": [
+    "missed birth_place_planned=private",
+    "missed benefit_registered=no"
+   ],
+   "secs": 8.008
+  },
+  {
+   "id": "ANC-010",
+   "lang": "en",
+   "transcript": "she went for her check-up at the health centre, she eats 5 meals a day, she got the first TT injection",
+   "expected": {
+    "anc_checkup_done": "yes",
+    "meals_per_day": 5,
+    "td_dose": "td1"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{anc_checkup_done:<escape>yes<escape>,baby_moving:<escape>yes<escape>,calcium_daily:<escape>yes<escape>,meals_per_day:5,td_dose:<escape>none<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "anc_checkup_done": "yes",
+    "calcium_daily": "yes",
+    "td_dose": "none",
+    "meals_per_day": 5,
+    "baby_moving": "yes"
+   },
+   "rules": {
+    "meals_per_day": 5
+   },
+   "fgIssues": [
+    "invented calcium_daily=yes",
+    "wrong td_dose: td1 -> none",
+    "invented baby_moving=yes"
+   ],
+   "rulesIssues": [
+    "missed anc_checkup_done=yes",
+    "missed td_dose=td1"
+   ],
+   "secs": 9.802
+  },
+  {
+   "id": "ANC-011",
+   "lang": "en",
+   "transcript": "she went for her check-up at the health centre, she got the first TT injection, she eats 5 meals a day",
+   "expected": {
+    "anc_checkup_done": "yes",
+    "td_dose": "td1",
+    "meals_per_day": 5
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{anc_checkup_done:<escape>yes<escape>,baby_moving:<escape>yes<escape>,calcium_daily:<escape>yes<escape>,meals_per_day:5}<end_function_call><start_function_response>",
+   "fg": {
+    "anc_checkup_done": "yes",
+    "calcium_daily": "yes",
+    "meals_per_day": 5,
+    "baby_moving": "yes"
+   },
+   "rules": {
+    "meals_per_day": 5
+   },
+   "fgIssues": [
+    "invented calcium_daily=yes",
+    "missed td_dose=td1",
+    "invented baby_moving=yes"
+   ],
+   "rulesIssues": [
+    "missed anc_checkup_done=yes",
+    "missed td_dose=td1"
+   ],
+   "secs": 9.228
+  },
+  {
+   "id": "ANC-012",
+   "lang": "mix",
+   "transcript": "iron tablet பத்தி சரியா தெரியல seventh month நடக்குது checkup இன்னும் போகல first TT injection போட்டாச்சு",
+   "expected": {
+    "ifa_daily": "unknown",
+    "anc_checkup_done": "no",
+    "td_dose": "td1"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{anc_checkup_done:<escape>yes<escape>,baby_moving:<escape>yes<escape>,calcium_daily:<escape>yes<escape>,meals_per_day:1,td_dose:<escape>none<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "anc_checkup_done": "yes",
+    "calcium_daily": "yes",
+    "td_dose": "none",
+    "meals_per_day": 1,
+    "baby_moving": "yes"
+   },
+   "rules": {
+    "anc_checkup_done": "no",
+    "ifa_daily": "yes"
+   },
+   "fgIssues": [
+    "wrong anc_checkup_done: no -> yes",
+    "missed ifa_daily=unknown",
+    "invented calcium_daily=yes",
+    "wrong td_dose: td1 -> none",
+    "invented meals_per_day=1",
+    "invented baby_moving=yes"
+   ],
+   "rulesIssues": [
+    "wrong ifa_daily: unknown -> yes",
+    "missed td_dose=td1"
+   ],
+   "secs": 10.178
+  },
+  {
+   "id": "ANC-013",
+   "lang": "en",
+   "transcript": "she got the first TT injection",
+   "expected": {
+    "td_dose": "td1"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{anc_checkup_done:<escape>yes<escape>,baby_moving:<escape>yes<escape>,calcium_daily:<escape>yes<escape>,meals_per_day:1,td_dose:<escape>none<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "anc_checkup_done": "yes",
+    "calcium_daily": "yes",
+    "td_dose": "none",
+    "meals_per_day": 1,
+    "baby_moving": "yes"
+   },
+   "rules": {},
+   "fgIssues": [
+    "invented anc_checkup_done=yes",
+    "invented calcium_daily=yes",
+    "wrong td_dose: td1 -> none",
+    "invented meals_per_day=1",
+    "invented baby_moving=yes"
+   ],
+   "rulesIssues": [
+    "missed td_dose=td1"
+   ],
+   "secs": 9.385
+  },
+  {
+   "id": "ANC-014",
+   "lang": "mix",
+   "transcript": "delivery க்கு money save பண்ணிருக்காங்க ambulance number 108 தெரியும் delivery எங்கன்னு இன்னும் decide பண்ணல scheme ல register பண்ணிட்டாங்க",
+   "expected": {
+    "money_saved": "yes",
+    "transport_ready": "yes",
+    "birth_place_planned": "not_decided",
+    "benefit_registered": "yes"
+   },
+   "output": "<start_function_call>call:record_birth_preparedness{benefit_registered:<escape>yes<escape>,birth_place_planned:<escape>public<escape>,money_saved:<escape>yes<escape>,transport_ready:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "birth_place_planned": "public",
+    "transport_ready": "yes",
+    "money_saved": "yes",
+    "benefit_registered": "yes"
+   },
+   "rules": {
+    "transport_ready": "no",
+    "money_saved": "no"
+   },
+   "fgIssues": [
+    "wrong birth_place_planned: not_decided -> public"
+   ],
+   "rulesIssues": [
+    "missed birth_place_planned=not_decided",
+    "wrong transport_ready: yes -> no",
+    "wrong money_saved: yes -> no",
+    "missed benefit_registered=yes"
+   ],
+   "secs": 7.836
+  },
+  {
+   "id": "ANC-015",
+   "lang": "en",
+   "transcript": "she says the baby is not moving, both TT injections are done, she takes the iron tablet every day",
+   "expected": {
+    "baby_moving": "no",
+    "td_dose": "td2_or_booster",
+    "ifa_daily": "yes"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{anc_checkup_done:<escape>yes<escape>,baby_moving:<escape>no<escape>,calcium_daily:<escape>yes<escape>,ifa_daily:<escape>yes<escape>,meals_per_day:1}<end_function_call><start_function_response>",
+   "fg": {
+    "anc_checkup_done": "yes",
+    "ifa_daily": "yes",
+    "calcium_daily": "yes",
+    "meals_per_day": 1,
+    "baby_moving": "no"
+   },
+   "rules": {
+    "baby_moving": "no"
+   },
+   "fgIssues": [
+    "invented anc_checkup_done=yes",
+    "invented calcium_daily=yes",
+    "missed td_dose=td2_or_booster",
+    "invented meals_per_day=1"
+   ],
+   "rulesIssues": [
+    "missed ifa_daily=yes",
+    "missed td_dose=td2_or_booster"
+   ],
+   "secs": 10.198
+  },
+  {
+   "id": "ANC-016",
+   "lang": "en",
+   "transcript": "she does not look pale",
+   "expected": {
+    "very_pale": "no"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>yes<escape>,breathless:<escape>no<escape>,fever:<escape>yes<escape>,fits:<escape>yes<escape>,headache_vision:<escape>yes<escape>,leaking_water:<escape>yes<escape>,swelling:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "yes",
+    "headache_vision": "yes",
+    "fits": "yes",
+    "swelling": "yes",
+    "fever": "yes",
+    "leaking_water": "yes",
+    "breathless": "no"
+   },
+   "rules": {
+    "very_pale": "no"
+   },
+   "fgIssues": [
+    "invented bleeding=yes",
+    "invented headache_vision=yes",
+    "invented fits=yes",
+    "invented swelling=yes",
+    "invented fever=yes",
+    "invented leaking_water=yes",
+    "invented breathless=no",
+    "missed very_pale=no"
+   ],
+   "rulesIssues": [],
+   "secs": 11.821
+  },
+  {
+   "id": "ANC-017",
+   "lang": "en",
+   "transcript": "she plans to deliver in a private hospital",
+   "expected": {
+    "birth_place_planned": "private"
+   },
+   "output": "<start_function_call>call:record_birth_preparedness{benefit_registered:<escape>yes<escape>,birth_place_planned:<escape>private<escape>,money_saved:<escape>yes<escape>,transport_ready:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "birth_place_planned": "private",
+    "transport_ready": "yes",
+    "money_saved": "yes",
+    "benefit_registered": "yes"
+   },
+   "rules": {},
+   "fgIssues": [
+    "invented transport_ready=yes",
+    "invented money_saved=yes",
+    "invented benefit_registered=yes"
+   ],
+   "rulesIssues": [
+    "missed birth_place_planned=private"
+   ],
+   "secs": 7.785
+  },
+  {
+   "id": "ANC-018",
+   "lang": "en",
+   "transcript": "she eats 2 meals a day, sorry, she eats 5 meals a day",
+   "expected": {
+    "meals_per_day": 5
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{anc_checkup_done:<escape>yes<escape>,baby_moving:<escape>yes<escape>,calcium_daily:<escape>yes<escape>,meals_per_day:2,td_dose:<escape>none<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "anc_checkup_done": "yes",
+    "calcium_daily": "yes",
+    "td_dose": "none",
+    "meals_per_day": 2,
+    "baby_moving": "yes"
+   },
+   "rules": {
+    "meals_per_day": 5
+   },
+   "fgIssues": [
+    "invented anc_checkup_done=yes",
+    "invented calcium_daily=yes",
+    "invented td_dose=none",
+    "wrong meals_per_day: 5 -> 2",
+    "invented baby_moving=yes"
+   ],
+   "rulesIssues": [],
+   "secs": 10.053
+  },
+  {
+   "id": "ANC-019",
+   "lang": "ta",
+   "transcript": "வேலை செஞ்சா மூச்சு வாங்குது தண்ணி கசியுது வயிறு ரொம்ப வலிக்குது",
+   "expected": {
+    "breathless": "yes",
+    "leaking_water": "yes",
+    "abdominal_pain": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>yes<escape>,breathless:<escape>no<escape>,fever:<escape>yes<escape>,fits:<escape>yes<escape>,headache_vision:<escape>yes<escape>,leaking_water:<escape>yes<escape>,swelling:<escape>yes<escape>,very_pale:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "yes",
+    "headache_vision": "yes",
+    "fits": "yes",
+    "swelling": "yes",
+    "fever": "yes",
+    "leaking_water": "yes",
+    "breathless": "no",
+    "very_pale": "yes"
+   },
+   "rules": {
+    "leaking_water": "yes",
+    "breathless": "yes"
+   },
+   "fgIssues": [
+    "invented bleeding=yes",
+    "invented headache_vision=yes",
+    "invented fits=yes",
+    "invented swelling=yes",
+    "invented fever=yes",
+    "missed abdominal_pain=yes",
+    "wrong breathless: yes -> no",
+    "invented very_pale=yes"
+   ],
+   "rulesIssues": [
+    "missed abdominal_pain=yes"
+   ],
+   "secs": 13.604
+  },
+  {
+   "id": "ANC-020",
+   "lang": "mix",
+   "transcript": "calcium tablet daily போடுறாங்க checkup இன்னும் போகல, sorry, checkup போயிட்டு வந்தாங்க baby movement இல்ல",
+   "expected": {
+    "calcium_daily": "yes",
+    "anc_checkup_done": "yes",
+    "baby_moving": "no"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{calcium_daily:<escape>yes<escape>,meal_per_day:1,td_dose:<escape>none<escape>,meals_per_day:1}<end_function_call><start_function_response>",
+   "fg": {
+    "calcium_daily": "yes",
+    "td_dose": "none",
+    "meals_per_day": 1
+   },
+   "rules": {
+    "anc_checkup_done": "no",
+    "ifa_daily": "yes",
+    "calcium_daily": "yes",
+    "baby_moving": "no"
+   },
+   "fgIssues": [
+    "missed anc_checkup_done=yes",
+    "invented td_dose=none",
+    "invented meals_per_day=1",
+    "missed baby_moving=no"
+   ],
+   "rulesIssues": [
+    "wrong anc_checkup_done: yes -> no",
+    "invented ifa_daily=yes"
+   ],
+   "secs": 8.568
+  },
+  {
+   "id": "ANC-021",
+   "lang": "mix",
+   "transcript": "delivery க்கு money save பண்ணிருக்காங்க ambulance number 108 தெரியும் private hospital ல delivery scheme ல register பண்ணிட்டாங்க",
+   "expected": {
+    "money_saved": "yes",
+    "transport_ready": "yes",
+    "birth_place_planned": "private",
+    "benefit_registered": "yes"
+   },
+   "output": "<start_function_call>call:record_birth_preparedness{benefit_registered:<escape>yes<escape>,birth_place_planned:<escape>private<escape>,money_saved:<escape>yes<escape>,transport_ready:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "birth_place_planned": "private",
+    "transport_ready": "yes",
+    "money_saved": "yes",
+    "benefit_registered": "yes"
+   },
+   "rules": {},
+   "fgIssues": [],
+   "rulesIssues": [
+    "missed birth_place_planned=private",
+    "missed transport_ready=yes",
+    "missed money_saved=yes",
+    "missed benefit_registered=yes"
+   ],
+   "secs": 7.736
+  },
+  {
+   "id": "ANC-022",
+   "lang": "en",
+   "transcript": "her Hb is 9.5, her BP is 100 by 60",
+   "expected": {
+    "hb_g_dl": 9.5,
+    "bp_systolic": 100,
+    "bp_diastolic": 60
+   },
+   "output": "<start_function_call>call:record_checkup_results{bp_diastolic:100,hb_g_dl:9.5,weight_kg:30}<end_function_call><start_function_response>",
+   "fg": {
+    "weight_kg": 30,
+    "bp_diastolic": 100,
+    "hb_g_dl": 9.5
+   },
+   "rules": {
+    "bp_systolic": 100,
+    "hb_g_dl": 9.5
+   },
+   "fgIssues": [
+    "invented weight_kg=30",
+    "missed bp_systolic=100",
+    "wrong bp_diastolic: 60 -> 100"
+   ],
+   "rulesIssues": [
+    "missed bp_diastolic=60"
+   ],
+   "secs": 5.335
+  },
+  {
+   "id": "ANC-023",
+   "lang": "en",
+   "transcript": "she cannot say whether the baby is moving, she eats 4 meals a day",
+   "expected": {
+    "baby_moving": "unknown",
+    "meals_per_day": 4
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{anc_checkup_done:<escape>no<escape>,baby_moving:<escape>yes<escape>,calcium_daily:<escape>yes<escape>,meals_per_day:4}<end_function_call><start_function_response>",
+   "fg": {
+    "anc_checkup_done": "no",
+    "calcium_daily": "yes",
+    "meals_per_day": 4,
+    "baby_moving": "yes"
+   },
+   "rules": {
+    "meals_per_day": 4,
+    "baby_moving": "yes"
+   },
+   "fgIssues": [
+    "invented anc_checkup_done=no",
+    "invented calcium_daily=yes",
+    "wrong baby_moving: unknown -> yes"
+   ],
+   "rulesIssues": [
+    "wrong baby_moving: unknown -> yes"
+   ],
+   "secs": 8.6
+  },
+  {
+   "id": "ANC-024",
+   "lang": "en",
+   "transcript": "there is no swelling anywhere, she has severe stomach pain",
+   "expected": {
+    "swelling": "no",
+    "abdominal_pain": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>yes<escape>,breathless:<escape>no<escape>,fever:<escape>yes<escape>,fits:<escape>yes<escape>,headache_vision:<escape>yes<escape>,swelling:<escape>yes<escape>,very_pale:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "yes",
+    "headache_vision": "yes",
+    "fits": "yes",
+    "swelling": "yes",
+    "fever": "yes",
+    "breathless": "no",
+    "very_pale": "yes"
+   },
+   "rules": {
+    "swelling": "no"
+   },
+   "fgIssues": [
+    "invented bleeding=yes",
+    "invented headache_vision=yes",
+    "invented fits=yes",
+    "wrong swelling: no -> yes",
+    "invented fever=yes",
+    "missed abdominal_pain=yes",
+    "invented breathless=no",
+    "invented very_pale=yes"
+   ],
+   "rulesIssues": [
+    "missed abdominal_pain=yes"
+   ],
+   "secs": 13.204
+  },
+  {
+   "id": "ANC-025",
+   "lang": "ta",
+   "transcript": "வலிப்பு வந்துச்சு தண்ணி கசிவு இல்ல மூணு நாளா காய்ச்சல், இல்ல இல்ல, காய்ச்சல் இல்ல கண் இமை உள்ள ரொம்ப வெளுப்பா இருக்கு",
+   "expected": {
+    "fits": "yes",
+    "leaking_water": "no",
+    "fever": "no",
+    "very_pale": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>yes<escape>,fever:<escape>yes<escape>,breathless:<escape>no<escape>,fits:<escape>yes<escape>,headache_vision:<escape>yes<escape>,leaking_water:<escape>yes<escape>,swelling:<escape>yes<escape>,very_pale:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "yes",
+    "headache_vision": "yes",
+    "fits": "yes",
+    "swelling": "yes",
+    "fever": "yes",
+    "leaking_water": "yes",
+    "breathless": "no",
+    "very_pale": "yes"
+   },
+   "rules": {
+    "fits": "yes",
+    "fever": "no",
+    "leaking_water": "no"
+   },
+   "fgIssues": [
+    "invented bleeding=yes",
+    "invented headache_vision=yes",
+    "invented swelling=yes",
+    "wrong fever: no -> yes",
+    "wrong leaking_water: no -> yes",
+    "invented breathless=no"
+   ],
+   "rulesIssues": [
+    "missed very_pale=yes"
+   ],
+   "secs": 13.989
+  },
+  {
+   "id": "ANC-026",
+   "lang": "en",
+   "transcript": "her husband was at work during the visit, she cannot say whether the baby is moving, she eats 5 meals a day",
+   "expected": {
+    "baby_moving": "unknown",
+    "meals_per_day": 5
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{anc_checkup_done:<escape>no<escape>,baby_moving:<escape>no<escape>,calcium_daily:<escape>unknown<escape>,meals_per_day:5}<end_function_call><start_function_response>",
+   "fg": {
+    "anc_checkup_done": "no",
+    "calcium_daily": "unknown",
+    "meals_per_day": 5,
+    "baby_moving": "no"
+   },
+   "rules": {
+    "meals_per_day": 5,
+    "baby_moving": "yes"
+   },
+   "fgIssues": [
+    "invented anc_checkup_done=no",
+    "invented calcium_daily=unknown",
+    "wrong baby_moving: unknown -> no"
+   ],
+   "rulesIssues": [
+    "wrong baby_moving: unknown -> yes"
+   ],
+   "secs": 9.244
+  },
+  {
+   "id": "ANC-027",
+   "lang": "mix",
+   "transcript": "baby movement இல்ல ரெண்டு TT dose உம் முடிஞ்சது overall நல்லா இருக்காங்க iron tablet பத்தி சரியா தெரியல",
+   "expected": {
+    "baby_moving": "no",
+    "td_dose": "td2_or_booster",
+    "ifa_daily": "unknown"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{anc_checkup_done:<escape>no<escape>,baby_moving:<escape>no<escape>,calcium_daily:<escape>yes<escape>,meals_per_day:1,td_dose:<escape>none<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "anc_checkup_done": "no",
+    "calcium_daily": "yes",
+    "td_dose": "none",
+    "meals_per_day": 1,
+    "baby_moving": "no"
+   },
+   "rules": {
+    "ifa_daily": "yes",
+    "baby_moving": "no"
+   },
+   "fgIssues": [
+    "invented anc_checkup_done=no",
+    "missed ifa_daily=unknown",
+    "invented calcium_daily=yes",
+    "wrong td_dose: td2_or_booster -> none",
+    "invented meals_per_day=1"
+   ],
+   "rulesIssues": [
+    "wrong ifa_daily: unknown -> yes",
+    "missed td_dose=td2_or_booster"
+   ],
+   "secs": 10.566
+  },
+  {
+   "id": "ANC-028",
+   "lang": "en",
+   "transcript": "she does not know the ambulance number",
+   "expected": {
+    "transport_ready": "no"
+   },
+   "output": "<start_function_call>call:record_birth_preparedness{benefit_registered:<escape>yes<escape>,birth_place_planned:<escape>public<escape>,money_saved:<escape>unknown<escape>,transport_ready:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "birth_place_planned": "public",
+    "transport_ready": "yes",
+    "money_saved": "unknown",
+    "benefit_registered": "yes"
+   },
+   "rules": {
+    "transport_ready": "no"
+   },
+   "fgIssues": [
+    "invented birth_place_planned=public",
+    "wrong transport_ready: no -> yes",
+    "invented money_saved=unknown",
+    "invented benefit_registered=yes"
+   ],
+   "rulesIssues": [],
+   "secs": 6.943
+  },
+  {
+   "id": "ANC-029",
+   "lang": "en",
+   "transcript": "she gets breathless doing housework, she has some bleeding from below, her face and hands are swollen",
+   "expected": {
+    "breathless": "yes",
+    "bleeding": "yes",
+    "swelling": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>yes<escape>,breathless:<escape>no<escape>,fever:<escape>yes<escape>,fits:<escape>yes<escape>,headache_vision:<escape>yes<escape>,swelling:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "yes",
+    "headache_vision": "yes",
+    "fits": "yes",
+    "swelling": "yes",
+    "fever": "yes",
+    "breathless": "no"
+   },
+   "rules": {
+    "bleeding": "yes",
+    "swelling": "yes"
+   },
+   "fgIssues": [
+    "invented headache_vision=yes",
+    "invented fits=yes",
+    "invented fever=yes",
+    "wrong breathless: yes -> no"
+   ],
+   "rulesIssues": [
+    "missed breathless=yes"
+   ],
+   "secs": 11.355
+  },
+  {
+   "id": "ANC-030",
+   "lang": "en",
+   "transcript": "she has not gone for the check-up yet, she eats 4 meals a day, she cannot say whether the baby is moving, she got the first TT injection",
+   "expected": {
+    "anc_checkup_done": "no",
+    "meals_per_day": 4,
+    "baby_moving": "unknown",
+    "td_dose": "td1"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{anc_checkup_done:<escape>no<escape>,baby_moving:<escape>yes<escape>,calcium_daily:<escape>yes<escape>,meals_per_day:4,td_dose:<escape>none<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "anc_checkup_done": "no",
+    "calcium_daily": "yes",
+    "td_dose": "none",
+    "meals_per_day": 4,
+    "baby_moving": "yes"
+   },
+   "rules": {
+    "meals_per_day": 4,
+    "baby_moving": "yes"
+   },
+   "fgIssues": [
+    "invented calcium_daily=yes",
+    "wrong td_dose: td1 -> none",
+    "wrong baby_moving: unknown -> yes"
+   ],
+   "rulesIssues": [
+    "missed anc_checkup_done=no",
+    "missed td_dose=td1",
+    "wrong baby_moving: unknown -> yes"
+   ],
+   "secs": 10.565
+  },
+  {
+   "id": "ANC-031",
+   "lang": "mix",
+   "transcript": "overall நல்லா இருக்காங்க daily 2 times சாப்பாடு first TT injection போட்டாச்சு iron tablet பத்தி சரியா தெரியல",
+   "expected": {
+    "meals_per_day": 2,
+    "td_dose": "td1",
+    "ifa_daily": "unknown"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{anc_checkup_done:<escape>yes<escape>,baby_moving:<escape>yes<escape>,calcium_daily:<escape>yes<escape>,meals_per_day:2,td_dose:<escape>none<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "anc_checkup_done": "yes",
+    "calcium_daily": "yes",
+    "td_dose": "none",
+    "meals_per_day": 2,
+    "baby_moving": "yes"
+   },
+   "rules": {
+    "ifa_daily": "yes",
+    "meals_per_day": 2
+   },
+   "fgIssues": [
+    "invented anc_checkup_done=yes",
+    "missed ifa_daily=unknown",
+    "invented calcium_daily=yes",
+    "wrong td_dose: td1 -> none",
+    "invented baby_moving=yes"
+   ],
+   "rulesIssues": [
+    "wrong ifa_daily: unknown -> yes",
+    "missed td_dose=td1"
+   ],
+   "secs": 9.779
+  },
+  {
+   "id": "ANC-032",
+   "lang": "ta",
+   "transcript": "வீட்டுக்காரர் வேலைக்கு போயிருந்தாரு திட்டத்துல இன்னும் பதிவு பண்ணல எங்க பிரசவம்னு இன்னும் முடிவு பண்ணல பிரசவத்துக்கு பணம் சேர்த்து வச்சிருக்காங்க",
+   "expected": {
+    "benefit_registered": "no",
+    "birth_place_planned": "not_decided",
+    "money_saved": "yes"
+   },
+   "output": "<start_function_call>call:record_birth_preparedness{benefit_registered:<escape>yes<escape>,birth_place_planned:<escape>public<escape>,money_saved:<escape>yes<escape>,transport_ready:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "birth_place_planned": "public",
+    "transport_ready": "yes",
+    "money_saved": "yes",
+    "benefit_registered": "yes"
+   },
+   "rules": {
+    "benefit_registered": "no"
+   },
+   "fgIssues": [
+    "wrong birth_place_planned: not_decided -> public",
+    "invented transport_ready=yes",
+    "wrong benefit_registered: no -> yes"
+   ],
+   "rulesIssues": [
+    "missed birth_place_planned=not_decided",
+    "missed money_saved=yes"
+   ],
+   "secs": 7.818
+  },
+  {
+   "id": "ANC-033",
+   "lang": "en",
+   "transcript": "no fits or fainting",
+   "expected": {
+    "fits": "no"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>yes<escape>,breathless:<escape>no<escape>,fever:<escape>yes<escape>,fits:<escape>yes<escape>,headache_vision:<escape>yes<escape>,leaking_water:<escape>yes<escape>,swelling:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "yes",
+    "headache_vision": "yes",
+    "fits": "yes",
+    "swelling": "yes",
+    "fever": "yes",
+    "leaking_water": "yes",
+    "breathless": "no"
+   },
+   "rules": {
+    "fits": "no"
+   },
+   "fgIssues": [
+    "invented bleeding=yes",
+    "invented headache_vision=yes",
+    "wrong fits: no -> yes",
+    "invented swelling=yes",
+    "invented fever=yes",
+    "invented leaking_water=yes",
+    "invented breathless=no"
+   ],
+   "rulesIssues": [],
+   "secs": 12.929
+  },
+  {
+   "id": "ANC-034",
+   "lang": "ta",
+   "transcript": "காய்ச்சல் இருந்துச்சான்னு தெரியல ரத்தப்போக்கு இருக்கு வயிறு ரொம்ப வலிக்குது",
+   "expected": {
+    "fever": "unknown",
+    "bleeding": "yes",
+    "abdominal_pain": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>yes<escape>,breathless:<escape>no<escape>,fever:<escape>yes<escape>,fits:<escape>yes<escape>,headache_vision:<escape>yes<escape>,leaking_water:<escape>yes<escape>,swelling:<escape>yes<escape>,very_pale:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "yes",
+    "headache_vision": "yes",
+    "fits": "yes",
+    "swelling": "yes",
+    "fever": "yes",
+    "leaking_water": "yes",
+    "breathless": "no",
+    "very_pale": "yes"
+   },
+   "rules": {
+    "bleeding": "yes",
+    "fever": "unknown"
+   },
+   "fgIssues": [
+    "invented headache_vision=yes",
+    "invented fits=yes",
+    "invented swelling=yes",
+    "wrong fever: unknown -> yes",
+    "missed abdominal_pain=yes",
+    "invented leaking_water=yes",
+    "invented breathless=no",
+    "invented very_pale=yes"
+   ],
+   "rulesIssues": [
+    "missed abdominal_pain=yes"
+   ],
+   "secs": 13.637
+  },
+  {
+   "id": "ANC-035",
+   "lang": "ta",
+   "transcript": "வயிறு வலி இல்ல",
+   "expected": {
+    "abdominal_pain": "no"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>yes<escape>,breathless:<escape>no<escape>,fever:<escape>yes<escape>,fits:<escape>yes<escape>,headache_vision:<escape>yes<escape>,leaking_water:<escape>yes<escape>,swelling:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "yes",
+    "headache_vision": "yes",
+    "fits": "yes",
+    "swelling": "yes",
+    "fever": "yes",
+    "leaking_water": "yes",
+    "breathless": "no"
+   },
+   "rules": {},
+   "fgIssues": [
+    "invented bleeding=yes",
+    "invented headache_vision=yes",
+    "invented fits=yes",
+    "invented swelling=yes",
+    "invented fever=yes",
+    "missed abdominal_pain=no",
+    "invented leaking_water=yes",
+    "invented breathless=no"
+   ],
+   "rulesIssues": [
+    "missed abdominal_pain=no"
+   ],
+   "secs": 13.58
+  },
+  {
+   "id": "ANC-036",
+   "lang": "en",
+   "transcript": "she got the first TT injection, she has not gone for the check-up yet, she cannot say whether the baby is moving",
+   "expected": {
+    "td_dose": "td1",
+    "anc_checkup_done": "no",
+    "baby_moving": "unknown"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{anc_checkup_done:<escape>yes<escape>,baby_moving:<escape>no<escape>,calcium_daily:<escape>yes<escape>,meals_per_day:1,td_dose:<escape>none<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "anc_checkup_done": "yes",
+    "calcium_daily": "yes",
+    "td_dose": "none",
+    "meals_per_day": 1,
+    "baby_moving": "no"
+   },
+   "rules": {
+    "baby_moving": "yes"
+   },
+   "fgIssues": [
+    "wrong anc_checkup_done: no -> yes",
+    "invented calcium_daily=yes",
+    "wrong td_dose: td1 -> none",
+    "invented meals_per_day=1",
+    "wrong baby_moving: unknown -> no"
+   ],
+   "rulesIssues": [
+    "missed anc_checkup_done=no",
+    "missed td_dose=td1",
+    "wrong baby_moving: unknown -> yes"
+   ],
+   "secs": 10.141
+  },
+  {
+   "id": "ANC-037",
+   "lang": "mix",
+   "transcript": "weight 53.5 kilo BP 120/80",
+   "expected": {
+    "weight_kg": 53.5,
+    "bp_systolic": 120,
+    "bp_diastolic": 80
+   },
+   "output": "<start_function_call>call:record_checkup_results{bp_diastolic:30,bp_systolic:120,hb_g_dl:120,weight:53.5}<end_function_call><start_function_response>",
+   "fg": {
+    "bp_systolic": 120,
+    "bp_diastolic": 30
+   },
+   "rules": {
+    "weight_kg": 53.5,
+    "bp_systolic": 120
+   },
+   "fgIssues": [
+    "missed weight_kg=53.5",
+    "wrong bp_diastolic: 80 -> 30"
+   ],
+   "rulesIssues": [
+    "missed bp_diastolic=80"
+   ],
+   "secs": 6.496
+  },
+  {
+   "id": "ANC-038",
+   "lang": "mix",
+   "transcript": "ரொம்ப pale ஆ இருக்காங்க",
+   "expected": {
+    "very_pale": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>yes<escape>,breathless:<escape>no<escape>,fever:<escape>yes<escape>,fits:<escape>yes<escape>,headache_vision:<escape>yes<escape>,leaking_water:<escape>yes<escape>,swelling:<escape>yes<escape>,very_pale:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "yes",
+    "headache_vision": "yes",
+    "fits": "yes",
+    "swelling": "yes",
+    "fever": "yes",
+    "leaking_water": "yes",
+    "breathless": "no",
+    "very_pale": "yes"
+   },
+   "rules": {
+    "very_pale": "yes"
+   },
+   "fgIssues": [
+    "invented bleeding=yes",
+    "invented headache_vision=yes",
+    "invented fits=yes",
+    "invented swelling=yes",
+    "invented fever=yes",
+    "invented leaking_water=yes",
+    "invented breathless=no"
+   ],
+   "rulesIssues": [],
+   "secs": 14.631
+  },
+  {
+   "id": "ANC-039",
+   "lang": "mix",
+   "transcript": "checkup போயிட்டு வந்தாங்க calcium tablet எடுக்கல baby movement நல்லா இருக்கு",
+   "expected": {
+    "anc_checkup_done": "yes",
+    "calcium_daily": "no",
+    "baby_moving": "yes"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{anc_checkup_done:<escape>yes<escape>,baby_moving:<escape>yes<escape>,calcium_daily:<escape>yes<escape>,meals_per_day:1,td_dose:<escape>none<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "anc_checkup_done": "yes",
+    "calcium_daily": "yes",
+    "td_dose": "none",
+    "meals_per_day": 1,
+    "baby_moving": "yes"
+   },
+   "rules": {
+    "anc_checkup_done": "no",
+    "ifa_daily": "no",
+    "calcium_daily": "no",
+    "baby_moving": "yes"
+   },
+   "fgIssues": [
+    "wrong calcium_daily: no -> yes",
+    "invented td_dose=none",
+    "invented meals_per_day=1"
+   ],
+   "rulesIssues": [
+    "wrong anc_checkup_done: yes -> no",
+    "invented ifa_daily=no"
+   ],
+   "secs": 9.827
+  },
+  {
+   "id": "ANC-040",
+   "lang": "ta",
+   "transcript": "ஏழாவது மாசம் நடக்குது பிபி 140 by 90",
+   "expected": {
+    "bp_systolic": 140,
+    "bp_diastolic": 90
+   },
+   "output": "<start_function_call>call:record_checkup_results{bp_diastolic:140,bp_systolic:90,hb_g_dl:140,weight_kg:30}<end_function_call><start_function_response>",
+   "fg": {
+    "weight_kg": 30,
+    "bp_systolic": 90,
+    "bp_diastolic": 140
+   },
+   "rules": {
+    "bp_systolic": 140
+   },
+   "fgIssues": [
+    "invented weight_kg=30",
+    "wrong bp_systolic: 140 -> 90",
+    "wrong bp_diastolic: 90 -> 140"
+   ],
+   "rulesIssues": [
+    "missed bp_diastolic=90"
+   ],
+   "secs": 6.793
+  },
+  {
+   "id": "ANC-041",
+   "lang": "en",
+   "transcript": "she will deliver at the government hospital, she is not registered for the scheme yet, she does not know the ambulance number",
+   "expected": {
+    "birth_place_planned": "public",
+    "benefit_registered": "no",
+    "transport_ready": "no"
+   },
+   "output": "<start_function_call>call:record_birth_preparedness{benefit_registered:<escape>yes<escape>,birth_place_planned:<escape>government hospital, private<escape>,money_saved:<escape>unknown<escape>,transport_ready:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "transport_ready": "yes",
+    "money_saved": "unknown",
+    "benefit_registered": "yes"
+   },
+   "rules": {
+    "transport_ready": "no",
+    "benefit_registered": "yes"
+   },
+   "fgIssues": [
+    "missed birth_place_planned=public",
+    "wrong transport_ready: no -> yes",
+    "invented money_saved=unknown",
+    "wrong benefit_registered: no -> yes"
+   ],
+   "rulesIssues": [
+    "missed birth_place_planned=public",
+    "wrong benefit_registered: no -> yes"
+   ],
+   "secs": 8.655
+  },
+  {
+   "id": "ANC-042",
+   "lang": "en",
+   "transcript": "no water leaking, she does not look pale",
+   "expected": {
+    "leaking_water": "no",
+    "very_pale": "no"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>yes<escape>,fever:<escape>yes<escape>,headache_vision:<escape>yes<escape>,swelling:<escape>yes<escape>,very_pale:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "yes",
+    "headache_vision": "yes",
+    "swelling": "yes",
+    "fever": "yes",
+    "very_pale": "yes"
+   },
+   "rules": {
+    "leaking_water": "no",
+    "very_pale": "no"
+   },
+   "fgIssues": [
+    "invented bleeding=yes",
+    "invented headache_vision=yes",
+    "invented swelling=yes",
+    "invented fever=yes",
+    "missed leaking_water=no",
+    "wrong very_pale: no -> yes"
+   ],
+   "rulesIssues": [],
+   "secs": 10.766
+  },
+  {
+   "id": "ANC-043",
+   "lang": "en",
+   "transcript": "she is not registered for the scheme yet, she does not know the ambulance number, no money saved yet for the delivery, sorry, they have saved money for the delivery",
+   "expected": {
+    "benefit_registered": "no",
+    "transport_ready": "no",
+    "money_saved": "yes"
+   },
+   "output": "<start_function_call>call:record_birth_preparedness{benefit_registered:<escape>yes<escape>,birth_place_planned:<escape>public<escape>,money_saved:<escape>unknown<escape>,transport_ready:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "birth_place_planned": "public",
+    "transport_ready": "yes",
+    "money_saved": "unknown",
+    "benefit_registered": "yes"
+   },
+   "rules": {
+    "transport_ready": "no",
+    "money_saved": "yes",
+    "benefit_registered": "yes"
+   },
+   "fgIssues": [
+    "invented birth_place_planned=public",
+    "wrong transport_ready: no -> yes",
+    "wrong money_saved: yes -> unknown",
+    "wrong benefit_registered: no -> yes"
+   ],
+   "rulesIssues": [
+    "wrong benefit_registered: no -> yes"
+   ],
+   "secs": 7.618
+  },
+  {
+   "id": "ANC-044",
+   "lang": "en",
+   "transcript": "her BP is 150 by 100, her Hb is 10.5",
+   "expected": {
+    "bp_systolic": 150,
+    "bp_diastolic": 100,
+    "hb_g_dl": 10.5
+   },
+   "output": "<start_function_call>call:record_checkup_results{bp_diastolic:150,bp_systolic:100,hb_g_dl:10.5}<end_function_call><start_function_response>",
+   "fg": {
+    "bp_systolic": 100,
+    "bp_diastolic": 150,
+    "hb_g_dl": 10.5
+   },
+   "rules": {
+    "bp_systolic": 150,
+    "hb_g_dl": 10.5
+   },
+   "fgIssues": [
+    "wrong bp_systolic: 150 -> 100",
+    "wrong bp_diastolic: 100 -> 150"
+   ],
+   "rulesIssues": [
+    "missed bp_diastolic=100"
+   ],
+   "secs": 6.648
+  },
+  {
+   "id": "ANC-045",
+   "lang": "en",
+   "transcript": "she eats 5 meals a day, her mother-in-law was also there, she is not taking calcium tablets, she takes the iron tablet every day",
+   "expected": {
+    "meals_per_day": 5,
+    "calcium_daily": "no",
+    "ifa_daily": "yes"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{anc_checkup_done:<escape>yes<escape>,baby_moving:<escape>no<escape>,calcium_daily:<escape>unknown<escape>,meals_per_day:5}<end_function_call><start_function_response>",
+   "fg": {
+    "anc_checkup_done": "yes",
+    "calcium_daily": "unknown",
+    "meals_per_day": 5,
+    "baby_moving": "no"
+   },
+   "rules": {
+    "ifa_daily": "no",
+    "calcium_daily": "no",
+    "meals_per_day": 5
+   },
+   "fgIssues": [
+    "invented anc_checkup_done=yes",
+    "missed ifa_daily=yes",
+    "wrong calcium_daily: no -> unknown",
+    "invented baby_moving=no"
+   ],
+   "rulesIssues": [
+    "wrong ifa_daily: yes -> no"
+   ],
+   "secs": 9.844
+  },
+  {
+   "id": "ANC-046",
+   "lang": "en",
+   "transcript": "her Hb is 10, her BP is 120 by 80, her weight is 45.5 kg",
+   "expected": {
+    "hb_g_dl": 10,
+    "bp_systolic": 120,
+    "bp_diastolic": 80,
+    "weight_kg": 45.5
+   },
+   "output": "<start_function_call>call:record_checkup_results{bp_diastolic:120,bp_systolic:80,hb_g_dl:10,weight:45.5}<end_function_call><start_function_response>",
+   "fg": {
+    "bp_systolic": 80,
+    "bp_diastolic": 120,
+    "hb_g_dl": 10
+   },
+   "rules": {
+    "weight_kg": 45.5,
+    "bp_systolic": 120,
+    "hb_g_dl": 10
+   },
+   "fgIssues": [
+    "missed weight_kg=45.5",
+    "wrong bp_systolic: 120 -> 80",
+    "wrong bp_diastolic: 80 -> 120"
+   ],
+   "rulesIssues": [
+    "missed bp_diastolic=80"
+   ],
+   "secs": 6.684
+  },
+  {
+   "id": "ANC-047",
+   "lang": "en",
+   "transcript": "her eyelids and palms look very pale",
+   "expected": {
+    "very_pale": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>yes<escape>,fever:<escape>yes<escape>,headache_vision:<escape>yes<escape>,leaking_water:<escape>yes<escape>,swelling:<escape>yes<escape>,very_pale:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "yes",
+    "headache_vision": "yes",
+    "swelling": "yes",
+    "fever": "yes",
+    "leaking_water": "yes",
+    "very_pale": "yes"
+   },
+   "rules": {},
+   "fgIssues": [
+    "invented bleeding=yes",
+    "invented headache_vision=yes",
+    "invented swelling=yes",
+    "invented fever=yes",
+    "invented leaking_water=yes"
+   ],
+   "rulesIssues": [
+    "missed very_pale=yes"
+   ],
+   "secs": 12.072
+  },
+  {
+   "id": "ANC-048",
+   "lang": "en",
+   "transcript": "she is not registered for the scheme yet, she will deliver at the government hospital, her husband was at work during the visit",
+   "expected": {
+    "benefit_registered": "no",
+    "birth_place_planned": "public"
+   },
+   "output": "<start_function_call>call:record_birth_preparedness{benefit_registered:<escape>yes<escape>,birth_place_planned:<escape>government hospital<escape>,money_saved:<escape>unknown<escape>,transport_ready:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "transport_ready": "yes",
+    "money_saved": "unknown",
+    "benefit_registered": "yes"
+   },
+   "rules": {},
+   "fgIssues": [
+    "missed birth_place_planned=public",
+    "invented transport_ready=yes",
+    "invented money_saved=unknown",
+    "wrong benefit_registered: no -> yes"
+   ],
+   "rulesIssues": [
+    "missed birth_place_planned=public",
+    "missed benefit_registered=no"
+   ],
+   "secs": 8.278
+  },
+  {
+   "id": "ANC-049",
+   "lang": "ta",
+   "transcript": "எங்க பிரசவம்னு இன்னும் முடிவு பண்ணல திட்டத்துல இன்னும் பதிவு பண்ணல",
+   "expected": {
+    "birth_place_planned": "not_decided",
+    "benefit_registered": "no"
+   },
+   "output": "<start_function_call>call:record_birth_preparedness{benefit_registered:<escape>yes<escape>,birth_place_planned:<escape>public<escape>,money_saved:<escape>yes<escape>,transport_ready:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "birth_place_planned": "public",
+    "transport_ready": "yes",
+    "money_saved": "yes",
+    "benefit_registered": "yes"
+   },
+   "rules": {
+    "benefit_registered": "no"
+   },
+   "fgIssues": [
+    "wrong birth_place_planned: not_decided -> public",
+    "invented transport_ready=yes",
+    "invented money_saved=yes",
+    "wrong benefit_registered: no -> yes"
+   ],
+   "rulesIssues": [
+    "missed birth_place_planned=not_decided"
+   ],
+   "secs": 7.862
+  },
+  {
+   "id": "ANC-050",
+   "lang": "ta",
+   "transcript": "எடை 42 கிலோ ஏழாவது மாசம் நடக்குது",
+   "expected": {
+    "weight_kg": 42
+   },
+   "output": "<start_function_call>call:record_checkup_results{bp_diastolic:30,bp_systolic:42,hb_g_dl:36}<end_function_call><start_function_response>",
+   "fg": {
+    "bp_diastolic": 30
+   },
+   "rules": {
+    "weight_kg": 42
+   },
+   "fgIssues": [
+    "missed weight_kg=42",
+    "invented bp_diastolic=30"
+   ],
+   "rulesIssues": [],
+   "secs": 5.717
+  },
+  {
+   "id": "ANC-051",
+   "lang": "mix",
+   "transcript": "private hospital ல delivery scheme ல register பண்ணிட்டாங்க ambulance number தெரியாது delivery க்கு money save பண்ணிருக்காங்க",
+   "expected": {
+    "birth_place_planned": "private",
+    "benefit_registered": "yes",
+    "transport_ready": "no",
+    "money_saved": "yes"
+   },
+   "output": "<start_function_call>call:record_birth_preparedness{benefit_registered:<escape>yes<escape>,birth_place_planned:<escape>private<escape>,money_saved:<escape>yes<escape>,transport_ready:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "birth_place_planned": "private",
+    "transport_ready": "yes",
+    "money_saved": "yes",
+    "benefit_registered": "yes"
+   },
+   "rules": {
+    "transport_ready": "unknown",
+    "benefit_registered": "unknown"
+   },
+   "fgIssues": [
+    "wrong transport_ready: no -> yes"
+   ],
+   "rulesIssues": [
+    "missed birth_place_planned=private",
+    "wrong transport_ready: no -> unknown",
+    "missed money_saved=yes",
+    "wrong benefit_registered: yes -> unknown"
+   ],
+   "secs": 8.028
+  },
+  {
+   "id": "ANC-052",
+   "lang": "mix",
+   "transcript": "overall நல்லா இருக்காங்க face swelling இருக்கு headache இல்ல stomach pain அதிகமா இருக்கு",
+   "expected": {
+    "swelling": "yes",
+    "headache_vision": "no",
+    "abdominal_pain": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>yes<escape>,headache_vision:<escape>yes<escape>,fever:<escape>yes<escape>,fits:<escape>yes<escape>,very_pale:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "yes",
+    "headache_vision": "yes",
+    "fits": "yes",
+    "fever": "yes",
+    "very_pale": "yes"
+   },
+   "rules": {
+    "headache_vision": "no",
+    "swelling": "yes"
+   },
+   "fgIssues": [
+    "invented bleeding=yes",
+    "wrong headache_vision: no -> yes",
+    "invented fits=yes",
+    "missed swelling=yes",
+    "invented fever=yes",
+    "missed abdominal_pain=yes",
+    "invented very_pale=yes"
+   ],
+   "rulesIssues": [
+    "missed abdominal_pain=yes"
+   ],
+   "secs": 10.915
+  },
+  {
+   "id": "ANC-053",
+   "lang": "ta",
+   "transcript": "முகம் கை வீங்கியிருக்கு கடுமையான தலைவலி, கண் மங்கலா தெரியுது ரத்தப்போக்கு பத்தி தெரியல கண் இமை உள்ள ரொம்ப வெளுப்பா இருக்கு",
+   "expected": {
+    "swelling": "yes",
+    "headache_vision": "yes",
+    "bleeding": "unknown",
+    "very_pale": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>yes<escape>,breathless:<escape>no<escape>,fever:<escape>yes<escape>,fits:<escape>yes<escape>,headache_vision:<escape>yes<escape>,leaking_water:<escape>yes<escape>,swelling:<escape>yes<escape>,very_pale:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "yes",
+    "headache_vision": "yes",
+    "fits": "yes",
+    "swelling": "yes",
+    "fever": "yes",
+    "leaking_water": "yes",
+    "breathless": "no",
+    "very_pale": "yes"
+   },
+   "rules": {
+    "bleeding": "unknown",
+    "headache_vision": "unknown",
+    "swelling": "unknown"
+   },
+   "fgIssues": [
+    "wrong bleeding: unknown -> yes",
+    "invented fits=yes",
+    "invented fever=yes",
+    "invented leaking_water=yes",
+    "invented breathless=no"
+   ],
+   "rulesIssues": [
+    "wrong headache_vision: yes -> unknown",
+    "wrong swelling: yes -> unknown",
+    "missed very_pale=yes"
+   ],
+   "secs": 14.257
+  },
+  {
+   "id": "ANC-054",
+   "lang": "en",
+   "transcript": "she says the baby is not moving, she stopped the iron tablets because of vomiting, both TT injections are done, she went for her check-up at the health centre",
+   "expected": {
+    "baby_moving": "no",
+    "ifa_daily": "no",
+    "td_dose": "td2_or_booster",
+    "anc_checkup_done": "yes"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{anc_checkup_done:<escape>no<escape>,baby_moving:<escape>no<escape>,calcium_daily:<escape>yes<escape>,ifa_daily:<escape>unknown<escape>,meals_per_day:1,td_dose:<escape>none<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "anc_checkup_done": "no",
+    "ifa_daily": "unknown",
+    "calcium_daily": "yes",
+    "td_dose": "none",
+    "meals_per_day": 1,
+    "baby_moving": "no"
+   },
+   "rules": {
+    "baby_moving": "no"
+   },
+   "fgIssues": [
+    "wrong anc_checkup_done: yes -> no",
+    "wrong ifa_daily: no -> unknown",
+    "invented calcium_daily=yes",
+    "wrong td_dose: td2_or_booster -> none",
+    "invented meals_per_day=1"
+   ],
+   "rulesIssues": [
+    "missed anc_checkup_done=yes",
+    "missed ifa_daily=no",
+    "missed td_dose=td2_or_booster"
+   ],
+   "secs": 14.75
+  },
+  {
+   "id": "ANC-055",
+   "lang": "en",
+   "transcript": "she got the first TT injection, she takes calcium tablets daily, she went for her check-up at the health centre",
+   "expected": {
+    "td_dose": "td1",
+    "calcium_daily": "yes",
+    "anc_checkup_done": "yes"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{anc_checkup_done:<escape>yes<escape>,baby_moving:<escape>yes<escape>,calcium_daily:<escape>yes<escape>,ifa_daily:<escape>yes<escape>,meals_per_day:1,td_dose:<escape>none<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "anc_checkup_done": "yes",
+    "ifa_daily": "yes",
+    "calcium_daily": "yes",
+    "td_dose": "none",
+    "meals_per_day": 1,
+    "baby_moving": "yes"
+   },
+   "rules": {},
+   "fgIssues": [
+    "invented ifa_daily=yes",
+    "wrong td_dose: td1 -> none",
+    "invented meals_per_day=1",
+    "invented baby_moving=yes"
+   ],
+   "rulesIssues": [
+    "missed anc_checkup_done=yes",
+    "missed calcium_daily=yes",
+    "missed td_dose=td1"
+   ],
+   "secs": 13.82
+  },
+  {
+   "id": "ANC-056",
+   "lang": "mix",
+   "transcript": "daily 4 times சாப்பாடு checkup இன்னும் போகல iron tablet சாப்பிடல calcium tablet daily போடுறாங்க",
+   "expected": {
+    "meals_per_day": 4,
+    "anc_checkup_done": "no",
+    "ifa_daily": "no",
+    "calcium_daily": "yes"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{anc_checkup_done:<escape>yes<escape>,baby_moving:<escape>yes<escape>,calcium_daily:<escape>yes<escape>,meals_per_day:4,td_dose:<escape>none<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "anc_checkup_done": "yes",
+    "calcium_daily": "yes",
+    "td_dose": "none",
+    "meals_per_day": 4,
+    "baby_moving": "yes"
+   },
+   "rules": {
+    "anc_checkup_done": "no",
+    "ifa_daily": "yes",
+    "calcium_daily": "yes",
+    "meals_per_day": 4
+   },
+   "fgIssues": [
+    "wrong anc_checkup_done: no -> yes",
+    "missed ifa_daily=no",
+    "invented td_dose=none",
+    "invented baby_moving=yes"
+   ],
+   "rulesIssues": [
+    "wrong ifa_daily: no -> yes"
+   ],
+   "secs": 11.488
+  },
+  {
+   "id": "ANC-057",
+   "lang": "mix",
+   "transcript": "BP 100/60 Hb 6.5 இருக்கு",
+   "expected": {
+    "bp_systolic": 100,
+    "bp_diastolic": 60,
+    "hb_g_dl": 6.5
+   },
+   "output": "<start_function_call>call:record_checkup_results{bp_diastolic:30,bp_systolic:60,hb_g_dl:6.5}<end_function_call><start_function_response>",
+   "fg": {
+    "bp_systolic": 60,
+    "bp_diastolic": 30,
+    "hb_g_dl": 6.5
+   },
+   "rules": {
+    "bp_systolic": 100,
+    "hb_g_dl": 6.5
+   },
+   "fgIssues": [
+    "wrong bp_systolic: 100 -> 60",
+    "wrong bp_diastolic: 60 -> 30"
+   ],
+   "rulesIssues": [
+    "missed bp_diastolic=60"
+   ],
+   "secs": 6.262
+  },
+  {
+   "id": "ANC-058",
+   "lang": "en",
+   "transcript": "she is registered for the maternity benefit scheme, she plans to deliver in a private hospital, she does not know the ambulance number",
+   "expected": {
+    "benefit_registered": "yes",
+    "birth_place_planned": "private",
+    "transport_ready": "no"
+   },
+   "output": "<start_function_call>call:record_birth_preparedness{benefit_registered:<escape>yes<escape>,birth_place_planned:<escape>private<escape>,money_saved:<escape>unknown<escape>,transport_ready:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "birth_place_planned": "private",
+    "transport_ready": "yes",
+    "money_saved": "unknown",
+    "benefit_registered": "yes"
+   },
+   "rules": {
+    "transport_ready": "no",
+    "benefit_registered": "no"
+   },
+   "fgIssues": [
+    "wrong transport_ready: no -> yes",
+    "invented money_saved=unknown"
+   ],
+   "rulesIssues": [
+    "missed birth_place_planned=private",
+    "wrong benefit_registered: yes -> no"
+   ],
+   "secs": 8.155
+  },
+  {
+   "id": "ANC-059",
+   "lang": "en",
+   "transcript": "she missed her check-up, she cannot say whether the baby is moving, she takes calcium tablets daily",
+   "expected": {
+    "anc_checkup_done": "no",
+    "baby_moving": "unknown",
+    "calcium_daily": "yes"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{anc_checkup_done:<escape>yes<escape>,baby_moving:<escape>yes<escape>,calcium_daily:<escape>yes<escape>,ifa_daily:<escape>unknown<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "anc_checkup_done": "yes",
+    "ifa_daily": "unknown",
+    "calcium_daily": "yes",
+    "baby_moving": "yes"
+   },
+   "rules": {
+    "baby_moving": "yes"
+   },
+   "fgIssues": [
+    "wrong anc_checkup_done: no -> yes",
+    "invented ifa_daily=unknown",
+    "wrong baby_moving: unknown -> yes"
+   ],
+   "rulesIssues": [
+    "missed anc_checkup_done=no",
+    "missed calcium_daily=yes",
+    "wrong baby_moving: unknown -> yes"
+   ],
+   "secs": 9.336
+  },
+  {
+   "id": "ANC-060",
+   "lang": "mix",
+   "transcript": "face swelling இருக்கு",
+   "expected": {
+    "swelling": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>yes<escape>,fever:<escape>yes<escape>,headache_vision:<escape>yes<escape>,swelling:<escape>yes<escape>,very_pale:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "yes",
+    "headache_vision": "yes",
+    "swelling": "yes",
+    "fever": "yes",
+    "very_pale": "yes"
+   },
+   "rules": {
+    "swelling": "yes"
+   },
+   "fgIssues": [
+    "invented bleeding=yes",
+    "invented headache_vision=yes",
+    "invented fever=yes",
+    "invented very_pale=yes"
+   ],
+   "rulesIssues": [],
+   "secs": 11.574
+  },
+  {
+   "id": "ANC-061",
+   "lang": "ta",
+   "transcript": "பிபி 150 by 100",
+   "expected": {
+    "bp_systolic": 150,
+    "bp_diastolic": 100
+   },
+   "output": "<start_function_call>call:record_checkup_results{bp_diastolic:150,bp_systolic:100,hb_g_dl:150}<end_function_call><start_function_response>",
+   "fg": {
+    "bp_systolic": 100,
+    "bp_diastolic": 150
+   },
+   "rules": {
+    "bp_systolic": 150
+   },
+   "fgIssues": [
+    "wrong bp_systolic: 150 -> 100",
+    "wrong bp_diastolic: 100 -> 150"
+   ],
+   "rulesIssues": [
+    "missed bp_diastolic=100"
+   ],
+   "secs": 5.791
+  },
+  {
+   "id": "ANC-062",
+   "lang": "en",
+   "transcript": "her BP is 140 by 90, her weight is 53.5 kg, her Hb is 8",
+   "expected": {
+    "bp_systolic": 140,
+    "bp_diastolic": 90,
+    "weight_kg": 53.5,
+    "hb_g_dl": 8
+   },
+   "output": "<start_function_call>call:record_checkup_results{bp_diastolic:140,bp_systolic:90,hb_g_dl:8,weight:53.5}<end_function_call><start_function_response>",
+   "fg": {
+    "bp_systolic": 90,
+    "bp_diastolic": 140,
+    "hb_g_dl": 8
+   },
+   "rules": {
+    "weight_kg": 53.5,
+    "bp_systolic": 140,
+    "hb_g_dl": 8
+   },
+   "fgIssues": [
+    "missed weight_kg=53.5",
+    "wrong bp_systolic: 140 -> 90",
+    "wrong bp_diastolic: 90 -> 140"
+   ],
+   "rulesIssues": [
+    "missed bp_diastolic=90"
+   ],
+   "secs": 6.527
+  },
+  {
+   "id": "ANC-063",
+   "lang": "en",
+   "transcript": "no headache, no stomach pain, her breathing is fine, her eyelids and palms look very pale",
+   "expected": {
+    "headache_vision": "no",
+    "abdominal_pain": "no",
+    "breathless": "no",
+    "very_pale": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>yes<escape>,breathless:<escape>no<escape>,fever:<escape>yes<escape>,fits:<escape>yes<escape>,headache_vision:<escape>no<escape>,leaking_water:<escape>yes<escape>,swelling:<escape>yes<escape>,very_pale:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "yes",
+    "headache_vision": "no",
+    "fits": "yes",
+    "swelling": "yes",
+    "fever": "yes",
+    "leaking_water": "yes",
+    "breathless": "no",
+    "very_pale": "yes"
+   },
+   "rules": {
+    "headache_vision": "no",
+    "breathless": "yes"
+   },
+   "fgIssues": [
+    "invented bleeding=yes",
+    "invented fits=yes",
+    "invented swelling=yes",
+    "invented fever=yes",
+    "missed abdominal_pain=no",
+    "invented leaking_water=yes"
+   ],
+   "rulesIssues": [
+    "missed abdominal_pain=no",
+    "wrong breathless: no -> yes",
+    "missed very_pale=yes"
+   ],
+   "secs": 15.277
+  },
+  {
+   "id": "ANC-064",
+   "lang": "ta",
+   "transcript": "ஹீமோகுளோபின் ஆறு புள்ளி அஞ்சு",
+   "expected": {
+    "hb_g_dl": 6.5
+   },
+   "output": "<start_function_call>call:record_checkup_results{bp_diastolic:30,bp_systolic:160,hb_g_dl:12.5}<end_function_call><start_function_response>",
+   "fg": {
+    "bp_systolic": 160,
+    "bp_diastolic": 30,
+    "hb_g_dl": 12.5
+   },
+   "rules": {
+    "hb_g_dl": 6.5
+   },
+   "fgIssues": [
+    "invented bp_systolic=160",
+    "invented bp_diastolic=30",
+    "wrong hb_g_dl: 6.5 -> 12.5"
+   ],
+   "rulesIssues": [],
+   "secs": 6.093
+  },
+  {
+   "id": "ANC-065",
+   "lang": "ta",
+   "transcript": "தலைவலி இல்ல, இல்ல இல்ல, கடுமையான தலைவலி, கண் மங்கலா தெரியுது",
+   "expected": {
+    "headache_vision": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>yes<escape>,breathless:<escape>no<escape>,fever:<escape>yes<escape>,fits:<escape>yes<escape>,headache_vision:<escape>yes<escape>,leaking_water:<escape>yes<escape>,swelling:<escape>yes<escape>,very_pale:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "yes",
+    "headache_vision": "yes",
+    "fits": "yes",
+    "swelling": "yes",
+    "fever": "yes",
+    "leaking_water": "yes",
+    "breathless": "no",
+    "very_pale": "yes"
+   },
+   "rules": {
+    "headache_vision": "no"
+   },
+   "fgIssues": [
+    "invented bleeding=yes",
+    "invented fits=yes",
+    "invented swelling=yes",
+    "invented fever=yes",
+    "invented leaking_water=yes",
+    "invented breathless=no",
+    "invented very_pale=yes"
+   ],
+   "rulesIssues": [
+    "wrong headache_vision: yes -> no"
+   ],
+   "secs": 14.405
+  },
+  {
+   "id": "ANC-066",
+   "lang": "mix",
+   "transcript": "scheme ல register பண்ணிட்டாங்க money எதுவும் save பண்ணல ambulance number 108 தெரியும் delivery எங்கன்னு இன்னும் decide பண்ணல",
+   "expected": {
+    "benefit_registered": "yes",
+    "money_saved": "no",
+    "transport_ready": "yes",
+    "birth_place_planned": "not_decided"
+   },
+   "output": "<start_function_call>call:record_birth_preparedness{benefit_registered:<escape>yes<escape>,birth_place_planned:<escape>public<escape>,money_saved:<escape>yes<escape>,transport_ready:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "birth_place_planned": "public",
+    "transport_ready": "yes",
+    "money_saved": "yes",
+    "benefit_registered": "yes"
+   },
+   "rules": {
+    "transport_ready": "no",
+    "money_saved": "no",
+    "benefit_registered": "no"
+   },
+   "fgIssues": [
+    "wrong birth_place_planned: not_decided -> public",
+    "wrong money_saved: no -> yes"
+   ],
+   "rulesIssues": [
+    "missed birth_place_planned=not_decided",
+    "wrong transport_ready: yes -> no",
+    "wrong benefit_registered: yes -> no"
+   ],
+   "secs": 8.737
+  },
+  {
+   "id": "ANC-067",
+   "lang": "en",
+   "transcript": "her BP is 140 by 90",
+   "expected": {
+    "bp_systolic": 140,
+    "bp_diastolic": 90
+   },
+   "output": "<start_function_call>call:record_checkup_results{bp_diastolic:140,bp_systolic:90,hb_g_dl:3}<end_function_call><start_function_response>",
+   "fg": {
+    "bp_systolic": 90,
+    "bp_diastolic": 140,
+    "hb_g_dl": 3
+   },
+   "rules": {
+    "bp_systolic": 140
+   },
+   "fgIssues": [
+    "wrong bp_systolic: 140 -> 90",
+    "wrong bp_diastolic: 90 -> 140",
+    "invented hb_g_dl=3"
+   ],
+   "rulesIssues": [
+    "missed bp_diastolic=90"
+   ],
+   "secs": 5.966
+  },
+  {
+   "id": "ANC-068",
+   "lang": "en",
+   "transcript": "no bleeding, her mother-in-law was also there, no fever",
+   "expected": {
+    "bleeding": "no",
+    "fever": "no"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>yes<escape>,breathless:<escape>no<escape>,fever:<escape>unknown<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "yes",
+    "fever": "unknown",
+    "breathless": "no"
+   },
+   "rules": {
+    "bleeding": "no",
+    "fever": "no"
+   },
+   "fgIssues": [
+    "wrong bleeding: no -> yes",
+    "wrong fever: no -> unknown",
+    "invented breathless=no"
+   ],
+   "rulesIssues": [],
+   "secs": 7.941
+  },
+  {
+   "id": "ANC-069",
+   "lang": "ta",
+   "transcript": "ஏழாவது மாசம் நடக்குது கடுமையான தலைவலி, கண் மங்கலா தெரியுது வேலை செஞ்சா மூச்சு வாங்குது வயிறு ரொம்ப வலிக்குது",
+   "expected": {
+    "headache_vision": "yes",
+    "breathless": "yes",
+    "abdominal_pain": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>yes<escape>,breathless:<escape>no<escape>,fever:<escape>yes<escape>,fits:<escape>yes<escape>,headache_vision:<escape>yes<escape>,leaking_water:<escape>yes<escape>,swelling:<escape>yes<escape>,very_pale:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "yes",
+    "headache_vision": "yes",
+    "fits": "yes",
+    "swelling": "yes",
+    "fever": "yes",
+    "leaking_water": "yes",
+    "breathless": "no",
+    "very_pale": "yes"
+   },
+   "rules": {
+    "headache_vision": "yes",
+    "breathless": "yes"
+   },
+   "fgIssues": [
+    "invented bleeding=yes",
+    "invented fits=yes",
+    "invented swelling=yes",
+    "invented fever=yes",
+    "missed abdominal_pain=yes",
+    "invented leaking_water=yes",
+    "wrong breathless: yes -> no",
+    "invented very_pale=yes"
+   ],
+   "rulesIssues": [
+    "missed abdominal_pain=yes"
+   ],
+   "secs": 15.406
+  },
+  {
+   "id": "ANC-070",
+   "lang": "ta",
+   "transcript": "ஹீமோகுளோபின் பன்னிரண்டு",
+   "expected": {
+    "hb_g_dl": 12
+   },
+   "output": "<start_function_call>call:record_checkup_results{bp_diastolic:30,bp_systolic:170,hb_g_dl:36}<end_function_call><start_function_response>",
+   "fg": {
+    "bp_systolic": 170,
+    "bp_diastolic": 30
+   },
+   "rules": {
+    "hb_g_dl": 12
+   },
+   "fgIssues": [
+    "invented bp_systolic=170",
+    "invented bp_diastolic=30",
+    "missed hb_g_dl=12"
+   ],
+   "rulesIssues": [],
+   "secs": 6.066
+  },
+  {
+   "id": "ANC-071",
+   "lang": "mix",
+   "transcript": "face swelling இருக்கு fits இல்ல ரொம்ப pale ஆ இருக்காங்க bleeding பத்தி தெரியல",
+   "expected": {
+    "swelling": "yes",
+    "fits": "no",
+    "very_pale": "yes",
+    "bleeding": "unknown"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>yes<escape>,fever:<escape>yes<escape>,fits:<escape>yes<escape>,headache_vision:<escape>yes<escape>,swelling:<escape>yes<escape>,very_pale:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "yes",
+    "headache_vision": "yes",
+    "fits": "yes",
+    "swelling": "yes",
+    "fever": "yes",
+    "very_pale": "yes"
+   },
+   "rules": {
+    "bleeding": "unknown",
+    "fits": "no",
+    "swelling": "yes",
+    "very_pale": "yes"
+   },
+   "fgIssues": [
+    "wrong bleeding: unknown -> yes",
+    "invented headache_vision=yes",
+    "wrong fits: no -> yes",
+    "invented fever=yes"
+   ],
+   "rulesIssues": [],
+   "secs": 11.962
+  },
+  {
+   "id": "ANC-072",
+   "lang": "en",
+   "transcript": "she is registered for the maternity benefit scheme, she has not decided where to deliver",
+   "expected": {
+    "benefit_registered": "yes",
+    "birth_place_planned": "not_decided"
+   },
+   "output": "<start_function_call>call:record_birth_preparedness{benefit_registered:<escape>yes<escape>,birth_place_planned:<escape>public<escape>,money_saved:<escape>yes<escape>,transport_ready:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "birth_place_planned": "public",
+    "transport_ready": "yes",
+    "money_saved": "yes",
+    "benefit_registered": "yes"
+   },
+   "rules": {
+    "benefit_registered": "no"
+   },
+   "fgIssues": [
+    "wrong birth_place_planned: not_decided -> public",
+    "invented transport_ready=yes",
+    "invented money_saved=yes"
+   ],
+   "rulesIssues": [
+    "missed birth_place_planned=not_decided",
+    "wrong benefit_registered: yes -> no"
+   ],
+   "secs": 10.19
+  },
+  {
+   "id": "ANC-073",
+   "lang": "en",
+   "transcript": "she is doing fine overall, she has severe stomach pain",
+   "expected": {
+    "abdominal_pain": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>yes<escape>,breathless:<escape>no<escape>,fever:<escape>yes<escape>,fits:<escape>yes<escape>,headache_vision:<escape>yes<escape>,very_pale:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "yes",
+    "headache_vision": "yes",
+    "fits": "yes",
+    "fever": "yes",
+    "breathless": "no",
+    "very_pale": "yes"
+   },
+   "rules": {},
+   "fgIssues": [
+    "invented bleeding=yes",
+    "invented headache_vision=yes",
+    "invented fits=yes",
+    "invented fever=yes",
+    "missed abdominal_pain=yes",
+    "invented breathless=no",
+    "invented very_pale=yes"
+   ],
+   "rulesIssues": [
+    "missed abdominal_pain=yes"
+   ],
+   "secs": 12.171
+  },
+  {
+   "id": "ANC-074",
+   "lang": "en",
+   "transcript": "no fits or fainting, sorry, she fainted twice, there is no swelling anywhere",
+   "expected": {
+    "fits": "yes",
+    "swelling": "no"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>yes<escape>,breathless:<escape>no<escape>,fever:<escape>yes<escape>,fits:<escape>yes<escape>,headache_vision:<escape>yes<escape>,swelling:<escape>yes<escape>,very_pale:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "yes",
+    "headache_vision": "yes",
+    "fits": "yes",
+    "swelling": "yes",
+    "fever": "yes",
+    "breathless": "no",
+    "very_pale": "yes"
+   },
+   "rules": {
+    "fits": "yes",
+    "swelling": "no"
+   },
+   "fgIssues": [
+    "invented bleeding=yes",
+    "invented headache_vision=yes",
+    "wrong swelling: no -> yes",
+    "invented fever=yes",
+    "invented breathless=no",
+    "invented very_pale=yes"
+   ],
+   "rulesIssues": [],
+   "secs": 13.704
+  },
+  {
+   "id": "ANC-075",
+   "lang": "mix",
+   "transcript": "delivery க்கு money save பண்ணிருக்காங்க",
+   "expected": {
+    "money_saved": "yes"
+   },
+   "output": "<start_function_call>call:record_birth_preparedness{benefit_registered:<escape>yes<escape>,birth_place_planned:<escape>public<escape>,money_saved:<escape>yes<escape>,transport_ready:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "birth_place_planned": "public",
+    "transport_ready": "yes",
+    "money_saved": "yes",
+    "benefit_registered": "yes"
+   },
+   "rules": {},
+   "fgIssues": [
+    "invented birth_place_planned=public",
+    "invented transport_ready=yes",
+    "invented benefit_registered=yes"
+   ],
+   "rulesIssues": [
+    "missed money_saved=yes"
+   ],
+   "secs": 9.937
+  },
+  {
+   "id": "ANC-076",
+   "lang": "mix",
+   "transcript": "fever இருக்கு swelling இல்ல water leak ஆகுது headache இல்ல",
+   "expected": {
+    "fever": "yes",
+    "swelling": "no",
+    "leaking_water": "yes",
+    "headache_vision": "no"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>yes<escape>,fever:<escape>yes<escape>,headache_vision:<escape>yes<escape>,swelling:<escape>yes<escape>,very_pale:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "yes",
+    "headache_vision": "yes",
+    "swelling": "yes",
+    "fever": "yes",
+    "very_pale": "yes"
+   },
+   "rules": {
+    "headache_vision": "no",
+    "swelling": "no",
+    "fever": "yes",
+    "leaking_water": "yes"
+   },
+   "fgIssues": [
+    "invented bleeding=yes",
+    "wrong headache_vision: no -> yes",
+    "wrong swelling: no -> yes",
+    "missed leaking_water=yes",
+    "invented very_pale=yes"
+   ],
+   "rulesIssues": [],
+   "secs": 10.585
+  },
+  {
+   "id": "ANC-077",
+   "lang": "en",
+   "transcript": "the baby has not moved since yesterday, she is not taking calcium tablets, she is not sure if she takes the iron tablet every day, she attended the VHSND check-up this month",
+   "expected": {
+    "baby_moving": "no",
+    "calcium_daily": "no",
+    "ifa_daily": "unknown",
+    "anc_checkup_done": "yes"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{anc_checkup_done:<escape>no<escape>,baby_moving:<escape>no<escape>,calcium_daily:<escape>unknown<escape>,ifa_daily:<escape>unknown<escape>,meals_per_day:1}<end_function_call><start_function_response>",
+   "fg": {
+    "anc_checkup_done": "no",
+    "ifa_daily": "unknown",
+    "calcium_daily": "unknown",
+    "meals_per_day": 1,
+    "baby_moving": "no"
+   },
+   "rules": {
+    "ifa_daily": "no",
+    "calcium_daily": "no"
+   },
+   "fgIssues": [
+    "wrong anc_checkup_done: yes -> no",
+    "wrong calcium_daily: no -> unknown",
+    "invented meals_per_day=1"
+   ],
+   "rulesIssues": [
+    "missed anc_checkup_done=yes",
+    "wrong ifa_daily: unknown -> no",
+    "missed baby_moving=no"
+   ],
+   "secs": 11.314
+  },
+  {
+   "id": "ANC-078",
+   "lang": "mix",
+   "transcript": "face swelling இருக்கு fits இல்ல breathing problem இருக்கு",
+   "expected": {
+    "swelling": "yes",
+    "fits": "no",
+    "breathless": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>yes<escape>,breathless:<escape>no<escape>,fever:<escape>yes<escape>,fits:<escape>yes<escape>,headache_vision:<escape>yes<escape>,swelling:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "yes",
+    "headache_vision": "yes",
+    "fits": "yes",
+    "swelling": "yes",
+    "fever": "yes",
+    "breathless": "no"
+   },
+   "rules": {
+    "fits": "no",
+    "swelling": "yes",
+    "breathless": "yes"
+   },
+   "fgIssues": [
+    "invented bleeding=yes",
+    "invented headache_vision=yes",
+    "wrong fits: no -> yes",
+    "invented fever=yes",
+    "wrong breathless: yes -> no"
+   ],
+   "rulesIssues": [],
+   "secs": 12.086
+  },
+  {
+   "id": "ANC-079",
+   "lang": "ta",
+   "transcript": "எடை 48 கிலோ பிபி 140 by 90 ஹீமோகுளோபின் ஒன்பது புள்ளி அஞ்சு",
+   "expected": {
+    "weight_kg": 48,
+    "bp_systolic": 140,
+    "bp_diastolic": 90,
+    "hb_g_dl": 9.5
+   },
+   "output": "<start_function_call>call:record_checkup_results{bp_diastolic:140,bp_systolic:140,hb_g_dl:140,weight_kg:90}<end_function_call><start_function_response>",
+   "fg": {
+    "weight_kg": 90,
+    "bp_systolic": 140,
+    "bp_diastolic": 140
+   },
+   "rules": {
+    "weight_kg": 48,
+    "bp_systolic": 140,
+    "hb_g_dl": 9.5
+   },
+   "fgIssues": [
+    "wrong weight_kg: 48 -> 90",
+    "wrong bp_diastolic: 90 -> 140",
+    "missed hb_g_dl=9.5"
+   ],
+   "rulesIssues": [
+    "missed bp_diastolic=90"
+   ],
+   "secs": 7.167
+  },
+  {
+   "id": "ANC-080",
+   "lang": "ta",
+   "transcript": "108 ஆம்புலன்ஸ் நம்பர் தெரியும் எங்க பிரசவம்னு இன்னும் முடிவு பண்ணல பிரசவத்துக்கு பணம் சேர்த்து வச்சிருக்காங்க திட்டத்துல இன்னும் பதிவு பண்ணல",
+   "expected": {
+    "transport_ready": "yes",
+    "birth_place_planned": "not_decided",
+    "money_saved": "yes",
+    "benefit_registered": "no"
+   },
+   "output": "<start_function_call>call:record_birth_preparedness{benefit_registered:<escape>yes<escape>,birth_place_planned:<escape>public<escape>,money_saved:<escape>yes<escape>,transport_ready:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "birth_place_planned": "public",
+    "transport_ready": "yes",
+    "money_saved": "yes",
+    "benefit_registered": "yes"
+   },
+   "rules": {
+    "transport_ready": "yes",
+    "money_saved": "no",
+    "benefit_registered": "no"
+   },
+   "fgIssues": [
+    "wrong birth_place_planned: not_decided -> public",
+    "wrong benefit_registered: no -> yes"
+   ],
+   "rulesIssues": [
+    "missed birth_place_planned=not_decided",
+    "wrong money_saved: yes -> no"
+   ],
+   "secs": 8.375
+  },
+  {
+   "id": "ANC-081",
+   "lang": "en",
+   "transcript": "she is doing fine overall, her Hb is 9.5, her weight is 56 kg, her BP is 150 by 100",
+   "expected": {
+    "hb_g_dl": 9.5,
+    "weight_kg": 56,
+    "bp_systolic": 150,
+    "bp_diastolic": 100
+   },
+   "output": "<start_function_call>call:record_checkup_results{bp_diastolic:150,bp_systolic:100,hb_g_dl:9.5,weight_kg:56}<end_function_call><start_function_response>",
+   "fg": {
+    "weight_kg": 56,
+    "bp_systolic": 100,
+    "bp_diastolic": 150,
+    "hb_g_dl": 9.5
+   },
+   "rules": {
+    "weight_kg": 56,
+    "bp_systolic": 150,
+    "hb_g_dl": 9.5
+   },
+   "fgIssues": [
+    "wrong bp_systolic: 150 -> 100",
+    "wrong bp_diastolic: 100 -> 150"
+   ],
+   "rulesIssues": [
+    "missed bp_diastolic=100"
+   ],
+   "secs": 7.645
+  },
+  {
+   "id": "ANC-082",
+   "lang": "mix",
+   "transcript": "first TT injection போட்டாச்சு",
+   "expected": {
+    "td_dose": "td1"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{anc_checkup_done:<escape>yes<escape>,baby_moving:<escape>yes<escape>,calcium_daily:<escape>yes<escape>,meals_per_day:1,td_dose:<escape>none<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "anc_checkup_done": "yes",
+    "calcium_daily": "yes",
+    "td_dose": "none",
+    "meals_per_day": 1,
+    "baby_moving": "yes"
+   },
+   "rules": {},
+   "fgIssues": [
+    "invented anc_checkup_done=yes",
+    "invented calcium_daily=yes",
+    "wrong td_dose: td1 -> none",
+    "invented meals_per_day=1",
+    "invented baby_moving=yes"
+   ],
+   "rulesIssues": [
+    "missed td_dose=td1"
+   ],
+   "secs": 10.798
+  },
+  {
+   "id": "ANC-083",
+   "lang": "en",
+   "transcript": "her BP is 100 by 60, sorry, her BP is 120 by 80",
+   "expected": {
+    "bp_systolic": 120,
+    "bp_diastolic": 80
+   },
+   "output": "<start_function_call>call:record_checkup_results{bp_diastolic:60,bp_systolic:100,hb_g_dl:3,weight_kg:30}<end_function_call><start_function_response>",
+   "fg": {
+    "weight_kg": 30,
+    "bp_systolic": 100,
+    "bp_diastolic": 60,
+    "hb_g_dl": 3
+   },
+   "rules": {
+    "bp_systolic": 120
+   },
+   "fgIssues": [
+    "invented weight_kg=30",
+    "wrong bp_systolic: 120 -> 100",
+    "wrong bp_diastolic: 80 -> 60",
+    "invented hb_g_dl=3"
+   ],
+   "rulesIssues": [
+    "missed bp_diastolic=80"
+   ],
+   "secs": 6.701
+  },
+  {
+   "id": "ANC-084",
+   "lang": "en",
+   "transcript": "she will deliver at the government hospital, they have saved money for the delivery, her husband was at work during the visit, she knows to call 108 for the ambulance",
+   "expected": {
+    "birth_place_planned": "public",
+    "money_saved": "yes",
+    "transport_ready": "yes"
+   },
+   "output": "<start_function_call>call:record_birth_preparedness{benefit_registered:<escape>yes<escape>,birth_place_planned:<escape>government hospital, they have saved money for the delivery, her husband was at work during the visit, she knows to call 108 for the ambulance<escape>,money_saved:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "money_saved": "yes",
+    "benefit_registered": "yes"
+   },
+   "rules": {
+    "money_saved": "yes"
+   },
+   "fgIssues": [
+    "missed birth_place_planned=public",
+    "missed transport_ready=yes",
+    "invented benefit_registered=yes"
+   ],
+   "rulesIssues": [
+    "missed birth_place_planned=public",
+    "missed transport_ready=yes"
+   ],
+   "secs": 12.422
+  },
+  {
+   "id": "ANC-085",
+   "lang": "ta",
+   "transcript": "எடை 63 கிலோ பிபி 110 by 70",
+   "expected": {
+    "weight_kg": 63,
+    "bp_systolic": 110,
+    "bp_diastolic": 70
+   },
+   "output": "<start_function_call>call:record_checkup_results{bp_diastolic:30,bp_systolic:110,hb_g_dl:110,weight_kg:70}<end_function_call><start_function_response>",
+   "fg": {
+    "weight_kg": 70,
+    "bp_systolic": 110,
+    "bp_diastolic": 30
+   },
+   "rules": {
+    "weight_kg": 63,
+    "bp_systolic": 110
+   },
+   "fgIssues": [
+    "wrong weight_kg: 63 -> 70",
+    "wrong bp_diastolic: 70 -> 30"
+   ],
+   "rulesIssues": [
+    "missed bp_diastolic=70"
+   ],
+   "secs": 7.096
+  },
+  {
+   "id": "ANC-086",
+   "lang": "ta",
+   "transcript": "ஹீமோகுளோபின் பதினொன்னு பிபி 130 by 85",
+   "expected": {
+    "hb_g_dl": 11,
+    "bp_systolic": 130,
+    "bp_diastolic": 85
+   },
+   "output": "<start_function_call>call:record_checkup_results{bp_diastolic:130,bp_systolic:85,hb_g_dl:130,weight_kg:30}<end_function_call><start_function_response>",
+   "fg": {
+    "weight_kg": 30,
+    "bp_systolic": 85,
+    "bp_diastolic": 130
+   },
+   "rules": {
+    "bp_systolic": 130,
+    "hb_g_dl": 11
+   },
+   "fgIssues": [
+    "invented weight_kg=30",
+    "wrong bp_systolic: 130 -> 85",
+    "wrong bp_diastolic: 85 -> 130",
+    "missed hb_g_dl=11"
+   ],
+   "rulesIssues": [
+    "missed bp_diastolic=85"
+   ],
+   "secs": 6.698
+  },
+  {
+   "id": "ANC-087",
+   "lang": "en",
+   "transcript": "she plans to deliver in a private hospital, she is registered for the maternity benefit scheme, she does not know the ambulance number, no money saved yet for the delivery, sorry, they have saved money for the delivery",
+   "expected": {
+    "birth_place_planned": "private",
+    "benefit_registered": "yes",
+    "transport_ready": "no",
+    "money_saved": "yes"
+   },
+   "output": "<start_function_call>call:record_birth_preparedness{benefit_registered:<escape>yes<escape>,birth_place_planned:<escape>private<escape>,money_saved:<escape>unknown<escape>,transport_ready:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "birth_place_planned": "private",
+    "transport_ready": "yes",
+    "money_saved": "unknown",
+    "benefit_registered": "yes"
+   },
+   "rules": {
+    "transport_ready": "no",
+    "money_saved": "yes",
+    "benefit_registered": "no"
+   },
+   "fgIssues": [
+    "wrong transport_ready: no -> yes",
+    "wrong money_saved: yes -> unknown"
+   ],
+   "rulesIssues": [
+    "missed birth_place_planned=private",
+    "wrong benefit_registered: yes -> no"
+   ],
+   "secs": 8.765
+  },
+  {
+   "id": "ANC-088",
+   "lang": "mix",
+   "transcript": "fits இல்ல breathing problem இல்ல water leak இல்ல fever இருக்கு",
+   "expected": {
+    "fits": "no",
+    "breathless": "no",
+    "leaking_water": "no",
+    "fever": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>yes<escape>,breathless:<escape>no<escape>,fever:<escape>yes<escape>,fits:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "yes",
+    "fits": "yes",
+    "fever": "yes",
+    "breathless": "no"
+   },
+   "rules": {
+    "fits": "no",
+    "fever": "yes",
+    "leaking_water": "no",
+    "breathless": "no"
+   },
+   "fgIssues": [
+    "invented bleeding=yes",
+    "wrong fits: no -> yes",
+    "missed leaking_water=no"
+   ],
+   "rulesIssues": [],
+   "secs": 10.008
+  },
+  {
+   "id": "ANC-089",
+   "lang": "en",
+   "transcript": "her Hb is 12, her BP is 150 by 100, her weight is 60 kg",
+   "expected": {
+    "hb_g_dl": 12,
+    "bp_systolic": 150,
+    "bp_diastolic": 100,
+    "weight_kg": 60
+   },
+   "output": "<start_function_call>call:record_checkup_results{bp_diastolic:150,bp_systolic:100,hb_g_dl:12,weight_kg:60}<end_function_call><start_function_response>",
+   "fg": {
+    "weight_kg": 60,
+    "bp_systolic": 100,
+    "bp_diastolic": 150,
+    "hb_g_dl": 12
+   },
+   "rules": {
+    "weight_kg": 60,
+    "bp_systolic": 150,
+    "hb_g_dl": 12
+   },
+   "fgIssues": [
+    "wrong bp_systolic: 150 -> 100",
+    "wrong bp_diastolic: 100 -> 150"
+   ],
+   "rulesIssues": [
+    "missed bp_diastolic=100"
+   ],
+   "secs": 8.078
+  },
+  {
+   "id": "ANC-090",
+   "lang": "en",
+   "transcript": "she attended the VHSND check-up this month",
+   "expected": {
+    "anc_checkup_done": "yes"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{anc_checkup_done:<escape>yes<escape>,baby_moving:<escape>yes<escape>,calcium_daily:<escape>yes<escape>,meals_per_day:1,td_dose:<escape>none<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "anc_checkup_done": "yes",
+    "calcium_daily": "yes",
+    "td_dose": "none",
+    "meals_per_day": 1,
+    "baby_moving": "yes"
+   },
+   "rules": {},
+   "fgIssues": [
+    "invented calcium_daily=yes",
+    "invented td_dose=none",
+    "invented meals_per_day=1",
+    "invented baby_moving=yes"
+   ],
+   "rulesIssues": [
+    "missed anc_checkup_done=yes"
+   ],
+   "secs": 12.445
+  },
+  {
+   "id": "ANC-091",
+   "lang": "en",
+   "transcript": "no headache, her eyelids and palms look very pale",
+   "expected": {
+    "headache_vision": "no",
+    "very_pale": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>yes<escape>,breathless:<escape>no<escape>,fever:<escape>yes<escape>,headache_vision:<escape>no<escape>,leaking_water:<escape>yes<escape>,swelling:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "yes",
+    "headache_vision": "no",
+    "swelling": "yes",
+    "fever": "yes",
+    "leaking_water": "yes",
+    "breathless": "no"
+   },
+   "rules": {
+    "headache_vision": "no"
+   },
+   "fgIssues": [
+    "invented bleeding=yes",
+    "invented swelling=yes",
+    "invented fever=yes",
+    "invented leaking_water=yes",
+    "invented breathless=no",
+    "missed very_pale=yes"
+   ],
+   "rulesIssues": [
+    "missed very_pale=yes"
+   ],
+   "secs": 14.295
+  },
+  {
+   "id": "ANC-092",
+   "lang": "en",
+   "transcript": "she takes calcium tablets daily, she got the first TT injection, she eats 3 meals a day, she missed her check-up",
+   "expected": {
+    "calcium_daily": "yes",
+    "td_dose": "td1",
+    "meals_per_day": 3,
+    "anc_checkup_done": "no"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{anc_checkup_done:<escape>yes<escape>,baby_moving:<escape>yes<escape>,calcium_daily:<escape>yes<escape>,meals_per_day:3,td_dose:<escape>none<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "anc_checkup_done": "yes",
+    "calcium_daily": "yes",
+    "td_dose": "none",
+    "meals_per_day": 3,
+    "baby_moving": "yes"
+   },
+   "rules": {
+    "meals_per_day": 3
+   },
+   "fgIssues": [
+    "wrong anc_checkup_done: no -> yes",
+    "wrong td_dose: td1 -> none",
+    "invented baby_moving=yes"
+   ],
+   "rulesIssues": [
+    "missed anc_checkup_done=no",
+    "missed calcium_daily=yes",
+    "missed td_dose=td1"
+   ],
+   "secs": 14.746
+  },
+  {
+   "id": "ANC-093",
+   "lang": "en",
+   "transcript": "she plans to deliver in a private hospital, they have saved money for the delivery, she is not registered for the scheme yet, she does not know the ambulance number",
+   "expected": {
+    "birth_place_planned": "private",
+    "money_saved": "yes",
+    "benefit_registered": "no",
+    "transport_ready": "no"
+   },
+   "output": "<start_function_call>call:record_birth_preparedness{benefit_registered:<escape>yes<escape>,birth_place_planned:<escape>private<escape>,money_saved:<escape>yes<escape>,transport_ready:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "birth_place_planned": "private",
+    "transport_ready": "yes",
+    "money_saved": "yes",
+    "benefit_registered": "yes"
+   },
+   "rules": {
+    "transport_ready": "no",
+    "money_saved": "yes",
+    "benefit_registered": "yes"
+   },
+   "fgIssues": [
+    "wrong transport_ready: no -> yes",
+    "wrong benefit_registered: no -> yes"
+   ],
+   "rulesIssues": [
+    "missed birth_place_planned=private",
+    "wrong benefit_registered: no -> yes"
+   ],
+   "secs": 10.57
+  },
+  {
+   "id": "ANC-094",
+   "lang": "mix",
+   "transcript": "checkup இன்னும் போகல daily 5 times சாப்பாடு baby movement இல்ல seventh month நடக்குது first TT injection போட்டாச்சு",
+   "expected": {
+    "anc_checkup_done": "no",
+    "meals_per_day": 5,
+    "baby_moving": "no",
+    "td_dose": "td1"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{anc_checkup_done:<escape>yes<escape>,baby_moving:<escape>no<escape>,calcium_daily:<escape>yes<escape>,meals_per_day:5,td_dose:<escape>none<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "anc_checkup_done": "yes",
+    "calcium_daily": "yes",
+    "td_dose": "none",
+    "meals_per_day": 5,
+    "baby_moving": "no"
+   },
+   "rules": {
+    "anc_checkup_done": "no",
+    "meals_per_day": 5,
+    "baby_moving": "no"
+   },
+   "fgIssues": [
+    "wrong anc_checkup_done: no -> yes",
+    "invented calcium_daily=yes",
+    "wrong td_dose: td1 -> none"
+   ],
+   "rulesIssues": [
+    "missed td_dose=td1"
+   ],
+   "secs": 12.082
+  },
+  {
+   "id": "ANC-095",
+   "lang": "en",
+   "transcript": "her BP is 140 by 90, sorry, her BP is 150 by 100, her Hb is 9.5, her weight is 42 kg",
+   "expected": {
+    "bp_systolic": 150,
+    "bp_diastolic": 100,
+    "hb_g_dl": 9.5,
+    "weight_kg": 42
+   },
+   "output": "<start_function_call>call:record_checkup_results{bp_diastolic:140,bp_systolic:90,hb_g_dl:150,weight:42}<end_function_call><start_function_response>",
+   "fg": {
+    "bp_systolic": 90,
+    "bp_diastolic": 140
+   },
+   "rules": {
+    "weight_kg": 42,
+    "bp_systolic": 150,
+    "hb_g_dl": 9.5
+   },
+   "fgIssues": [
+    "missed weight_kg=42",
+    "wrong bp_systolic: 150 -> 90",
+    "wrong bp_diastolic: 100 -> 140",
+    "missed hb_g_dl=9.5"
+   ],
+   "rulesIssues": [
+    "missed bp_diastolic=100"
+   ],
+   "secs": 8.483
+  },
+  {
+   "id": "ANC-096",
+   "lang": "ta",
+   "transcript": "பணம் எதுவும் சேர்க்கல ஆம்புலன்ஸ் நம்பர் தெரியாது எங்க பிரசவம்னு இன்னும் முடிவு பண்ணல திட்டத்துல இன்னும் பதிவு பண்ணல",
+   "expected": {
+    "money_saved": "no",
+    "transport_ready": "no",
+    "birth_place_planned": "not_decided",
+    "benefit_registered": "no"
+   },
+   "output": "<start_function_call>call:record_birth_preparedness{benefit_registered:<escape>yes<escape>,birth_place_planned:<escape>public<escape>,money_saved:<escape>no<escape>,transport_ready:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "birth_place_planned": "public",
+    "transport_ready": "yes",
+    "money_saved": "no",
+    "benefit_registered": "yes"
+   },
+   "rules": {
+    "transport_ready": "yes",
+    "money_saved": "no",
+    "benefit_registered": "no"
+   },
+   "fgIssues": [
+    "wrong birth_place_planned: not_decided -> public",
+    "wrong transport_ready: no -> yes",
+    "wrong benefit_registered: no -> yes"
+   ],
+   "rulesIssues": [
+    "missed birth_place_planned=not_decided",
+    "wrong transport_ready: no -> yes"
+   ],
+   "secs": 11.53
+  },
+  {
+   "id": "ANC-097",
+   "lang": "ta",
+   "transcript": "காய்ச்சல் இல்ல தண்ணி கசியுது கடுமையான தலைவலி, கண் மங்கலா தெரியுது நல்லா இருக்காங்க",
+   "expected": {
+    "fever": "no",
+    "leaking_water": "yes",
+    "headache_vision": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>yes<escape>,breathless:<escape>no<escape>,fever:<escape>yes<escape>,fits:<escape>yes<escape>,headache_vision:<escape>yes<escape>,leaking_water:<escape>yes<escape>,swelling:<escape>yes<escape>,very_pale:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "yes",
+    "headache_vision": "yes",
+    "fits": "yes",
+    "swelling": "yes",
+    "fever": "yes",
+    "leaking_water": "yes",
+    "breathless": "no",
+    "very_pale": "yes"
+   },
+   "rules": {
+    "headache_vision": "yes",
+    "fever": "no",
+    "leaking_water": "yes"
+   },
+   "fgIssues": [
+    "invented bleeding=yes",
+    "invented fits=yes",
+    "invented swelling=yes",
+    "wrong fever: no -> yes",
+    "invented breathless=no",
+    "invented very_pale=yes"
+   ],
+   "rulesIssues": [],
+   "secs": 17.185
+  },
+  {
+   "id": "ANC-098",
+   "lang": "en",
+   "transcript": "she gets breathless doing housework, there is no swelling anywhere",
+   "expected": {
+    "breathless": "yes",
+    "swelling": "no"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>yes<escape>,breathless:<escape>no<escape>,fever:<escape>yes<escape>,fits:<escape>yes<escape>,headache_vision:<escape>yes<escape>,swelling:<escape>yes<escape>,very_pale:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "yes",
+    "headache_vision": "yes",
+    "fits": "yes",
+    "swelling": "yes",
+    "fever": "yes",
+    "breathless": "no",
+    "very_pale": "yes"
+   },
+   "rules": {
+    "swelling": "no",
+    "breathless": "no"
+   },
+   "fgIssues": [
+    "invented bleeding=yes",
+    "invented headache_vision=yes",
+    "invented fits=yes",
+    "wrong swelling: no -> yes",
+    "invented fever=yes",
+    "wrong breathless: yes -> no",
+    "invented very_pale=yes"
+   ],
+   "rulesIssues": [
+    "wrong breathless: yes -> no"
+   ],
+   "secs": 14.935
+  },
+  {
+   "id": "ANC-099",
+   "lang": "ta",
+   "transcript": "பிபி 160 by 110 ஹீமோகுளோபின் பத்து புள்ளி அஞ்சு எடை 60 கிலோ",
+   "expected": {
+    "bp_systolic": 160,
+    "bp_diastolic": 110,
+    "hb_g_dl": 10.5,
+    "weight_kg": 60
+   },
+   "output": "<start_function_call>call:record_checkup_results{bp_diastolic:160,bp_systolic:110,hb_g_dl:36}<end_function_call><start_function_response>",
+   "fg": {
+    "bp_systolic": 110,
+    "bp_diastolic": 160
+   },
+   "rules": {
+    "weight_kg": 60,
+    "bp_systolic": 160,
+    "hb_g_dl": 10.5
+   },
+   "fgIssues": [
+    "missed weight_kg=60",
+    "wrong bp_systolic: 160 -> 110",
+    "wrong bp_diastolic: 110 -> 160",
+    "missed hb_g_dl=10.5"
+   ],
+   "rulesIssues": [
+    "missed bp_diastolic=110"
+   ],
+   "secs": 6.556
+  },
+  {
+   "id": "ANC-100",
+   "lang": "ta",
+   "transcript": "இரும்புச்சத்து மாத்திரை சாப்பிடல, இல்ல இல்ல, தினமும் இரும்புச்சத்து மாத்திரை சாப்பிடுறாங்க",
+   "expected": {
+    "ifa_daily": "yes"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{anc_checkup_done:<escape>yes<escape>,baby_moving:<escape>yes<escape>,calcium_daily:<escape>yes<escape>,meals_per_day:10,td_dose:<escape>none<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "anc_checkup_done": "yes",
+    "calcium_daily": "yes",
+    "td_dose": "none",
+    "meals_per_day": 10,
+    "baby_moving": "yes"
+   },
+   "rules": {
+    "ifa_daily": "yes"
+   },
+   "fgIssues": [
+    "invented anc_checkup_done=yes",
+    "missed ifa_daily=yes",
+    "invented calcium_daily=yes",
+    "invented td_dose=none",
+    "invented meals_per_day=10",
+    "invented baby_moving=yes"
+   ],
+   "rulesIssues": [],
+   "secs": 12.363
+  }
+ ]
+}

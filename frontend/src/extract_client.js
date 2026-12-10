@@ -2,7 +2,10 @@
 //   1. The rule parser runs at once on the phone (works offline). Its numbers are trusted most:
 //      small LLMs get Tamil number words wrong (docs/ANALYSIS.md, Phase 0 test).
 //   2. When online, /api/extract (Ollama) runs too; its answers only fill the gaps the rules left.
+//   3. Offline, pregnancy (ANC) form, offline AI switched on: FunctionGemma on the phone fills the
+//      gaps (fg_extract.js). Online nothing changes: the server fills them as before.
 // Per-field recording uses the rule parser only.
+import { FG_TEMPLATE, fgEnabled, fgFillSection } from "./fg_extract.js";
 import { parseField, parseSection } from "./rules_parser.js";
 
 
@@ -58,6 +61,17 @@ export function extractSection(sectionId, transcript, fields, { timeoutMs = 2000
   const usable = fields.filter((f) => !f.worker_only && !f.auto);
   const rules = parseSection(transcript, usable);
   const final = (async () => {
+    const offline = typeof navigator !== "undefined" && !navigator.onLine;
+    if (offline && templateId === FG_TEMPLATE && fgEnabled()) {
+      const gaps = usable.some((f) => f.type !== "text" && rules.values[f.key] === null);
+      if (!gaps) return { ...mergeResults(rules, null, usable), fallback: "offline" };
+      try {
+        const fg = await fgFillSection(sectionId, transcript, usable);
+        if (fg) return { ...mergeResults(rules, fg, usable), engine: "rules+functiongemma", model: "functiongemma-270m-anc-q8", fg_seconds: fg.seconds, fg_dropped: fg.dropped };
+      } catch (err) {
+        return { ...mergeResults(rules, null, usable), fallback: `offline; functiongemma: ${err.message}` };
+      }
+    }
     if (typeof navigator !== "undefined" && !navigator.onLine) return { ...mergeResults(rules, null, usable), fallback: "offline" };
     try {
       const llm = await callServer(sectionId, transcript, timeoutMs, templateId);

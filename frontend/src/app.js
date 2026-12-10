@@ -26,6 +26,7 @@ import { authHeaders, cleanPhone, currentUser, knownAccounts, login, logout } fr
 import { onSyncChange, syncNow } from "./sync.js";
 import { fieldsByKey, isVisible, validateValues } from "./validation.js";
 import { createRecognizer, createRecorder, createSession, recordingSupported, speechSupported, transcribeOnServer } from "./voice.js";
+import { FG_MODEL, FG_TEMPLATE, fgAvailable, fgDownloaded, fgEnabled, fgFillSection, loadFg, setFgEnabled } from "./fg_extract.js";
 import { BACKUP, MODELS, chosenModel, clearGpuFailure, deviceInfo, isDownloaded, loadWhisper, preferredModel, setPreferredModel, toMono16k, transcribeOnDevice } from "./whisper.js";
 
 const app = document.getElementById("app");
@@ -33,7 +34,7 @@ const app = document.getElementById("app");
 // Testing tools (reset demo data, speech test, voice details) are hidden from the ASHA.
 // Turn on: tap the version line in "More" 5 times, or open the app with ?tools=1.
 const TOOLS_KEY = "asha-saathi-tools";
-const APP_VERSION = "1.11";
+const APP_VERSION = "1.12";
 function toolsOn() {
   try {
     if (new URLSearchParams(location.search).get("tools") === "1") localStorage.setItem(TOOLS_KEY, "1");
@@ -562,8 +563,10 @@ async function renderBeneficiary(id) {
  * speech-to-text, the phone's Web Speech, or the keyboard mic. The worker checks the text, then
  * `onTranscript(text, {lang, asr})` fills the form.
  */
-function openVoicePanel({ title, subtitle, example = null, onTranscript }) {
+function openVoicePanel({ title, subtitle, example = null, onTranscript, translate = false }) {
   const lang = voiceLang(); // the app language: English mode listens in English
+  // Offline AI (pregnancy form): Whisper on the phone writes the Tamil speech in English for FunctionGemma.
+  const task = translate && lang !== "en-IN" ? "translate" : "transcribe";
   const textarea = h("textarea", { rows: 3, placeholder: "பேசுங்கள் அல்லது இங்கே தட்டச்சு செய்யுங்கள் · Speak, or type here", "aria-label": "Transcript" });
   const interimEl = h("div", { class: "interim muted" });
   const statusEl = h("div", { class: "muted small voice-hint" });
@@ -688,7 +691,7 @@ function openVoicePanel({ title, subtitle, example = null, onTranscript }) {
         try {
           let text;
           if (onDevice) {
-            const r = await transcribeOnDevice(await toMono16k(blob), { lang, model: ON_DEVICE.model });
+            const r = await transcribeOnDevice(await toMono16k(blob), { lang, model: ON_DEVICE.model, task });
             text = r.text;
             asr = `whisper-on-device:${r.model}`;
             if (r.fellBack) refreshOnDevice(); // the next clip goes straight to the backup model
@@ -700,7 +703,7 @@ function openVoicePanel({ title, subtitle, example = null, onTranscript }) {
               // Server busy, rate-limited or asleep: use the same clip on the phone if the model is here.
               if (!ON_DEVICE.ready) throw err;
               statusEl.textContent = "Server slow · writing it down on this phone instead…";
-              text = (await transcribeOnDevice(await toMono16k(blob), { lang, model: ON_DEVICE.model })).text;
+              text = (await transcribeOnDevice(await toMono16k(blob), { lang, model: ON_DEVICE.model, task })).text;
               asr = `whisper-on-device:${ON_DEVICE.model}`;
             }
           }
@@ -1440,6 +1443,8 @@ async function renderVisit(id, day, { edit = false } = {}) {
     openVoicePanel({
       title: field ? field.label_ta : section.title_ta,
       subtitle: field ? field.label_en : `${section.title_en} · say what you see and hear`,
+      // Offline only: online voice and extraction stay exactly as before.
+      translate: !field && !navigator.onLine && template.template_id === FG_TEMPLATE && fgEnabled(),
       onTranscript: (transcript, { lang, asr }) => runExtraction(transcript, { section, field, lang, asr }),
     });
   }
@@ -1469,6 +1474,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
     entry.engine = merged.engine;
     entry.model = merged.model ?? null;
     entry.fallback = merged.fallback ?? null;
+    if (merged.fg_dropped?.length) entry.fg_dropped = merged.fg_dropped; // values the guard stopped (not said)
     // LLM answers only fill what is still empty (never overwrite the worker or the rules).
     const extra = applyExtraction(merged, { onlyEmpty: true });
     save();
@@ -2459,6 +2465,7 @@ async function renderVoiceSetup() {
     h("h2", { class: "screen-title" }, h("span", { class: "ta" }, "இணையம் இல்லாமல் குரல்"), h("span", { class: "en" }, "Voice without internet")),
     panel,
     check,
+    await fgCard(),
     h("p", { class: "muted small" }, "What you say stays on this phone in this mode."),
     tools
       ? h(
@@ -2477,6 +2484,81 @@ async function renderVoiceSetup() {
           ON_DEVICE.ready ? null : h("p", {}, testBtn),
         )
       : null,
+  );
+}
+
+// ---------- Offline AI for the pregnancy form (FunctionGemma, fg_extract.js) ----------
+
+async function fgCard() {
+  if (!(await fgAvailable())) return null; // the server has no model (e.g. the live site): no card
+  const ready = await fgDownloaded();
+  const status = h("div", { class: "muted small" });
+  const bar = h("progress", { max: 100, value: 0, hidden: true });
+  const on = h("input", { type: "checkbox", checked: fgEnabled(), disabled: !ready });
+  on.addEventListener("change", () => {
+    setFgEnabled(on.checked);
+    toast(on.checked ? "Offline AI on: pregnancy form" : "Offline AI off");
+  });
+  const download = h("button", {
+    class: ready ? "secondary" : "",
+    disabled: !navigator.onLine,
+    onclick: async () => {
+      download.disabled = true;
+      bar.hidden = false;
+      status.textContent = "Starting… keep the app open.";
+      const t0 = performance.now();
+      try {
+        await loadFg((p) => {
+          if (p.status === "progress" && p.total > 5e6) {
+            bar.value = p.progress ?? 0;
+            status.textContent = `${Math.round((p.loaded ?? 0) / 1e6)} / ${Math.round((p.total ?? 0) / 1e6)} MB`;
+          }
+        });
+        status.textContent = `✓ Ready offline (${((performance.now() - t0) / 1000).toFixed(0)} s).`;
+        on.disabled = false;
+        if (!on.checked) on.click();
+        bar.hidden = true;
+      } catch (err) {
+        status.textContent = `Download stopped. Tap again.${toolsOn() ? ` (${err.message})` : ""}`;
+        download.disabled = false;
+      }
+    },
+  }, ready ? "Load again" : `⬇ Download · ${FG_MODEL.sizeMB} MB`);
+
+  // Try it: type an English sentence, see what the AI would fill (danger signs section).
+  const input = h("textarea", { rows: 2, placeholder: "e.g. She has no fever, she fainted twice, BP 150 by 100" });
+  const out = h("pre", { hidden: true });
+  const trySection = h("select", { "aria-label": "Section" }, ["A", "B", "C", "E"].map((id) => h("option", { value: id, selected: id === "B" }, id)));
+  const tryBtn = h("button", {
+    class: "secondary",
+    onclick: async () => {
+      const tpl = await (await fetch("assets/anc_home_visit.v1.json")).json();
+      const sec = tpl.sections.find((s) => s.id === trySection.value);
+      out.hidden = false;
+      out.textContent = "Thinking on this phone…";
+      try {
+        const r = await fgFillSection(sec.id, input.value, sec.fields.filter((f) => !f.worker_only && !f.auto));
+        out.textContent = r
+          ? `${JSON.stringify(r.values, null, 1)}
+${r.dropped.length ? `stopped (not said): ${r.dropped.join(", ")}
+` : ""}${r.seconds.toFixed(1)} s`
+          : "English only: type the sentence in English.";
+      } catch (err) {
+        out.textContent = `Could not run: ${err.message}`;
+      }
+    },
+  }, "Try");
+
+  return h(
+    "details",
+    { class: "card voice-check", open: toolsOn() },
+    h("summary", {}, "Offline AI for the pregnancy form (test) · AI உதவி"),
+    h("p", { class: "muted small" }, "FunctionGemma 270M, fine-tuned for this form, runs on this phone, only when there is no internet. The rules fill the form first; the AI only fills what they missed, and you check every AI answer. Offline, voice is written in English for it (Whisper translates)."),
+    h("label", { class: "check-row" }, on, h("span", {}, ready ? "Use it in pregnancy visits" : "Download first")),
+    h("p", {}, download),
+    bar,
+    status,
+    ready ? h("div", {}, h("p", { class: "muted small" }, "Try it (English):"), input, h("p", {}, h("label", {}, "Section ", trySection), " ", tryBtn), out) : null,
   );
 }
 

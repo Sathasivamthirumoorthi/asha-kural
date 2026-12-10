@@ -45,7 +45,7 @@ self.onmessage = async (e) => {
       return;
     }
     const t0 = performance.now();
-    const out = await asr(msg.audio, { language: msg.language, task: "transcribe", chunk_length_s: 30 });
+    const out = await asr(msg.audio, { language: msg.language, task: msg.task ?? "transcribe", chunk_length_s: 30 });
     self.postMessage({ id: msg.id, done: true, text: (out?.text ?? "").trim(), seconds: (performance.now() - t0) / 1000 });
   } catch (err) {
     self.postMessage({ id: msg.id, error: String(err?.message ?? err) });

@@ -1,0 +1,69 @@
+# FunctionGemma bench (experiment, not in the app)
+
+Tests the proposed offline pipeline step "English text → form values" with
+FunctionGemma 270M, against our rules parser, on 100 synthetic ANC transcripts.
+
+Pipeline under test: Tamil voice → Whisper Small (translate) → **FunctionGemma 270M** → validation → ASHA confirms.
+This bench covers the FunctionGemma step only (text in, values out). Whisper translate needs Tamil audio recordings, which we don't have yet.
+
+## Files
+- `make_anc_transcripts.mjs` → `anc_transcripts.json`: 100 labelled items (50 English as Whisper translate would give, 25 Tamil, 25 Tamil-English). Synthetic; **the Tamil needs a native speaker's review**.
+- `run_functiongemma.mjs`: builds one function per ANC section from `frontend/assets/anc_home_visit.v1.json`, runs the model, parses `call:name{...}`, drops invalid values (`validation.js`), scores against the rules parser (`rules_parser.js`).
+- `results/`: one `.md` summary and one `.json` with every output per run.
+
+## Setup (runtime and model outside OneDrive: about 2.5 GB)
+```
+mkdir <RT>; cd <RT>; npm init -y; npm install @huggingface/transformers@4.3.2
+# model files into <RT>/models/onnx-community/functiongemma-270m-it-ONNX/ (config, tokenizer, chat_template.jinja, onnx/model.onnx + model.onnx_data)
+```
+Run: `BENCH_RT=<RT> node bench/run_functiongemma.mjs [--dtype fp32|q4|q4f16] [--prompt plain|instructed] [--limit N] [--only en|ta|mix]`
+
+## Fine-tuning (LoRA, laptop CPU)
+- `anc_tools.mjs` → `anc_tools.json`: the form as functions, shared by the bench and training (identical prompts, checked).
+- `make_train_data.mjs` → `train/anc_train.jsonl`: ~1,480 English rows in Whisper-translate style, worded differently from the test set; rows overlapping a test transcript are dropped.
+- `finetune.py`: LoRA r=16 on all linear layers, loss on the answer only (vocabulary scores computed only there: ~40% faster). Saves a checkpoint every 20 steps and resumes from it when run again with the same `--out`. Python env: torch (CPU), transformers, peft; base model `unsloth/functiongemma-270m-it` (ungated copy, Gemma licence).
+  - Train: `python bench/finetune.py --base <base dir> --out <dir> --epochs 1` (about 6 s per example on an i7-10510U: ~2.3 h for one pass)
+  - Answers for the English test items: `python bench/finetune.py --eval --model <dir>/merged --outputs <file.json>`
+  - Score them: `node bench/run_functiongemma.mjs --only en --outputs <file.json> --label <name>`
+
+## Findings so far
+- The published 4-bit builds (`q4`, `q4f16`) give garbage on CPU in Node, even for the model card's weather example. `fp32` (1.1 GB) works. There is no official INT8 build: we would make our own.
+- Scores: see `results/`.
+
+Scores count per field: correct, wrong value (yes/no flips counted), missed (said but left empty), invented (not said but filled; target 0, because "not asked" must never become "no").
+
+## Results after fine-tuning (10 Dec 2026)
+
+Run 1: LoRA r=16, 1 epoch, 176 steps, about 2 h 44 min on CPU. Held-out loss 0.034 (start 0.77).
+50 English test sentences (never seen in training):
+
+| Engine | Correct | Flips | Invented |
+|---|---|---|---|
+| FunctionGemma base (fp32) | 38% | 26 | 116 of 163 |
+| FunctionGemma fine-tuned | 89% | 1 | 3 of 163 |
+| Rules parser (after ANC fix, tuned while reading these sentences) | 100% | 0 | 0 |
+| Rules parser on the 1,480 differently worded check sentences | 99% | 1 | 4 of 4,846 |
+
+Fine-tuned misses: "cannot say whether" read as yes (5 of 6 unknown items), "both TT" read as TT1,
+one correction ("sorry, she fainted twice") lost. Median 6.2 s per sentence (PyTorch CPU, fp32).
+
+## In the browser (hybrid, offline only)
+
+Export: the fine-tuned weights were copied into the published onnx-community graph (same architecture;
+`base vs published` max diff 0.0). Node runner bug fixed: `tok(text)` added a second `<bos>`; use
+`add_special_tokens: false` (the chat template already has it). Then ONNX = PyTorch on 50/50 sentences.
+
+| Browser build | Size | Same output as fp32 (50) | Notes |
+|---|---|---|---|
+| ORT dynamic INT8 (MatMul + embeddings, per tensor) | 336 MB | 9 | 71% correct, 21 invented |
+| ORT dynamic INT8 (MatMul, per channel) | 840 MB | 0 | garbage |
+| 16-bit weights, 32-bit compute, 16-bit word table and output layer | 570 MB | **50** | used |
+
+Chromium does not store one Cache API entry over ~200 MB (put of 300 MB fails), so the weights are split in 3
+files under 190 MB (`model_quantized.onnx_data`, `_1`, `_2`; the word table is split in two and joined
+by a Concat). Loads from the browser cache with the server stopped. Laptop browser (WASM, 4 threads):
+load 7 s, about 10 s per section. The cue-word guard (fg_extract.js `readOutput`) removed all 3
+invented values on the test set and no correct value: 89% correct, 0 invented.
+
+Note: `results/base_fp32_instructed` (base model, 38%) was run before the `<bos>` fix, so the base model
+saw two start tokens; its score may be somewhat low. The fine-tuned results are after the fix.

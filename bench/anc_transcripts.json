@@ -1,0 +1,1611 @@
+{
+ "note": "Synthetic ANC transcripts for the FunctionGemma bench. Not real visits. Tamil needs native review.",
+ "items": [
+  {
+   "id": "ANC-001",
+   "section": "A",
+   "lang": "mix",
+   "tags": [
+    "mix",
+    "number",
+    "choice",
+    "unknown",
+    "yes_no"
+   ],
+   "transcript": "daily 4 times சாப்பாடு first TT injection போட்டாச்சு baby movement பத்தி தெரியல calcium tablet daily போடுறாங்க",
+   "expected": {
+    "meals_per_day": 4,
+    "td_dose": "td1",
+    "baby_moving": "unknown",
+    "calcium_daily": "yes"
+   }
+  },
+  {
+   "id": "ANC-002",
+   "section": "A",
+   "lang": "ta",
+   "tags": [
+    "ta",
+    "yes_no",
+    "correction",
+    "negation"
+   ],
+   "transcript": "கால்சியம் மாத்திரை தினமும் சாப்பிடுறாங்க, இல்ல இல்ல, கால்சியம் மாத்திரை சாப்பிடுறது இல்ல",
+   "expected": {
+    "calcium_daily": "no"
+   }
+  },
+  {
+   "id": "ANC-003",
+   "section": "A",
+   "lang": "mix",
+   "tags": [
+    "mix",
+    "unknown",
+    "number",
+    "small_talk"
+   ],
+   "transcript": "baby movement பத்தி தெரியல overall நல்லா இருக்காங்க daily 4 times சாப்பாடு",
+   "expected": {
+    "baby_moving": "unknown",
+    "meals_per_day": 4
+   }
+  },
+  {
+   "id": "ANC-004",
+   "section": "A",
+   "lang": "en",
+   "tags": [
+    "en",
+    "choice",
+    "number",
+    "yes_no"
+   ],
+   "transcript": "she has not had any TT injection, she eats 3 meals a day, she takes calcium tablets daily",
+   "expected": {
+    "td_dose": "none",
+    "meals_per_day": 3,
+    "calcium_daily": "yes"
+   }
+  },
+  {
+   "id": "ANC-005",
+   "section": "B",
+   "lang": "ta",
+   "tags": [
+    "ta",
+    "yes_no"
+   ],
+   "transcript": "கடுமையான தலைவலி, கண் மங்கலா தெரியுது",
+   "expected": {
+    "headache_vision": "yes"
+   }
+  },
+  {
+   "id": "ANC-006",
+   "section": "A",
+   "lang": "en",
+   "tags": [
+    "en",
+    "choice",
+    "yes_no",
+    "negation",
+    "number",
+    "correction",
+    "small_talk"
+   ],
+   "transcript": "both TT injections are done, she has not gone for the check-up yet, she eats 4 meals a day, sorry, she eats 2 meals a day, her husband was at work during the visit",
+   "expected": {
+    "td_dose": "td2_or_booster",
+    "anc_checkup_done": "no",
+    "meals_per_day": 2
+   }
+  },
+  {
+   "id": "ANC-007",
+   "section": "B",
+   "lang": "mix",
+   "tags": [
+    "mix",
+    "yes_no"
+   ],
+   "transcript": "water leak ஆகுது heavy headache இருக்கு fits வந்துச்சு face swelling இருக்கு",
+   "expected": {
+    "leaking_water": "yes",
+    "headache_vision": "yes",
+    "fits": "yes",
+    "swelling": "yes"
+   }
+  },
+  {
+   "id": "ANC-008",
+   "section": "B",
+   "lang": "ta",
+   "tags": [
+    "ta",
+    "yes_no",
+    "negation"
+   ],
+   "transcript": "மூணு நாளா காய்ச்சல் மூச்சு திணறல் இல்ல",
+   "expected": {
+    "fever": "yes",
+    "breathless": "no"
+   }
+  },
+  {
+   "id": "ANC-009",
+   "section": "E",
+   "lang": "en",
+   "tags": [
+    "en",
+    "yes_no",
+    "negation",
+    "choice",
+    "small_talk"
+   ],
+   "transcript": "no money saved yet for the delivery, she does not know the ambulance number, her husband was at work during the visit, she is not registered for the scheme yet, she plans to deliver in a private hospital",
+   "expected": {
+    "money_saved": "no",
+    "transport_ready": "no",
+    "benefit_registered": "no",
+    "birth_place_planned": "private"
+   }
+  },
+  {
+   "id": "ANC-010",
+   "section": "A",
+   "lang": "en",
+   "tags": [
+    "en",
+    "yes_no",
+    "number",
+    "choice"
+   ],
+   "transcript": "she went for her check-up at the health centre, she eats 5 meals a day, she got the first TT injection",
+   "expected": {
+    "anc_checkup_done": "yes",
+    "meals_per_day": 5,
+    "td_dose": "td1"
+   }
+  },
+  {
+   "id": "ANC-011",
+   "section": "A",
+   "lang": "en",
+   "tags": [
+    "en",
+    "yes_no",
+    "choice",
+    "number"
+   ],
+   "transcript": "she went for her check-up at the health centre, she got the first TT injection, she eats 5 meals a day",
+   "expected": {
+    "anc_checkup_done": "yes",
+    "td_dose": "td1",
+    "meals_per_day": 5
+   }
+  },
+  {
+   "id": "ANC-012",
+   "section": "A",
+   "lang": "mix",
+   "tags": [
+    "mix",
+    "unknown",
+    "yes_no",
+    "negation",
+    "choice",
+    "small_talk"
+   ],
+   "transcript": "iron tablet பத்தி சரியா தெரியல seventh month நடக்குது checkup இன்னும் போகல first TT injection போட்டாச்சு",
+   "expected": {
+    "ifa_daily": "unknown",
+    "anc_checkup_done": "no",
+    "td_dose": "td1"
+   }
+  },
+  {
+   "id": "ANC-013",
+   "section": "A",
+   "lang": "en",
+   "tags": [
+    "en",
+    "choice"
+   ],
+   "transcript": "she got the first TT injection",
+   "expected": {
+    "td_dose": "td1"
+   }
+  },
+  {
+   "id": "ANC-014",
+   "section": "E",
+   "lang": "mix",
+   "tags": [
+    "mix",
+    "yes_no",
+    "choice"
+   ],
+   "transcript": "delivery க்கு money save பண்ணிருக்காங்க ambulance number 108 தெரியும் delivery எங்கன்னு இன்னும் decide பண்ணல scheme ல register பண்ணிட்டாங்க",
+   "expected": {
+    "money_saved": "yes",
+    "transport_ready": "yes",
+    "birth_place_planned": "not_decided",
+    "benefit_registered": "yes"
+   }
+  },
+  {
+   "id": "ANC-015",
+   "section": "A",
+   "lang": "en",
+   "tags": [
+    "en",
+    "yes_no",
+    "negation",
+    "choice"
+   ],
+   "transcript": "she says the baby is not moving, both TT injections are done, she takes the iron tablet every day",
+   "expected": {
+    "baby_moving": "no",
+    "td_dose": "td2_or_booster",
+    "ifa_daily": "yes"
+   }
+  },
+  {
+   "id": "ANC-016",
+   "section": "B",
+   "lang": "en",
+   "tags": [
+    "en",
+    "yes_no",
+    "negation"
+   ],
+   "transcript": "she does not look pale",
+   "expected": {
+    "very_pale": "no"
+   }
+  },
+  {
+   "id": "ANC-017",
+   "section": "E",
+   "lang": "en",
+   "tags": [
+    "en",
+    "choice"
+   ],
+   "transcript": "she plans to deliver in a private hospital",
+   "expected": {
+    "birth_place_planned": "private"
+   }
+  },
+  {
+   "id": "ANC-018",
+   "section": "A",
+   "lang": "en",
+   "tags": [
+    "en",
+    "number",
+    "correction"
+   ],
+   "transcript": "she eats 2 meals a day, sorry, she eats 5 meals a day",
+   "expected": {
+    "meals_per_day": 5
+   }
+  },
+  {
+   "id": "ANC-019",
+   "section": "B",
+   "lang": "ta",
+   "tags": [
+    "ta",
+    "yes_no"
+   ],
+   "transcript": "வேலை செஞ்சா மூச்சு வாங்குது தண்ணி கசியுது வயிறு ரொம்ப வலிக்குது",
+   "expected": {
+    "breathless": "yes",
+    "leaking_water": "yes",
+    "abdominal_pain": "yes"
+   }
+  },
+  {
+   "id": "ANC-020",
+   "section": "A",
+   "lang": "mix",
+   "tags": [
+    "mix",
+    "yes_no",
+    "correction",
+    "negation"
+   ],
+   "transcript": "calcium tablet daily போடுறாங்க checkup இன்னும் போகல, sorry, checkup போயிட்டு வந்தாங்க baby movement இல்ல",
+   "expected": {
+    "calcium_daily": "yes",
+    "anc_checkup_done": "yes",
+    "baby_moving": "no"
+   }
+  },
+  {
+   "id": "ANC-021",
+   "section": "E",
+   "lang": "mix",
+   "tags": [
+    "mix",
+    "yes_no",
+    "choice"
+   ],
+   "transcript": "delivery க்கு money save பண்ணிருக்காங்க ambulance number 108 தெரியும் private hospital ல delivery scheme ல register பண்ணிட்டாங்க",
+   "expected": {
+    "money_saved": "yes",
+    "transport_ready": "yes",
+    "birth_place_planned": "private",
+    "benefit_registered": "yes"
+   }
+  },
+  {
+   "id": "ANC-022",
+   "section": "C",
+   "lang": "en",
+   "tags": [
+    "en",
+    "number"
+   ],
+   "transcript": "her Hb is 9.5, her BP is 100 by 60",
+   "expected": {
+    "hb_g_dl": 9.5,
+    "bp_systolic": 100,
+    "bp_diastolic": 60
+   }
+  },
+  {
+   "id": "ANC-023",
+   "section": "A",
+   "lang": "en",
+   "tags": [
+    "en",
+    "unknown",
+    "number"
+   ],
+   "transcript": "she cannot say whether the baby is moving, she eats 4 meals a day",
+   "expected": {
+    "baby_moving": "unknown",
+    "meals_per_day": 4
+   }
+  },
+  {
+   "id": "ANC-024",
+   "section": "B",
+   "lang": "en",
+   "tags": [
+    "en",
+    "yes_no",
+    "negation"
+   ],
+   "transcript": "there is no swelling anywhere, she has severe stomach pain",
+   "expected": {
+    "swelling": "no",
+    "abdominal_pain": "yes"
+   }
+  },
+  {
+   "id": "ANC-025",
+   "section": "B",
+   "lang": "ta",
+   "tags": [
+    "ta",
+    "yes_no",
+    "negation",
+    "correction"
+   ],
+   "transcript": "வலிப்பு வந்துச்சு தண்ணி கசிவு இல்ல மூணு நாளா காய்ச்சல், இல்ல இல்ல, காய்ச்சல் இல்ல கண் இமை உள்ள ரொம்ப வெளுப்பா இருக்கு",
+   "expected": {
+    "fits": "yes",
+    "leaking_water": "no",
+    "fever": "no",
+    "very_pale": "yes"
+   }
+  },
+  {
+   "id": "ANC-026",
+   "section": "A",
+   "lang": "en",
+   "tags": [
+    "en",
+    "unknown",
+    "number",
+    "small_talk"
+   ],
+   "transcript": "her husband was at work during the visit, she cannot say whether the baby is moving, she eats 5 meals a day",
+   "expected": {
+    "baby_moving": "unknown",
+    "meals_per_day": 5
+   }
+  },
+  {
+   "id": "ANC-027",
+   "section": "A",
+   "lang": "mix",
+   "tags": [
+    "mix",
+    "yes_no",
+    "negation",
+    "choice",
+    "unknown",
+    "small_talk"
+   ],
+   "transcript": "baby movement இல்ல ரெண்டு TT dose உம் முடிஞ்சது overall நல்லா இருக்காங்க iron tablet பத்தி சரியா தெரியல",
+   "expected": {
+    "baby_moving": "no",
+    "td_dose": "td2_or_booster",
+    "ifa_daily": "unknown"
+   }
+  },
+  {
+   "id": "ANC-028",
+   "section": "E",
+   "lang": "en",
+   "tags": [
+    "en",
+    "yes_no",
+    "negation"
+   ],
+   "transcript": "she does not know the ambulance number",
+   "expected": {
+    "transport_ready": "no"
+   }
+  },
+  {
+   "id": "ANC-029",
+   "section": "B",
+   "lang": "en",
+   "tags": [
+    "en",
+    "yes_no"
+   ],
+   "transcript": "she gets breathless doing housework, she has some bleeding from below, her face and hands are swollen",
+   "expected": {
+    "breathless": "yes",
+    "bleeding": "yes",
+    "swelling": "yes"
+   }
+  },
+  {
+   "id": "ANC-030",
+   "section": "A",
+   "lang": "en",
+   "tags": [
+    "en",
+    "yes_no",
+    "negation",
+    "number",
+    "unknown",
+    "choice"
+   ],
+   "transcript": "she has not gone for the check-up yet, she eats 4 meals a day, she cannot say whether the baby is moving, she got the first TT injection",
+   "expected": {
+    "anc_checkup_done": "no",
+    "meals_per_day": 4,
+    "baby_moving": "unknown",
+    "td_dose": "td1"
+   }
+  },
+  {
+   "id": "ANC-031",
+   "section": "A",
+   "lang": "mix",
+   "tags": [
+    "mix",
+    "number",
+    "choice",
+    "unknown",
+    "small_talk"
+   ],
+   "transcript": "overall நல்லா இருக்காங்க daily 2 times சாப்பாடு first TT injection போட்டாச்சு iron tablet பத்தி சரியா தெரியல",
+   "expected": {
+    "meals_per_day": 2,
+    "td_dose": "td1",
+    "ifa_daily": "unknown"
+   }
+  },
+  {
+   "id": "ANC-032",
+   "section": "E",
+   "lang": "ta",
+   "tags": [
+    "ta",
+    "yes_no",
+    "negation",
+    "choice",
+    "small_talk"
+   ],
+   "transcript": "வீட்டுக்காரர் வேலைக்கு போயிருந்தாரு திட்டத்துல இன்னும் பதிவு பண்ணல எங்க பிரசவம்னு இன்னும் முடிவு பண்ணல பிரசவத்துக்கு பணம் சேர்த்து வச்சிருக்காங்க",
+   "expected": {
+    "benefit_registered": "no",
+    "birth_place_planned": "not_decided",
+    "money_saved": "yes"
+   }
+  },
+  {
+   "id": "ANC-033",
+   "section": "B",
+   "lang": "en",
+   "tags": [
+    "en",
+    "yes_no",
+    "negation"
+   ],
+   "transcript": "no fits or fainting",
+   "expected": {
+    "fits": "no"
+   }
+  },
+  {
+   "id": "ANC-034",
+   "section": "B",
+   "lang": "ta",
+   "tags": [
+    "ta",
+    "unknown",
+    "yes_no"
+   ],
+   "transcript": "காய்ச்சல் இருந்துச்சான்னு தெரியல ரத்தப்போக்கு இருக்கு வயிறு ரொம்ப வலிக்குது",
+   "expected": {
+    "fever": "unknown",
+    "bleeding": "yes",
+    "abdominal_pain": "yes"
+   }
+  },
+  {
+   "id": "ANC-035",
+   "section": "B",
+   "lang": "ta",
+   "tags": [
+    "ta",
+    "yes_no",
+    "negation"
+   ],
+   "transcript": "வயிறு வலி இல்ல",
+   "expected": {
+    "abdominal_pain": "no"
+   }
+  },
+  {
+   "id": "ANC-036",
+   "section": "A",
+   "lang": "en",
+   "tags": [
+    "en",
+    "choice",
+    "yes_no",
+    "negation",
+    "unknown"
+   ],
+   "transcript": "she got the first TT injection, she has not gone for the check-up yet, she cannot say whether the baby is moving",
+   "expected": {
+    "td_dose": "td1",
+    "anc_checkup_done": "no",
+    "baby_moving": "unknown"
+   }
+  },
+  {
+   "id": "ANC-037",
+   "section": "C",
+   "lang": "mix",
+   "tags": [
+    "mix",
+    "number"
+   ],
+   "transcript": "weight 53.5 kilo BP 120/80",
+   "expected": {
+    "weight_kg": 53.5,
+    "bp_systolic": 120,
+    "bp_diastolic": 80
+   }
+  },
+  {
+   "id": "ANC-038",
+   "section": "B",
+   "lang": "mix",
+   "tags": [
+    "mix",
+    "yes_no"
+   ],
+   "transcript": "ரொம்ப pale ஆ இருக்காங்க",
+   "expected": {
+    "very_pale": "yes"
+   }
+  },
+  {
+   "id": "ANC-039",
+   "section": "A",
+   "lang": "mix",
+   "tags": [
+    "mix",
+    "yes_no",
+    "negation"
+   ],
+   "transcript": "checkup போயிட்டு வந்தாங்க calcium tablet எடுக்கல baby movement நல்லா இருக்கு",
+   "expected": {
+    "anc_checkup_done": "yes",
+    "calcium_daily": "no",
+    "baby_moving": "yes"
+   }
+  },
+  {
+   "id": "ANC-040",
+   "section": "C",
+   "lang": "ta",
+   "tags": [
+    "ta",
+    "number",
+    "small_talk"
+   ],
+   "transcript": "ஏழாவது மாசம் நடக்குது பிபி 140 by 90",
+   "expected": {
+    "bp_systolic": 140,
+    "bp_diastolic": 90
+   }
+  },
+  {
+   "id": "ANC-041",
+   "section": "E",
+   "lang": "en",
+   "tags": [
+    "en",
+    "choice",
+    "yes_no",
+    "negation"
+   ],
+   "transcript": "she will deliver at the government hospital, she is not registered for the scheme yet, she does not know the ambulance number",
+   "expected": {
+    "birth_place_planned": "public",
+    "benefit_registered": "no",
+    "transport_ready": "no"
+   }
+  },
+  {
+   "id": "ANC-042",
+   "section": "B",
+   "lang": "en",
+   "tags": [
+    "en",
+    "yes_no",
+    "negation"
+   ],
+   "transcript": "no water leaking, she does not look pale",
+   "expected": {
+    "leaking_water": "no",
+    "very_pale": "no"
+   }
+  },
+  {
+   "id": "ANC-043",
+   "section": "E",
+   "lang": "en",
+   "tags": [
+    "en",
+    "yes_no",
+    "negation",
+    "correction"
+   ],
+   "transcript": "she is not registered for the scheme yet, she does not know the ambulance number, no money saved yet for the delivery, sorry, they have saved money for the delivery",
+   "expected": {
+    "benefit_registered": "no",
+    "transport_ready": "no",
+    "money_saved": "yes"
+   }
+  },
+  {
+   "id": "ANC-044",
+   "section": "C",
+   "lang": "en",
+   "tags": [
+    "en",
+    "number"
+   ],
+   "transcript": "her BP is 150 by 100, her Hb is 10.5",
+   "expected": {
+    "bp_systolic": 150,
+    "bp_diastolic": 100,
+    "hb_g_dl": 10.5
+   }
+  },
+  {
+   "id": "ANC-045",
+   "section": "A",
+   "lang": "en",
+   "tags": [
+    "en",
+    "number",
+    "yes_no",
+    "negation",
+    "small_talk"
+   ],
+   "transcript": "she eats 5 meals a day, her mother-in-law was also there, she is not taking calcium tablets, she takes the iron tablet every day",
+   "expected": {
+    "meals_per_day": 5,
+    "calcium_daily": "no",
+    "ifa_daily": "yes"
+   }
+  },
+  {
+   "id": "ANC-046",
+   "section": "C",
+   "lang": "en",
+   "tags": [
+    "en",
+    "number"
+   ],
+   "transcript": "her Hb is 10, her BP is 120 by 80, her weight is 45.5 kg",
+   "expected": {
+    "hb_g_dl": 10,
+    "bp_systolic": 120,
+    "bp_diastolic": 80,
+    "weight_kg": 45.5
+   }
+  },
+  {
+   "id": "ANC-047",
+   "section": "B",
+   "lang": "en",
+   "tags": [
+    "en",
+    "yes_no"
+   ],
+   "transcript": "her eyelids and palms look very pale",
+   "expected": {
+    "very_pale": "yes"
+   }
+  },
+  {
+   "id": "ANC-048",
+   "section": "E",
+   "lang": "en",
+   "tags": [
+    "en",
+    "yes_no",
+    "negation",
+    "choice",
+    "small_talk"
+   ],
+   "transcript": "she is not registered for the scheme yet, she will deliver at the government hospital, her husband was at work during the visit",
+   "expected": {
+    "benefit_registered": "no",
+    "birth_place_planned": "public"
+   }
+  },
+  {
+   "id": "ANC-049",
+   "section": "E",
+   "lang": "ta",
+   "tags": [
+    "ta",
+    "choice",
+    "yes_no",
+    "negation"
+   ],
+   "transcript": "எங்க பிரசவம்னு இன்னும் முடிவு பண்ணல திட்டத்துல இன்னும் பதிவு பண்ணல",
+   "expected": {
+    "birth_place_planned": "not_decided",
+    "benefit_registered": "no"
+   }
+  },
+  {
+   "id": "ANC-050",
+   "section": "C",
+   "lang": "ta",
+   "tags": [
+    "ta",
+    "number",
+    "small_talk"
+   ],
+   "transcript": "எடை 42 கிலோ ஏழாவது மாசம் நடக்குது",
+   "expected": {
+    "weight_kg": 42
+   }
+  },
+  {
+   "id": "ANC-051",
+   "section": "E",
+   "lang": "mix",
+   "tags": [
+    "mix",
+    "choice",
+    "yes_no",
+    "negation"
+   ],
+   "transcript": "private hospital ல delivery scheme ல register பண்ணிட்டாங்க ambulance number தெரியாது delivery க்கு money save பண்ணிருக்காங்க",
+   "expected": {
+    "birth_place_planned": "private",
+    "benefit_registered": "yes",
+    "transport_ready": "no",
+    "money_saved": "yes"
+   }
+  },
+  {
+   "id": "ANC-052",
+   "section": "B",
+   "lang": "mix",
+   "tags": [
+    "mix",
+    "yes_no",
+    "negation",
+    "small_talk"
+   ],
+   "transcript": "overall நல்லா இருக்காங்க face swelling இருக்கு headache இல்ல stomach pain அதிகமா இருக்கு",
+   "expected": {
+    "swelling": "yes",
+    "headache_vision": "no",
+    "abdominal_pain": "yes"
+   }
+  },
+  {
+   "id": "ANC-053",
+   "section": "B",
+   "lang": "ta",
+   "tags": [
+    "ta",
+    "yes_no",
+    "unknown"
+   ],
+   "transcript": "முகம் கை வீங்கியிருக்கு கடுமையான தலைவலி, கண் மங்கலா தெரியுது ரத்தப்போக்கு பத்தி தெரியல கண் இமை உள்ள ரொம்ப வெளுப்பா இருக்கு",
+   "expected": {
+    "swelling": "yes",
+    "headache_vision": "yes",
+    "bleeding": "unknown",
+    "very_pale": "yes"
+   }
+  },
+  {
+   "id": "ANC-054",
+   "section": "A",
+   "lang": "en",
+   "tags": [
+    "en",
+    "yes_no",
+    "negation",
+    "choice"
+   ],
+   "transcript": "she says the baby is not moving, she stopped the iron tablets because of vomiting, both TT injections are done, she went for her check-up at the health centre",
+   "expected": {
+    "baby_moving": "no",
+    "ifa_daily": "no",
+    "td_dose": "td2_or_booster",
+    "anc_checkup_done": "yes"
+   }
+  },
+  {
+   "id": "ANC-055",
+   "section": "A",
+   "lang": "en",
+   "tags": [
+    "en",
+    "choice",
+    "yes_no"
+   ],
+   "transcript": "she got the first TT injection, she takes calcium tablets daily, she went for her check-up at the health centre",
+   "expected": {
+    "td_dose": "td1",
+    "calcium_daily": "yes",
+    "anc_checkup_done": "yes"
+   }
+  },
+  {
+   "id": "ANC-056",
+   "section": "A",
+   "lang": "mix",
+   "tags": [
+    "mix",
+    "number",
+    "yes_no",
+    "negation"
+   ],
+   "transcript": "daily 4 times சாப்பாடு checkup இன்னும் போகல iron tablet சாப்பிடல calcium tablet daily போடுறாங்க",
+   "expected": {
+    "meals_per_day": 4,
+    "anc_checkup_done": "no",
+    "ifa_daily": "no",
+    "calcium_daily": "yes"
+   }
+  },
+  {
+   "id": "ANC-057",
+   "section": "C",
+   "lang": "mix",
+   "tags": [
+    "mix",
+    "number"
+   ],
+   "transcript": "BP 100/60 Hb 6.5 இருக்கு",
+   "expected": {
+    "bp_systolic": 100,
+    "bp_diastolic": 60,
+    "hb_g_dl": 6.5
+   }
+  },
+  {
+   "id": "ANC-058",
+   "section": "E",
+   "lang": "en",
+   "tags": [
+    "en",
+    "yes_no",
+    "choice",
+    "negation"
+   ],
+   "transcript": "she is registered for the maternity benefit scheme, she plans to deliver in a private hospital, she does not know the ambulance number",
+   "expected": {
+    "benefit_registered": "yes",
+    "birth_place_planned": "private",
+    "transport_ready": "no"
+   }
+  },
+  {
+   "id": "ANC-059",
+   "section": "A",
+   "lang": "en",
+   "tags": [
+    "en",
+    "yes_no",
+    "negation",
+    "unknown"
+   ],
+   "transcript": "she missed her check-up, she cannot say whether the baby is moving, she takes calcium tablets daily",
+   "expected": {
+    "anc_checkup_done": "no",
+    "baby_moving": "unknown",
+    "calcium_daily": "yes"
+   }
+  },
+  {
+   "id": "ANC-060",
+   "section": "B",
+   "lang": "mix",
+   "tags": [
+    "mix",
+    "yes_no"
+   ],
+   "transcript": "face swelling இருக்கு",
+   "expected": {
+    "swelling": "yes"
+   }
+  },
+  {
+   "id": "ANC-061",
+   "section": "C",
+   "lang": "ta",
+   "tags": [
+    "ta",
+    "number"
+   ],
+   "transcript": "பிபி 150 by 100",
+   "expected": {
+    "bp_systolic": 150,
+    "bp_diastolic": 100
+   }
+  },
+  {
+   "id": "ANC-062",
+   "section": "C",
+   "lang": "en",
+   "tags": [
+    "en",
+    "number"
+   ],
+   "transcript": "her BP is 140 by 90, her weight is 53.5 kg, her Hb is 8",
+   "expected": {
+    "bp_systolic": 140,
+    "bp_diastolic": 90,
+    "weight_kg": 53.5,
+    "hb_g_dl": 8
+   }
+  },
+  {
+   "id": "ANC-063",
+   "section": "B",
+   "lang": "en",
+   "tags": [
+    "en",
+    "yes_no",
+    "negation"
+   ],
+   "transcript": "no headache, no stomach pain, her breathing is fine, her eyelids and palms look very pale",
+   "expected": {
+    "headache_vision": "no",
+    "abdominal_pain": "no",
+    "breathless": "no",
+    "very_pale": "yes"
+   }
+  },
+  {
+   "id": "ANC-064",
+   "section": "C",
+   "lang": "ta",
+   "tags": [
+    "ta",
+    "number"
+   ],
+   "transcript": "ஹீமோகுளோபின் ஆறு புள்ளி அஞ்சு",
+   "expected": {
+    "hb_g_dl": 6.5
+   }
+  },
+  {
+   "id": "ANC-065",
+   "section": "B",
+   "lang": "ta",
+   "tags": [
+    "ta",
+    "yes_no",
+    "correction"
+   ],
+   "transcript": "தலைவலி இல்ல, இல்ல இல்ல, கடுமையான தலைவலி, கண் மங்கலா தெரியுது",
+   "expected": {
+    "headache_vision": "yes"
+   }
+  },
+  {
+   "id": "ANC-066",
+   "section": "E",
+   "lang": "mix",
+   "tags": [
+    "mix",
+    "yes_no",
+    "negation",
+    "choice"
+   ],
+   "transcript": "scheme ல register பண்ணிட்டாங்க money எதுவும் save பண்ணல ambulance number 108 தெரியும் delivery எங்கன்னு இன்னும் decide பண்ணல",
+   "expected": {
+    "benefit_registered": "yes",
+    "money_saved": "no",
+    "transport_ready": "yes",
+    "birth_place_planned": "not_decided"
+   }
+  },
+  {
+   "id": "ANC-067",
+   "section": "C",
+   "lang": "en",
+   "tags": [
+    "en",
+    "number"
+   ],
+   "transcript": "her BP is 140 by 90",
+   "expected": {
+    "bp_systolic": 140,
+    "bp_diastolic": 90
+   }
+  },
+  {
+   "id": "ANC-068",
+   "section": "B",
+   "lang": "en",
+   "tags": [
+    "en",
+    "yes_no",
+    "negation",
+    "small_talk"
+   ],
+   "transcript": "no bleeding, her mother-in-law was also there, no fever",
+   "expected": {
+    "bleeding": "no",
+    "fever": "no"
+   }
+  },
+  {
+   "id": "ANC-069",
+   "section": "B",
+   "lang": "ta",
+   "tags": [
+    "ta",
+    "yes_no",
+    "small_talk"
+   ],
+   "transcript": "ஏழாவது மாசம் நடக்குது கடுமையான தலைவலி, கண் மங்கலா தெரியுது வேலை செஞ்சா மூச்சு வாங்குது வயிறு ரொம்ப வலிக்குது",
+   "expected": {
+    "headache_vision": "yes",
+    "breathless": "yes",
+    "abdominal_pain": "yes"
+   }
+  },
+  {
+   "id": "ANC-070",
+   "section": "C",
+   "lang": "ta",
+   "tags": [
+    "ta",
+    "number"
+   ],
+   "transcript": "ஹீமோகுளோபின் பன்னிரண்டு",
+   "expected": {
+    "hb_g_dl": 12
+   }
+  },
+  {
+   "id": "ANC-071",
+   "section": "B",
+   "lang": "mix",
+   "tags": [
+    "mix",
+    "yes_no",
+    "negation",
+    "unknown"
+   ],
+   "transcript": "face swelling இருக்கு fits இல்ல ரொம்ப pale ஆ இருக்காங்க bleeding பத்தி தெரியல",
+   "expected": {
+    "swelling": "yes",
+    "fits": "no",
+    "very_pale": "yes",
+    "bleeding": "unknown"
+   }
+  },
+  {
+   "id": "ANC-072",
+   "section": "E",
+   "lang": "en",
+   "tags": [
+    "en",
+    "yes_no",
+    "choice"
+   ],
+   "transcript": "she is registered for the maternity benefit scheme, she has not decided where to deliver",
+   "expected": {
+    "benefit_registered": "yes",
+    "birth_place_planned": "not_decided"
+   }
+  },
+  {
+   "id": "ANC-073",
+   "section": "B",
+   "lang": "en",
+   "tags": [
+    "en",
+    "yes_no",
+    "small_talk"
+   ],
+   "transcript": "she is doing fine overall, she has severe stomach pain",
+   "expected": {
+    "abdominal_pain": "yes"
+   }
+  },
+  {
+   "id": "ANC-074",
+   "section": "B",
+   "lang": "en",
+   "tags": [
+    "en",
+    "yes_no",
+    "correction",
+    "negation"
+   ],
+   "transcript": "no fits or fainting, sorry, she fainted twice, there is no swelling anywhere",
+   "expected": {
+    "fits": "yes",
+    "swelling": "no"
+   }
+  },
+  {
+   "id": "ANC-075",
+   "section": "E",
+   "lang": "mix",
+   "tags": [
+    "mix",
+    "yes_no"
+   ],
+   "transcript": "delivery க்கு money save பண்ணிருக்காங்க",
+   "expected": {
+    "money_saved": "yes"
+   }
+  },
+  {
+   "id": "ANC-076",
+   "section": "B",
+   "lang": "mix",
+   "tags": [
+    "mix",
+    "yes_no",
+    "negation"
+   ],
+   "transcript": "fever இருக்கு swelling இல்ல water leak ஆகுது headache இல்ல",
+   "expected": {
+    "fever": "yes",
+    "swelling": "no",
+    "leaking_water": "yes",
+    "headache_vision": "no"
+   }
+  },
+  {
+   "id": "ANC-077",
+   "section": "A",
+   "lang": "en",
+   "tags": [
+    "en",
+    "yes_no",
+    "negation",
+    "unknown"
+   ],
+   "transcript": "the baby has not moved since yesterday, she is not taking calcium tablets, she is not sure if she takes the iron tablet every day, she attended the VHSND check-up this month",
+   "expected": {
+    "baby_moving": "no",
+    "calcium_daily": "no",
+    "ifa_daily": "unknown",
+    "anc_checkup_done": "yes"
+   }
+  },
+  {
+   "id": "ANC-078",
+   "section": "B",
+   "lang": "mix",
+   "tags": [
+    "mix",
+    "yes_no",
+    "negation"
+   ],
+   "transcript": "face swelling இருக்கு fits இல்ல breathing problem இருக்கு",
+   "expected": {
+    "swelling": "yes",
+    "fits": "no",
+    "breathless": "yes"
+   }
+  },
+  {
+   "id": "ANC-079",
+   "section": "C",
+   "lang": "ta",
+   "tags": [
+    "ta",
+    "number"
+   ],
+   "transcript": "எடை 48 கிலோ பிபி 140 by 90 ஹீமோகுளோபின் ஒன்பது புள்ளி அஞ்சு",
+   "expected": {
+    "weight_kg": 48,
+    "bp_systolic": 140,
+    "bp_diastolic": 90,
+    "hb_g_dl": 9.5
+   }
+  },
+  {
+   "id": "ANC-080",
+   "section": "E",
+   "lang": "ta",
+   "tags": [
+    "ta",
+    "yes_no",
+    "choice",
+    "negation"
+   ],
+   "transcript": "108 ஆம்புலன்ஸ் நம்பர் தெரியும் எங்க பிரசவம்னு இன்னும் முடிவு பண்ணல பிரசவத்துக்கு பணம் சேர்த்து வச்சிருக்காங்க திட்டத்துல இன்னும் பதிவு பண்ணல",
+   "expected": {
+    "transport_ready": "yes",
+    "birth_place_planned": "not_decided",
+    "money_saved": "yes",
+    "benefit_registered": "no"
+   }
+  },
+  {
+   "id": "ANC-081",
+   "section": "C",
+   "lang": "en",
+   "tags": [
+    "en",
+    "number",
+    "small_talk"
+   ],
+   "transcript": "she is doing fine overall, her Hb is 9.5, her weight is 56 kg, her BP is 150 by 100",
+   "expected": {
+    "hb_g_dl": 9.5,
+    "weight_kg": 56,
+    "bp_systolic": 150,
+    "bp_diastolic": 100
+   }
+  },
+  {
+   "id": "ANC-082",
+   "section": "A",
+   "lang": "mix",
+   "tags": [
+    "mix",
+    "choice"
+   ],
+   "transcript": "first TT injection போட்டாச்சு",
+   "expected": {
+    "td_dose": "td1"
+   }
+  },
+  {
+   "id": "ANC-083",
+   "section": "C",
+   "lang": "en",
+   "tags": [
+    "en",
+    "number",
+    "correction"
+   ],
+   "transcript": "her BP is 100 by 60, sorry, her BP is 120 by 80",
+   "expected": {
+    "bp_systolic": 120,
+    "bp_diastolic": 80
+   }
+  },
+  {
+   "id": "ANC-084",
+   "section": "E",
+   "lang": "en",
+   "tags": [
+    "en",
+    "choice",
+    "yes_no",
+    "small_talk"
+   ],
+   "transcript": "she will deliver at the government hospital, they have saved money for the delivery, her husband was at work during the visit, she knows to call 108 for the ambulance",
+   "expected": {
+    "birth_place_planned": "public",
+    "money_saved": "yes",
+    "transport_ready": "yes"
+   }
+  },
+  {
+   "id": "ANC-085",
+   "section": "C",
+   "lang": "ta",
+   "tags": [
+    "ta",
+    "number"
+   ],
+   "transcript": "எடை 63 கிலோ பிபி 110 by 70",
+   "expected": {
+    "weight_kg": 63,
+    "bp_systolic": 110,
+    "bp_diastolic": 70
+   }
+  },
+  {
+   "id": "ANC-086",
+   "section": "C",
+   "lang": "ta",
+   "tags": [
+    "ta",
+    "number"
+   ],
+   "transcript": "ஹீமோகுளோபின் பதினொன்னு பிபி 130 by 85",
+   "expected": {
+    "hb_g_dl": 11,
+    "bp_systolic": 130,
+    "bp_diastolic": 85
+   }
+  },
+  {
+   "id": "ANC-087",
+   "section": "E",
+   "lang": "en",
+   "tags": [
+    "en",
+    "choice",
+    "yes_no",
+    "negation",
+    "correction"
+   ],
+   "transcript": "she plans to deliver in a private hospital, she is registered for the maternity benefit scheme, she does not know the ambulance number, no money saved yet for the delivery, sorry, they have saved money for the delivery",
+   "expected": {
+    "birth_place_planned": "private",
+    "benefit_registered": "yes",
+    "transport_ready": "no",
+    "money_saved": "yes"
+   }
+  },
+  {
+   "id": "ANC-088",
+   "section": "B",
+   "lang": "mix",
+   "tags": [
+    "mix",
+    "yes_no",
+    "negation"
+   ],
+   "transcript": "fits இல்ல breathing problem இல்ல water leak இல்ல fever இருக்கு",
+   "expected": {
+    "fits": "no",
+    "breathless": "no",
+    "leaking_water": "no",
+    "fever": "yes"
+   }
+  },
+  {
+   "id": "ANC-089",
+   "section": "C",
+   "lang": "en",
+   "tags": [
+    "en",
+    "number"
+   ],
+   "transcript": "her Hb is 12, her BP is 150 by 100, her weight is 60 kg",
+   "expected": {
+    "hb_g_dl": 12,
+    "bp_systolic": 150,
+    "bp_diastolic": 100,
+    "weight_kg": 60
+   }
+  },
+  {
+   "id": "ANC-090",
+   "section": "A",
+   "lang": "en",
+   "tags": [
+    "en",
+    "yes_no"
+   ],
+   "transcript": "she attended the VHSND check-up this month",
+   "expected": {
+    "anc_checkup_done": "yes"
+   }
+  },
+  {
+   "id": "ANC-091",
+   "section": "B",
+   "lang": "en",
+   "tags": [
+    "en",
+    "yes_no",
+    "negation"
+   ],
+   "transcript": "no headache, her eyelids and palms look very pale",
+   "expected": {
+    "headache_vision": "no",
+    "very_pale": "yes"
+   }
+  },
+  {
+   "id": "ANC-092",
+   "section": "A",
+   "lang": "en",
+   "tags": [
+    "en",
+    "yes_no",
+    "choice",
+    "number",
+    "negation"
+   ],
+   "transcript": "she takes calcium tablets daily, she got the first TT injection, she eats 3 meals a day, she missed her check-up",
+   "expected": {
+    "calcium_daily": "yes",
+    "td_dose": "td1",
+    "meals_per_day": 3,
+    "anc_checkup_done": "no"
+   }
+  },
+  {
+   "id": "ANC-093",
+   "section": "E",
+   "lang": "en",
+   "tags": [
+    "en",
+    "choice",
+    "yes_no",
+    "negation"
+   ],
+   "transcript": "she plans to deliver in a private hospital, they have saved money for the delivery, she is not registered for the scheme yet, she does not know the ambulance number",
+   "expected": {
+    "birth_place_planned": "private",
+    "money_saved": "yes",
+    "benefit_registered": "no",
+    "transport_ready": "no"
+   }
+  },
+  {
+   "id": "ANC-094",
+   "section": "A",
+   "lang": "mix",
+   "tags": [
+    "mix",
+    "yes_no",
+    "negation",
+    "number",
+    "choice",
+    "small_talk"
+   ],
+   "transcript": "checkup இன்னும் போகல daily 5 times சாப்பாடு baby movement இல்ல seventh month நடக்குது first TT injection போட்டாச்சு",
+   "expected": {
+    "anc_checkup_done": "no",
+    "meals_per_day": 5,
+    "baby_moving": "no",
+    "td_dose": "td1"
+   }
+  },
+  {
+   "id": "ANC-095",
+   "section": "C",
+   "lang": "en",
+   "tags": [
+    "en",
+    "number",
+    "correction"
+   ],
+   "transcript": "her BP is 140 by 90, sorry, her BP is 150 by 100, her Hb is 9.5, her weight is 42 kg",
+   "expected": {
+    "bp_systolic": 150,
+    "bp_diastolic": 100,
+    "hb_g_dl": 9.5,
+    "weight_kg": 42
+   }
+  },
+  {
+   "id": "ANC-096",
+   "section": "E",
+   "lang": "ta",
+   "tags": [
+    "ta",
+    "yes_no",
+    "negation",
+    "choice"
+   ],
+   "transcript": "பணம் எதுவும் சேர்க்கல ஆம்புலன்ஸ் நம்பர் தெரியாது எங்க பிரசவம்னு இன்னும் முடிவு பண்ணல திட்டத்துல இன்னும் பதிவு பண்ணல",
+   "expected": {
+    "money_saved": "no",
+    "transport_ready": "no",
+    "birth_place_planned": "not_decided",
+    "benefit_registered": "no"
+   }
+  },
+  {
+   "id": "ANC-097",
+   "section": "B",
+   "lang": "ta",
+   "tags": [
+    "ta",
+    "yes_no",
+    "negation",
+    "small_talk"
+   ],
+   "transcript": "காய்ச்சல் இல்ல தண்ணி கசியுது கடுமையான தலைவலி, கண் மங்கலா தெரியுது நல்லா இருக்காங்க",
+   "expected": {
+    "fever": "no",
+    "leaking_water": "yes",
+    "headache_vision": "yes"
+   }
+  },
+  {
+   "id": "ANC-098",
+   "section": "B",
+   "lang": "en",
+   "tags": [
+    "en",
+    "yes_no",
+    "negation"
+   ],
+   "transcript": "she gets breathless doing housework, there is no swelling anywhere",
+   "expected": {
+    "breathless": "yes",
+    "swelling": "no"
+   }
+  },
+  {
+   "id": "ANC-099",
+   "section": "C",
+   "lang": "ta",
+   "tags": [
+    "ta",
+    "number"
+   ],
+   "transcript": "பிபி 160 by 110 ஹீமோகுளோபின் பத்து புள்ளி அஞ்சு எடை 60 கிலோ",
+   "expected": {
+    "bp_systolic": 160,
+    "bp_diastolic": 110,
+    "hb_g_dl": 10.5,
+    "weight_kg": 60
+   }
+  },
+  {
+   "id": "ANC-100",
+   "section": "A",
+   "lang": "ta",
+   "tags": [
+    "ta",
+    "yes_no",
+    "correction"
+   ],
+   "transcript": "இரும்புச்சத்து மாத்திரை சாப்பிடல, இல்ல இல்ல, தினமும் இரும்புச்சத்து மாத்திரை சாப்பிடுறாங்க",
+   "expected": {
+    "ifa_daily": "yes"
+   }
+  }
+ ]
+}

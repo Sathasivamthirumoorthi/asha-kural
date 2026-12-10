@@ -1,0 +1,662 @@
+{
+ "developer": "You are a model that can do function calling with the following functions",
+ "user_prefix": "The health worker said this during a pregnancy home visit. Record only what was said: \"{t}\"",
+ "fn_name": {
+  "A": "record_pregnancy_care",
+  "B": "record_danger_signs",
+  "C": "record_checkup_results",
+  "E": "record_birth_preparedness"
+ },
+ "tools": {
+  "A": [
+   {
+    "type": "function",
+    "function": {
+     "name": "record_pregnancy_care",
+     "description": "Record the pregnant woman's ANC check-up, tablets, TT injection, meals and baby movement. Only include what was said.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "anc_checkup_done": {
+        "type": "string",
+        "enum": [
+         "yes",
+         "no",
+         "unknown"
+        ],
+        "description": "Did she get her ANC check-up (health centre or VHSND) since the last visit? yes, no, or unknown if she does not know"
+       },
+       "ifa_daily": {
+        "type": "string",
+        "enum": [
+         "yes",
+         "no",
+         "unknown"
+        ],
+        "description": "Taking one iron-folic acid (IFA) tablet every day? yes, no, or unknown if she does not know"
+       },
+       "calcium_daily": {
+        "type": "string",
+        "enum": [
+         "yes",
+         "no",
+         "unknown"
+        ],
+        "description": "Taking calcium tablets every day? yes, no, or unknown if she does not know"
+       },
+       "td_dose": {
+        "type": "string",
+        "enum": [
+         "none",
+         "td1",
+         "td2_or_booster"
+        ],
+        "description": "TT / Td injection received so far none = None yet; td1 = Td 1; td2_or_booster = Td 2 or booster"
+       },
+       "meals_per_day": {
+        "type": "integer",
+        "description": "Meals a day (she needs one extra meal in pregnancy) (0 to 10)"
+       },
+       "baby_moving": {
+        "type": "string",
+        "enum": [
+         "yes",
+         "no",
+         "unknown"
+        ],
+        "description": "Baby moving as usual? (after 5 months) yes, no, or unknown if she does not know"
+       }
+      },
+      "required": []
+     }
+    }
+   }
+  ],
+  "B": [
+   {
+    "type": "function",
+    "function": {
+     "name": "record_danger_signs",
+     "description": "Record pregnancy danger signs the woman has or does not have. Only include signs that were mentioned.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "bleeding": {
+        "type": "string",
+        "enum": [
+         "yes",
+         "no",
+         "unknown"
+        ],
+        "description": "Any bleeding from the vagina? yes, no, or unknown if she does not know"
+       },
+       "headache_vision": {
+        "type": "string",
+        "enum": [
+         "yes",
+         "no",
+         "unknown"
+        ],
+        "description": "Severe headache or blurred vision? yes, no, or unknown if she does not know"
+       },
+       "fits": {
+        "type": "string",
+        "enum": [
+         "yes",
+         "no",
+         "unknown"
+        ],
+        "description": "Fits (convulsions) or fainting? yes, no, or unknown if she does not know"
+       },
+       "swelling": {
+        "type": "string",
+        "enum": [
+         "yes",
+         "no",
+         "unknown"
+        ],
+        "description": "Swelling of the face, hands or whole body? yes, no, or unknown if she does not know"
+       },
+       "fever": {
+        "type": "string",
+        "enum": [
+         "yes",
+         "no",
+         "unknown"
+        ],
+        "description": "High fever, or fever for more than 2 days? yes, no, or unknown if she does not know"
+       },
+       "abdominal_pain": {
+        "type": "string",
+        "enum": [
+         "yes",
+         "no",
+         "unknown"
+        ],
+        "description": "Severe pain in the abdomen? yes, no, or unknown if she does not know"
+       },
+       "leaking_water": {
+        "type": "string",
+        "enum": [
+         "yes",
+         "no",
+         "unknown"
+        ],
+        "description": "Water leaking from the vagina? yes, no, or unknown if she does not know"
+       },
+       "breathless": {
+        "type": "string",
+        "enum": [
+         "yes",
+         "no",
+         "unknown"
+        ],
+        "description": "Breathless or very tired doing normal work? yes, no, or unknown if she does not know"
+       },
+       "very_pale": {
+        "type": "string",
+        "enum": [
+         "yes",
+         "no",
+         "unknown"
+        ],
+        "description": "Very pale (inside the eyelids, palms, tongue)? yes, no, or unknown if she does not know"
+       }
+      },
+      "required": []
+     }
+    }
+   }
+  ],
+  "C": [
+   {
+    "type": "function",
+    "function": {
+     "name": "record_checkup_results",
+     "description": "Record check-up results: weight, blood pressure, haemoglobin. Only include numbers that were said.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "weight_kg": {
+        "type": "number",
+        "description": "Weight (30 to 130 kg)"
+       },
+       "bp_systolic": {
+        "type": "integer",
+        "description": "Blood pressure: upper number (60 to 240 mmHg)"
+       },
+       "bp_diastolic": {
+        "type": "integer",
+        "description": "Blood pressure: lower number (30 to 160 mmHg)"
+       },
+       "hb_g_dl": {
+        "type": "number",
+        "description": "Haemoglobin (Hb) (3 to 18 g/dL)"
+       }
+      },
+      "required": []
+     }
+    }
+   }
+  ],
+  "E": [
+   {
+    "type": "function",
+    "function": {
+     "name": "record_birth_preparedness",
+     "description": "Record birth preparedness: planned place of birth, transport, money, scheme registration. Only include what was said.",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "birth_place_planned": {
+        "type": "string",
+        "enum": [
+         "public",
+         "private",
+         "not_decided"
+        ],
+        "description": "Where will she give birth? public = Government facility; private = Private facility; not_decided = Not decided"
+       },
+       "transport_ready": {
+        "type": "string",
+        "enum": [
+         "yes",
+         "no",
+         "unknown"
+        ],
+        "description": "Knows the ambulance number (108 / 102) and how she will reach the hospital? yes, no, or unknown if she does not know"
+       },
+       "money_saved": {
+        "type": "string",
+        "enum": [
+         "yes",
+         "no",
+         "unknown"
+        ],
+        "description": "Money kept aside for the birth? yes, no, or unknown if she does not know"
+       },
+       "benefit_registered": {
+        "type": "string",
+        "enum": [
+         "yes",
+         "no",
+         "unknown"
+        ],
+        "description": "Registered for the maternity benefit scheme (JSY / PMMVY / state scheme)? yes, no, or unknown if she does not know"
+       }
+      },
+      "required": []
+     }
+    }
+   }
+  ]
+ },
+ "fields": {
+  "A": [
+   {
+    "key": "anc_checkup_done",
+    "type": "yes_no",
+    "label_en": "Did she get her ANC check-up (health centre or VHSND) since the last visit?",
+    "label_ta": "கடந்த வருகைக்குப் பிறகு கர்ப்ப பரிசோதனை (சுகாதார நிலையம் / கிராம சுகாதார நாள்) செய்தாரா?",
+    "voice_cues": [
+     "பரிசோதனை",
+     "செக்கப்",
+     "செக் அப்",
+     "ஹாஸ்பிடல் போனாங்க",
+     "checkup",
+     "check-up",
+     "check up"
+    ]
+   },
+   {
+    "key": "ifa_daily",
+    "type": "yes_no",
+    "label_en": "Taking one iron-folic acid (IFA) tablet every day?",
+    "label_ta": "தினமும் இரும்புச்சத்து (IFA) மாத்திரை சாப்பிடுகிறாரா?",
+    "voice_cues": [
+     "இரும்பு",
+     "மாத்திரை",
+     "ஐஎஃப்ஏ",
+     "iron",
+     "ifa",
+     "tablet"
+    ]
+   },
+   {
+    "key": "calcium_daily",
+    "type": "yes_no",
+    "label_en": "Taking calcium tablets every day?",
+    "label_ta": "தினமும் கால்சியம் மாத்திரை சாப்பிடுகிறாரா?",
+    "voice_cues": [
+     "கால்சியம்",
+     "calcium"
+    ]
+   },
+   {
+    "key": "td_dose",
+    "type": "choice",
+    "label_en": "TT / Td injection received so far",
+    "label_ta": "இதுவரை போட்ட TT / Td ஊசி",
+    "voice_cues": [
+     "டிடி",
+     "ஊசி",
+     "td",
+     "tt",
+     "tetanus",
+     "injection"
+    ],
+    "options": [
+     {
+      "value": "none",
+      "label_en": "None yet",
+      "label_ta": "இன்னும் இல்லை",
+      "voice_cues": [
+       "இல்லை",
+       "இல்ல",
+       "none",
+       "not yet"
+      ]
+     },
+     {
+      "value": "td1",
+      "label_en": "Td 1",
+      "label_ta": "Td 1",
+      "voice_cues": [
+       "ஒன்று",
+       "ஒண்ணு",
+       "முதல்",
+       "one",
+       "first"
+      ]
+     },
+     {
+      "value": "td2_or_booster",
+      "label_en": "Td 2 or booster",
+      "label_ta": "Td 2 அல்லது பூஸ்டர்",
+      "voice_cues": [
+       "இரண்டு",
+       "ரெண்டு",
+       "பூஸ்டர்",
+       "two",
+       "second",
+       "booster"
+      ]
+     }
+    ]
+   },
+   {
+    "key": "meals_per_day",
+    "type": "integer",
+    "min": 0,
+    "max": 10,
+    "label_en": "Meals a day (she needs one extra meal in pregnancy)",
+    "label_ta": "ஒரு நாளில் எத்தனை வேளை சாப்பாடு",
+    "voice_cues": [
+     "வேளை",
+     "சாப்பாடு",
+     "சாப்பிடுறாங்க",
+     "meals",
+     "times a day"
+    ]
+   },
+   {
+    "key": "baby_moving",
+    "type": "yes_no",
+    "label_en": "Baby moving as usual? (after 5 months)",
+    "label_ta": "குழந்தை வழக்கம் போல் அசைகிறதா? (5 மாதத்திற்கு பிறகு)",
+    "voice_cues": [
+     "அசைவு",
+     "அசையுது",
+     "அசைகிறது",
+     "உதைக்குது",
+     "moving",
+     "movement",
+     "kicks"
+    ]
+   }
+  ],
+  "B": [
+   {
+    "key": "bleeding",
+    "type": "yes_no",
+    "label_en": "Any bleeding from the vagina?",
+    "label_ta": "பிறப்புறுப்பில் இருந்து ரத்தப்போக்கு உள்ளதா?",
+    "voice_cues": [
+     "ரத்தம்",
+     "ரத்தப்போக்கு",
+     "இரத்தம்",
+     "bleeding",
+     "blood"
+    ]
+   },
+   {
+    "key": "headache_vision",
+    "type": "yes_no",
+    "label_en": "Severe headache or blurred vision?",
+    "label_ta": "கடுமையான தலைவலி அல்லது கண் மங்கல்?",
+    "voice_cues": [
+     "தலைவலி",
+     "தலை வலி",
+     "கண் மங்கல்",
+     "மங்கலா",
+     "headache",
+     "blurred",
+     "vision"
+    ]
+   },
+   {
+    "key": "fits",
+    "type": "yes_no",
+    "label_en": "Fits (convulsions) or fainting?",
+    "label_ta": "வலிப்பு அல்லது மயக்கம்?",
+    "voice_cues": [
+     "வலிப்பு",
+     "ஜன்னி",
+     "மயக்கம்",
+     "fits",
+     "convulsion",
+     "faint"
+    ]
+   },
+   {
+    "key": "swelling",
+    "type": "yes_no",
+    "label_en": "Swelling of the face, hands or whole body?",
+    "label_ta": "முகம், கைகள் அல்லது உடல் முழுவதும் வீக்கம்?",
+    "voice_cues": [
+     "வீக்கம்",
+     "வீங்கி",
+     "swelling",
+     "swollen"
+    ]
+   },
+   {
+    "key": "fever",
+    "type": "yes_no",
+    "label_en": "High fever, or fever for more than 2 days?",
+    "label_ta": "அதிக காய்ச்சல், அல்லது இரண்டு நாட்களுக்கு மேல் காய்ச்சல்?",
+    "voice_cues": [
+     "காய்ச்சல்",
+     "ஜுரம்",
+     "fever"
+    ]
+   },
+   {
+    "key": "abdominal_pain",
+    "type": "yes_no",
+    "label_en": "Severe pain in the abdomen?",
+    "label_ta": "வயிற்றில் கடுமையான வலி?",
+    "voice_cues": [
+     "வயிறு வலி",
+     "வயிற்று வலி",
+     "வயிற்றில் வலி",
+     "abdominal pain",
+     "stomach pain",
+     "tummy pain"
+    ]
+   },
+   {
+    "key": "leaking_water",
+    "type": "yes_no",
+    "label_en": "Water leaking from the vagina?",
+    "label_ta": "பனிக்குடம் உடைந்து நீர் கசிகிறதா?",
+    "voice_cues": [
+     "பனிக்குடம்",
+     "தண்ணீர்",
+     "தண்ணி",
+     "leaking",
+     "water"
+    ]
+   },
+   {
+    "key": "breathless",
+    "type": "yes_no",
+    "label_en": "Breathless or very tired doing normal work?",
+    "label_ta": "சாதாரண வேலை செய்தாலே மூச்சுத் திணறல் அல்லது மிகுந்த சோர்வு?",
+    "voice_cues": [
+     "மூச்சு",
+     "திணறல்",
+     "சோர்வு",
+     "breathless",
+     "breathing",
+     "tired"
+    ]
+   },
+   {
+    "key": "very_pale",
+    "type": "yes_no",
+    "label_en": "Very pale (inside the eyelids, palms, tongue)?",
+    "label_ta": "மிகவும் வெளிறி இருக்கிறாரா (கண் இமை உள்பக்கம், உள்ளங்கை, நாக்கு)?",
+    "voice_cues": [
+     "வெளிறி",
+     "வெளுத்து",
+     "ரத்த சோகை",
+     "pale",
+     "anaemia",
+     "anemia"
+    ]
+   }
+  ],
+  "C": [
+   {
+    "key": "weight_kg",
+    "type": "number",
+    "unit": "kg",
+    "min": 30,
+    "max": 130,
+    "decimals": 1,
+    "label_en": "Weight",
+    "label_ta": "எடை",
+    "voice_cues": [
+     "எடை",
+     "வெயிட்",
+     "weight",
+     "weighs"
+    ]
+   },
+   {
+    "key": "bp_systolic",
+    "type": "integer",
+    "min": 60,
+    "max": 240,
+    "unit": "mmHg",
+    "label_en": "Blood pressure: upper number",
+    "label_ta": "இரத்த அழுத்தம்: மேல் எண்",
+    "voice_cues": [
+     "பிபி",
+     "பி பி",
+     "ரத்த அழுத்தம்",
+     "இரத்த அழுத்தம்",
+     "bp",
+     "blood pressure",
+     "pressure"
+    ]
+   },
+   {
+    "key": "bp_diastolic",
+    "type": "integer",
+    "min": 30,
+    "max": 160,
+    "unit": "mmHg",
+    "label_en": "Blood pressure: lower number",
+    "label_ta": "இரத்த அழுத்தம்: கீழ் எண்",
+    "voice_cues": [
+     "கீழ்",
+     "டயஸ்டாலிக்",
+     "lower",
+     "diastolic"
+    ]
+   },
+   {
+    "key": "hb_g_dl",
+    "type": "number",
+    "unit": "g/dL",
+    "min": 3,
+    "max": 18,
+    "decimals": 1,
+    "label_en": "Haemoglobin (Hb)",
+    "label_ta": "ஹீமோகுளோபின் (Hb)",
+    "voice_cues": [
+     "ஹீமோகுளோபின்",
+     "எச்பி",
+     "ஹெச்பி",
+     "ரத்த அளவு",
+     "hb",
+     "haemoglobin",
+     "hemoglobin"
+    ]
+   }
+  ],
+  "E": [
+   {
+    "key": "birth_place_planned",
+    "type": "choice",
+    "label_en": "Where will she give birth?",
+    "label_ta": "எங்கு பிரசவம் பார்க்க திட்டம்?",
+    "voice_cues": [
+     "பிரசவம்",
+     "டெலிவரி",
+     "delivery",
+     "birth"
+    ],
+    "options": [
+     {
+      "value": "public",
+      "label_en": "Government facility",
+      "label_ta": "அரசு மருத்துவமனை",
+      "voice_cues": [
+       "அரசு",
+       "கவர்மெண்ட்",
+       "ஜிஎச்",
+       "பிஎச்சி",
+       "government",
+       "gh",
+       "phc"
+      ]
+     },
+     {
+      "value": "private",
+      "label_en": "Private facility",
+      "label_ta": "தனியார் மருத்துவமனை",
+      "voice_cues": [
+       "தனியார்",
+       "பிரைவேட்",
+       "private"
+      ]
+     },
+     {
+      "value": "not_decided",
+      "label_en": "Not decided",
+      "label_ta": "முடிவு செய்யவில்லை",
+      "voice_cues": [
+       "முடிவு",
+       "தெரியல",
+       "not decided",
+       "undecided"
+      ]
+     }
+    ]
+   },
+   {
+    "key": "transport_ready",
+    "type": "yes_no",
+    "label_en": "Knows the ambulance number (108 / 102) and how she will reach the hospital?",
+    "label_ta": "ஆம்புலன்ஸ் எண் (108 / 102) தெரியுமா, மருத்துவமனைக்கு எப்படி போவது என்று திட்டம் உள்ளதா?",
+    "voice_cues": [
+     "ஆம்புலன்ஸ்",
+     "108",
+     "வண்டி",
+     "ambulance",
+     "transport",
+     "vehicle"
+    ]
+   },
+   {
+    "key": "money_saved",
+    "type": "yes_no",
+    "label_en": "Money kept aside for the birth?",
+    "label_ta": "பிரசவத்திற்கு பணம் சேமித்து வைத்துள்ளாரா?",
+    "voice_cues": [
+     "பணம்",
+     "காசு",
+     "money",
+     "saved"
+    ]
+   },
+   {
+    "key": "benefit_registered",
+    "type": "yes_no",
+    "label_en": "Registered for the maternity benefit scheme (JSY / PMMVY / state scheme)?",
+    "label_ta": "மகப்பேறு உதவித் திட்டத்தில் பதிவு செய்தாரா (JSY / PMMVY / மாநிலத் திட்டம்)?",
+    "voice_cues": [
+     "திட்டம்",
+     "உதவித்தொகை",
+     "பதிவு",
+     "jsy",
+     "pmmvy",
+     "scheme"
+    ]
+   }
+  ]
+ }
+}

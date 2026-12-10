@@ -187,10 +187,13 @@ export async function toMono16k(data) {
   }
 }
 
-async function run(key, audio16k, lang) {
+// "translate" = English text out (for the FunctionGemma gap-filler). large-v3-turbo cannot translate.
+const taskFor = (key, task) => (task === "translate" && key !== "turbo" ? "translate" : "transcribe");
+
+async function run(key, audio16k, lang, task) {
   const asr = await loadWhisper(key);
   const t0 = performance.now();
-  const out = await asr(audio16k, { language: LANG[lang] ?? "tamil", task: "transcribe", chunk_length_s: 30 });
+  const out = await asr(audio16k, { language: LANG[lang] ?? "tamil", task: taskFor(key, task), chunk_length_s: 30 });
   return { text: (out?.text ?? "").trim(), model: key, seconds: (performance.now() - t0) / 1000 };
 }
 
@@ -199,16 +202,16 @@ async function run(key, audio16k, lang) {
  * If the phone's GPU stops (WebGPU "Device is lost"), the same clip is done again on the CPU with
  * the light backup model, and the phone remembers to use the backup from now on.
  */
-export async function transcribeOnDevice(audio16k, { lang = "ta-IN", model } = {}) {
+export async function transcribeOnDevice(audio16k, { lang = "ta-IN", model, task = "transcribe" } = {}) {
   const key = model ?? (await chosenModel());
-  if (MODELS[key].device === "wasm") return runInWorker(key, audio16k, lang);
+  if (MODELS[key].device === "wasm") return runInWorker(key, audio16k, lang, task);
   if (gpuBrokenHere) {
     // This page's runtime is broken since the GPU stopped: every clip goes to the worker.
     const k = await backupModel();
-    return { ...(await runInWorker(k, audio16k, lang)), fellBack: true };
+    return { ...(await runInWorker(k, audio16k, lang, task)), fellBack: true };
   }
   try {
-    return await run(key, audio16k, lang);
+    return await run(key, audio16k, lang, task);
   } catch (err) {
     if (MODELS[key].device !== "webgpu" || !isGpuError(err)) throw err;
     console.warn("WebGPU failed, using the CPU backup model in a worker", err);
@@ -221,7 +224,7 @@ export async function transcribeOnDevice(audio16k, { lang = "ta-IN", model } = {
     }
     const k = await backupModel();
     if (!k) throw new Error("The phone's graphics chip stopped while running the accurate voice model. On Wi-Fi, open Offline voice and download Whisper small.");
-    return { ...(await runInWorker(k, audio16k, lang)), fellBack: true };
+    return { ...(await runInWorker(k, audio16k, lang, task)), fellBack: true };
   }
 }
 
@@ -282,8 +285,8 @@ function loadInWorker(key, onProgress) {
   return workerLoads[key];
 }
 
-async function runInWorker(key, audio16k, lang) {
+async function runInWorker(key, audio16k, lang, task) {
   const m = MODELS[key];
-  const r = await ask({ type: "run", modelId: m.id, dtype: m.dtype, audio: audio16k, language: LANG[lang] ?? "tamil" });
+  const r = await ask({ type: "run", modelId: m.id, dtype: m.dtype, audio: audio16k, language: LANG[lang] ?? "tamil", task: taskFor(key, task) });
   return { text: r.text, model: key, seconds: r.seconds };
 }
