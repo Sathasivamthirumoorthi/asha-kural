@@ -109,3 +109,32 @@ test("per-field mode", () => {
   assert.equal(parseField("தெரியல", field("baby_jaundice")).values.baby_jaundice, "unknown");
   assert.equal(parseField("ஆமா", field("baby_bcg")).values.baby_bcg, "yes");
 });
+
+// ---------------------------------------------------------------- ANC (pregnancy) form
+
+const anc = JSON.parse(readFileSync(new URL("../assets/anc_home_visit.v1.json", import.meta.url), "utf8"));
+const ancSection = (id) => anc.sections.find((s) => s.id === id).fields;
+
+test("ANC: BP said as a pair, Hb correction, number before the wrong cue", () => {
+  assert.deepEqual(filled(parseSection("BP 150 by 100, weight 62 kg", ancSection("C"))), { weight_kg: 62, bp_systolic: 150, bp_diastolic: 100 });
+  assert.deepEqual(filled(parseSection("blood pressure 120/80", ancSection("C"))), { bp_systolic: 120, bp_diastolic: 80 });
+  assert.equal(parseSection("Hb 6.1, I mean 10.5", ancSection("C")).values.hb_g_dl, 10.5);
+  assert.equal(parseSection("She is in 8th month and Hb 5.3", ancSection("C")).values.hb_g_dl, 5.3);
+});
+
+test("ANC: English negation in its own sentence, normal = no sign, nothing invented", () => {
+  assert.deepEqual(filled(parseSection("Fever is not there. Temperature is normal. She had a seizure yesterday.", ancSection("B"))), { fits: "yes", fever: "no" });
+  assert.deepEqual(filled(parseSection("Calcium tablet she is eating daily. She left the iron tablets.", ancSection("A"))), { ifa_daily: "no", calcium_daily: "yes" });
+  assert.deepEqual(filled(parseSection("she has not gone for the check-up yet, she eats 4 meals a day", ancSection("A"))), { anc_checkup_done: "no", meals_per_day: 4 });
+  assert.equal(parseSection("she cannot say whether the baby is moving", ancSection("A")).values.baby_moving, "unknown");
+});
+
+test("ANC: choices and Tamil / mixed answers", () => {
+  assert.equal(parseSection("TT 1 given", ancSection("A")).values.td_dose, "td1");
+  assert.equal(parseSection("ரெண்டு TT dose உம் முடிஞ்சது", ancSection("A")).values.td_dose, "td2_or_booster");
+  assert.equal(parseSection("Delivery in private hospital", ancSection("E")).values.birth_place_planned, "private");
+  assert.equal(parseSection("Name is registered for the government scheme", ancSection("E")).values.birth_place_planned, null);
+  assert.deepEqual(filled(parseSection("பணம் எதுவும் சேர்க்கல ஆம்புலன்ஸ் நம்பர் தெரியாது", ancSection("E"))), { transport_ready: "no", money_saved: "no" });
+  assert.equal(parseSection("iron tablet பத்தி சரியா தெரியல", ancSection("A")).values.ifa_daily, "unknown");
+  assert.equal(parseSection("வயிறு ரொம்ப வலிக்குது", ancSection("B")).values.abdominal_pain, "yes");
+});

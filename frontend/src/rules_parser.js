@@ -95,7 +95,7 @@ function buildLexicon() {
 
 const LEX = buildLexicon();
 const LEX_KEYS = [...LEX.keys()].sort((a, b) => b.length - a.length);
-const ENGLISH_WORD = /^[a-z'°]+$/;
+const ENGLISH_WORD = /^[a-z0-9'°][a-z0-9'°-]*$/; // digits only when a number is a cue word (108)
 
 // ---------------------------------------------------------------- vocabulary
 
@@ -108,21 +108,26 @@ const UNIT_WORDS = {
 };
 const COUNT_WORDS = new Set(["தடவை", "முறை", "வேளை", "தரம்", "தான்", "times", "time", "per", "a", "day", "minute", "min", "நிமிஷத்துக்கு", "நிமிடத்திற்கு", "நிமிஷம்", "நிமிடம்"]);
 const WEAK_ONE_STOP = ["நாள", "நிமிட", "நிமிஷ", "மணி", "வார", "மாச", "மாத"];
-const CORRECTION = new Set(["சாரி", "sorry", "மன்னிக்கணும்", "மன்னிக்கவும்", "திருத்தம்", "actually", "correction"]);
+const CORRECTION = new Set(["சாரி", "sorry", "மன்னிக்கணும்", "மன்னிக்கவும்", "திருத்தம்", "actually", "correction", "mean"]);
 
 const UNKNOWN_PREFIX = ["தெரியாது", "தெரியல", "தெரியவில்லை", "தெர்ல", "unknown"];
 const NEG_PREFIX = ["இல்லை", "இல்ல", "இல்லே", "கிடையாது", "illa", "illai"];
 const NEG_SUFFIX = ["வில்லை", "க்கல", "கல", "டல", "ரல", "ணல", "ல்லை"];
-const YES_PREFIX = ["ஆமா", "ஆம்", "இருக்கு", "இருக்கிறது", "இருக்குது", "இருக்காங்க", "இருக்கிறார்", "சாப்பிடுறாங்க", "சாப்பிடுகிறார்", "உண்டு", "போட்டாச்சு", "கொடுத்தாச்சு", "குடுத்தாச்சு", "போட்டாங்க", "கொடுத்தாங்க", "குடுத்தாங்க", "நல்லா", "நன்றாக", "சரியா", "சரியாக", "ஒழுங்கா", "வருது", "வருகிறது", "yes"];
-const YES_SUFFIX = ["க்குது", "குது", "கிறது", "கிறாள்", "கிறான்", "றாங்க", "ச்சு"];
+const YES_PREFIX = ["ஆமா", "ஆம்", "இருக்கு", "இருக்கிறது", "இருக்குது", "இருக்காங்க", "இருக்கிறார்", "சாப்பிடுறாங்க", "சாப்பிடுகிறார்", "உண்டு", "போட்டாச்சு", "கொடுத்தாச்சு", "குடுத்தாச்சு", "போட்டாங்க", "கொடுத்தாங்க", "குடுத்தாங்க", "நல்லா", "நன்றாக", "சரியா", "சரியாக", "ஒழுங்கா", "வருது", "வருகிறது", "தெரியும்", "yes"];
+const YES_SUFFIX = ["க்குது", "குது", "கிறது", "கிறாள்", "கிறான்", "ாங்க", "ச்சு", "ருக்கு", "யுது"];
 const PROBLEM_STEMS = ["குறைவ", "குறைச்ச", "கம்மி", "பலவீன", "நிறுத்த", "நின்னு", "மெதுவ", "less", "low", "weak", "stopped", "poor"];
 
-const EN_NEG = new Set(["no", "not", "isn't", "isnt", "doesn't", "doesnt", "never", "without", "nil", "absent", "hasn't", "hasnt", "didn't", "didnt", "none"]);
-const EN_YES = new Set(["yes", "is", "are", "has", "have", "was", "were", "does", "received", "given", "done", "present", "kept", "feeding", "fed", "okay", "ok"]);
+const EN_NEG = new Set(["no", "not", "isn't", "isnt", "doesn't", "doesnt", "never", "without", "nil", "absent", "hasn't", "hasnt", "didn't", "didnt", "none", "cannot", "can't", "cant", "haven't", "havent", "wasn't", "wasnt", "aren't", "arent", "won't", "wont", "pending", "stopped", "left", "missed"]);
+const EN_YES = new Set(["yes", "is", "are", "has", "have", "was", "were", "does", "received", "given", "done", "present", "kept", "feeding", "fed", "okay", "ok", "knows"]);
+// "doesn't know whether ..." = don't know; "doesn't know the number" = no.
+const UNSURE_AFTER = new Set(["if", "whether", "about"]);
 
-function polarityOf(word, nextWord = "") {
+function polarityOf(word, nextWord = "", next2 = "") {
   if (word === "don't" || word === "dont") return nextWord === "know" ? "unknown" : null;
-  if (word === "not" && nextWord === "sure") return "unknown";
+  if (word === "not" && (nextWord === "sure" || nextWord === "remember")) return "unknown";
+  if (["cannot", "can't", "cant"].includes(word) && (nextWord === "say" || nextWord === "tell")) return "unknown";
+  if (["doesn't", "doesnt", "does", "did", "didn't", "didnt"].includes(word) && nextWord === "know" && UNSURE_AFTER.has(next2)) return "unknown";
+  if (["does", "do", "did"].includes(word) && nextWord === "not" && (next2 === "remember" || next2 === "know")) return next2 === "remember" ? "unknown" : null;
   if (UNKNOWN_PREFIX.some((p) => word.startsWith(p))) return "unknown";
   if (ENGLISH_WORD.test(word)) {
     if (EN_NEG.has(word)) return "no";
@@ -130,7 +135,12 @@ function polarityOf(word, nextWord = "") {
     return null; // other English words are judged in a window around the cue
   }
   if (NEG_PREFIX.some((p) => word.startsWith(p)) || NEG_SUFFIX.some((s) => word.endsWith(s))) return "no";
-  if (YES_PREFIX.some((p) => word.startsWith(p)) || YES_SUFFIX.some((s) => word.endsWith(s))) return "yes";
+  // "ஆம்" (yes) must be the whole word: "ஆம்புலன்ஸ்" is ambulance.
+  if (YES_PREFIX.some((p) => (p === "ஆம்" ? word === p : word.startsWith(p))) || YES_SUFFIX.some((s) => word.endsWith(s))) {
+    // "சரியா தெரியல" (not sure), "நல்லா இல்ல" (not good): the next word decides.
+    if (UNKNOWN_PREFIX.some((p) => nextWord.startsWith(p)) || NEG_PREFIX.some((p) => nextWord.startsWith(p))) return null;
+    return "yes";
+  }
   return null;
 }
 
@@ -317,13 +327,80 @@ function cueMatches(word, cue) {
   return c.length >= 5 && word.includes(c);
 }
 
-/** Fields named by a word. The longest matching cue wins: "வலிப்பு" (fits) is not "வலி" (pain). */
-function fieldsForWord(word, fields) {
-  const hits = fields
-    .map((f) => [f, Math.max(0, ...(f.voice_cues ?? []).filter((c) => cueMatches(word, c)).map((c) => stripVirama(norm(c)).length))])
-    .filter(([, len]) => len > 0);
-  const best = Math.max(0, ...hits.map(([, len]) => len));
-  return hits.filter(([, len]) => len === best).map(([f]) => f);
+const CUE_FILLER = new Set(["ரொம்ப", "கொஞ்சம்", "அதிகமா", "லேசா", "very", "a", "little", "lot", "severe", "bad"]);
+
+/** A cue as words: "stomach pain" -> ["stomach", "pain"]. */
+const cueWords = (cue) => norm(cue).split(/\s+/).filter(Boolean);
+
+/** Length of a cue said at words[i] (0 = not said). Multi-word cues ("blood pressure") must match word by word. */
+function cueLenAt(words, i, cue) {
+  const parts = cueWords(cue);
+  if (parts.length === 1) return words[i] && cueMatches(words[i], parts[0]) ? stripVirama(parts[0]).length : 0;
+  let j = i;
+  for (let k = 0; k < parts.length; k++, j++) {
+    if (k > 0 && CUE_FILLER.has(words[j])) j++; // "வயிறு ரொம்ப வலிக்குது", "stomach very painful"
+    const w = words[j];
+    if (!w || !(w === parts[k] || (parts[k].length >= 3 && w.startsWith(stripVirama(parts[k]))))) return 0;
+  }
+  return parts.join(" ").length + parts.length; // a phrase beats any one of its words
+}
+
+/**
+ * Fields named at words[i]. The longest matching cue wins: "வலிப்பு" (fits) is not "வலி" (pain),
+ * "blood pressure" is not "blood". Returns {fields, span} (span = words the cue covers).
+ * A weak cue (voice_weak_cues, e.g. "tablet") does not count right after another field's cue
+ * ("calcium tablet" is about calcium, not iron).
+ */
+/** Words that name a field; a choice field with voice_options_alone is also named by its options ("private hospital"). */
+const allCues = (f) => [...(f.voice_cues ?? []), ...(f.voice_options_alone ? f.options.flatMap((o) => o.voice_cues ?? []) : [])];
+
+/** Weak cue: names the field only when no other field's cue sits right next to it ("calcium tablet", "government scheme"). */
+const isWeak = (f, c) => f.voice_weak_cues?.includes(c) || (f.voice_options_alone && !(f.voice_cues ?? []).includes(c));
+
+function fieldsAt(words, i, fields) {
+  let best = 0;
+  let span = 1;
+  let hits = [];
+  for (const f of fields) {
+    let len = 0;
+    let sp = 1;
+    for (const c of allCues(f)) {
+      const l = cueLenAt(words, i, c);
+      if (!l) continue;
+      if (isWeak(f, c) && [i - 1, i + 1].some((j) => j >= 0 && fields.some((g) => g !== f && allCues(g).some((gc) => !isWeak(g, gc) && cueLenAt(words, j, gc))))) continue;
+      if (l > len) (len = l), (sp = cueWords(c).length);
+    }
+    if (!len) continue;
+    if (len > best) (best = len), (span = sp), (hits = [f]);
+    else if (len === best) hits.push(f);
+  }
+  return { fields: hits, span };
+}
+const fieldsForWordAt = (words, i, fields) => fieldsAt(words, i, fields).fields;
+
+/** Clause around token i: stops at punctuation, and in English at "and" / "but". */
+function clauseBounds(tokens, i) {
+  const stop = (t) => t.type === "punct" || (t.type === "word" && ["and", "but"].includes(t.w));
+  let lo = i;
+  while (lo > 0 && !stop(tokens[lo - 1])) lo--;
+  let hi = i;
+  while (hi < tokens.length - 1 && !stop(tokens[hi + 1])) hi++;
+  return [lo, hi];
+}
+
+/** Which option of a choice field was said near token i (nearest option cue wins). */
+function optionNear(field, tokens, words, i) {
+  const [lo, hi] = clauseBounds(tokens, i);
+  const from = Math.max(lo, i - 5);
+  const to = Math.min(hi, i + 6);
+  let best = null;
+  for (let k = from; k <= to; k++) {
+    for (const o of field.options) {
+      const hit = (o.voice_cues ?? []).some((c) => (tokens[k].type === "number" ? String(tokens[k].v) === c : cueLenAt(words, k, c) > 0));
+      if (hit && (!best || Math.abs(k - i) < Math.abs(best.k - i))) best = { o, k };
+    }
+  }
+  return best;
 }
 
 /** Unit said right after a number (up to 2 words), e.g. "டிகிரி செல்சியஸ்" -> C. Returns {unit, end}. */
@@ -374,7 +451,9 @@ function emptyResult(fields) {
 export function parseSection(transcript, fields) {
   const usable = fields.filter((f) => !f.worker_only && !f.auto);
   const res = emptyResult(usable);
-  const tokens = tokenize(transcript);
+  // A number that is itself a cue word ("108" = ambulance) is read as a word.
+  const numberCues = new Set(usable.filter((f) => !isNumeric(f)).flatMap((f) => (f.voice_cues ?? []).filter((c) => /^\d+$/.test(c))));
+  const tokens = tokenize(transcript).map((t) => (t.type === "number" && numberCues.has(String(t.v)) ? { type: "word", w: String(t.v), start: t.start, end: t.end } : t));
   const words = tokens.map((t) => (t.type === "word" ? t.w : ""));
 
   const set = (field, value, start, end) => {
@@ -387,6 +466,26 @@ export function parseSection(transcript, fields) {
   let pending = []; // numbers waiting for a cue that comes after them: {v, unit, idx, start, end}
   let lastAssigned = null; // {field, idx, start}
   const consumedCue = new Set();
+  const inPhrase = new Set();
+  const usedNumber = new Set(); // numbers already taken as the second of a pair (BP 150 by 100)
+  // A field said as the number right after another one: bp_diastolic after bp_systolic ("150 by 100", "150/100").
+  const PAIR_LINK = new Set(["by", "over", "/", "upon", "on", "பை", "slash", "-"]);
+  const follow = (field, i) => {
+    const second = usable.find((g) => g.voice_follows === field.key);
+    if (!second) return;
+    for (let k = i + 1; k < Math.min(tokens.length, i + 4); k++) {
+      const t = tokens[k];
+      if (t.type === "number") {
+        const x = convertFor(second, t.v, null);
+        if (x !== null) {
+          set(second, x, tokens[i].start, t.end);
+          usedNumber.add(k);
+        }
+        return;
+      }
+      if (!(t.type === "word" && PAIR_LINK.has(t.w))) return;
+    }
+  };
 
   const nextCueIdx = (i) => {
     // skip count words and units; return index of the next word token
@@ -404,10 +503,11 @@ export function parseSection(transcript, fields) {
     const t = tokens[i];
 
     if (t.type === "number") {
+      if (usedNumber.has(i)) continue;
       const { unit, end: endWithUnit } = unitAfter(tokens, i);
       // 1) the very next word names a field: "ரெண்டு பேட்", "three meals"
       const j = nextCueIdx(i);
-      const ahead = j >= 0 ? fieldsForWord(tokens[j].w, usable).filter(isNumeric) : [];
+      const ahead = j >= 0 ? fieldsForWordAt(words, j, usable).filter(isNumeric) : [];
       const aheadFit = ahead.map((f) => [f, convertFor(f, t.v, unit)]).find(([, x]) => x !== null);
       // The cue after wins when only count words sit between ("மூணு தடவை சாப்பிடுறாங்க"), or when no
       // earlier cue fits. With a unit in between ("எடை இரண்டரை கிலோ வெப்பநிலை"), the earlier cue wins.
@@ -416,6 +516,7 @@ export function parseSection(transcript, fields) {
       if (aheadFit && (onlyCountWordsBetween || !behindFits)) {
         set(aheadFit[0], aheadFit[1], t.start, tokens[j].end);
         lastAssigned = { field: aheadFit[0], idx: i, start: t.start };
+        follow(aheadFit[0], i);
         consumedCue.add(j);
         numCue = null;
         continue;
@@ -426,6 +527,7 @@ export function parseSection(transcript, fields) {
         if (x !== null) {
           set(numCue.field, x, numCue.start, endWithUnit);
           lastAssigned = { field: numCue.field, idx: i, start: numCue.start };
+          follow(numCue.field, i);
           numCue = null;
           continue;
         }
@@ -444,40 +546,66 @@ export function parseSection(transcript, fields) {
       continue;
     }
 
+    if (t.type === "punct") openYN = openYN.filter((o) => !o.en); // an English question does not wait past its sentence
     if (t.type !== "word") continue;
     const w = t.w;
-    const pol = polarityOf(w, words[i + 1]);
+    let pol = polarityOf(w, words[i + 1], words[i + 2]);
+    if (pol === "unknown" && ["number", "நம்பர்", "நம்பர"].includes(words[i - 1])) pol = "no"; // "108 நம்பர் தெரியாது": doesn't know the number
 
     // Self-correction right after a number: "ரெண்டு கிலோ இல்ல இல்ல ரெண்டே முக்கால்"
-    const isCorrection = CORRECTION.has(w) || (pol === "no" && !openYN.length && lastAssigned && i - lastAssigned.idx <= 3 && !fieldsForWord(w, usable).length);
+    const isCorrection = CORRECTION.has(w) || (pol === "no" && !openYN.length && lastAssigned && i - lastAssigned.idx <= 3 && !fieldsForWordAt(words, i, usable).length);
     if (isCorrection && lastAssigned) {
       numCue = { field: lastAssigned.field, idx: i, start: lastAssigned.start };
       continue;
     }
 
-    const cueFields = consumedCue.has(i) ? [] : fieldsForWord(w, usable);
+    if (inPhrase.has(i)) continue; // a later word of a cue phrase already handled ("blood pressure")
+    const at = consumedCue.has(i) ? { fields: [], span: 1 } : fieldsAt(words, i, usable);
+    const cueFields = at.fields;
+    for (let k = 1; k < at.span; k++) inPhrase.add(i + k);
     for (const f of cueFields) {
+      if (f.type === "choice") {
+        const hit = optionNear(f, tokens, words, i);
+        if (hit) {
+          const a = Math.min(i, hit.k);
+          const b = Math.max(i + at.span - 1, hit.k);
+          set(f, hit.o.value, tokens[a].start, tokens[b].end);
+        }
+        continue;
+      }
       if (isNumeric(f)) {
-        const p = [...pending].reverse().find((p) => i - p.idx <= 4 && convertFor(f, p.v, p.unit) !== null);
+        // A number said before the cue counts only in the same clause, and not when a fitting number follows
+        // ("TT 1 given and she eats 3 times", "8th month and blood level 9.6").
+        const [clo] = clauseBounds(tokens, i);
+        const after = tokens.slice(i + 1, i + 4).find((x) => x.type === "number");
+        const afterFits = after && convertFor(f, after.v, null) !== null;
+        const p = afterFits ? null : [...pending].reverse().find((p) => i - p.idx <= 4 && p.idx >= clo && convertFor(f, p.v, p.unit) !== null);
         if (p) {
           set(f, convertFor(f, p.v, p.unit), p.start, t.end);
           lastAssigned = { field: f, idx: i, start: p.start };
+          follow(f, p.idx);
           pending = pending.filter((q) => q !== p);
         } else {
           numCue = { field: f, idx: i, start: t.start };
         }
       } else if (f.type === "yes_no") {
-        if (ENGLISH_WORD.test(w)) {
+        const [clo, chi] = clauseBounds(tokens, i);
+        const clauseWords = words.slice(Math.max(clo, i - 4), Math.min(chi, i + 5) + 1).filter(Boolean);
+        if (ENGLISH_WORD.test(w) && clauseWords.every((x) => ENGLISH_WORD.test(x) || /^[/\-]$/.test(x))) {
           // English: look around the cue word for the answer (English words only; Tamil answers
           // nearby may belong to another question, e.g. "சீழ் இல்லை BCG போட்டாச்சு").
-          const win = words.slice(Math.max(0, i - 3), i + 5).filter((x) => ENGLISH_WORD.test(x));
+          const [lo, hi] = clauseBounds(tokens, i);
+          const win = words.slice(Math.max(lo, i - 7), Math.min(hi, i + 5) + 1).filter((x) => ENGLISH_WORD.test(x));
           let p = null;
           for (let k = 0; k < win.length; k++) {
-            const q = polarityOf(win[k], win[k + 1]);
+            const q = polarityOf(win[k], win[k + 1], win[k + 2]);
             if (q === "unknown") { p = "unknown"; break; }
             if (q === "no") p = "no";
           }
-          if (!p && win.some((x) => EN_YES.has(x))) p = "yes";
+          // "Temperature is normal", "Stomach is fine": no sign (only for danger signs; "baby movements are normal" = yes).
+          if (!p && f.voice_normal_means && win.some((x) => x === "normal" || x === "fine")) p = f.voice_normal_means;
+          // English names a sign without "no"/"not": it is there ("She has fever", "Fits came").
+          if (!p && (win.some((x) => EN_YES.has(x)) || win.length >= 2)) p = "yes";
           if (p) {
             const s = tokens[Math.max(0, i - 3)].start;
             const e = tokens[Math.min(tokens.length - 1, i + 4)].end;
@@ -485,7 +613,7 @@ export function parseSection(transcript, fields) {
             continue;
           }
         }
-        if (!openYN.some((o) => o.field === f)) openYN.push({ field: f, idx: i, start: t.start });
+        if (!openYN.some((o) => o.field === f)) openYN.push({ field: f, idx: i, start: t.start, en: ENGLISH_WORD.test(w) });
       }
     }
 

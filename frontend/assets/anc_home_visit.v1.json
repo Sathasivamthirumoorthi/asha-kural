@@ -223,7 +223,10 @@
             "ஹாஸ்பிடல் போனாங்க",
             "checkup",
             "check-up",
-            "check up"
+            "check up",
+            "checking",
+            "checked",
+            "vhsnd"
           ]
         },
         {
@@ -237,6 +240,10 @@
             "ஐஎஃப்ஏ",
             "iron",
             "ifa",
+            "tablet"
+          ],
+          "voice_weak_cues": [
+            "மாத்திரை",
             "tablet"
           ]
         },
@@ -272,7 +279,12 @@
                 "இல்லை",
                 "இல்ல",
                 "none",
-                "not yet"
+                "not yet",
+                "ஒன்னும்",
+                "எதுவும்",
+                "no",
+                "not",
+                "nil"
               ]
             },
             {
@@ -284,7 +296,8 @@
                 "ஒண்ணு",
                 "முதல்",
                 "one",
-                "first"
+                "first",
+                "1"
               ]
             },
             {
@@ -297,7 +310,9 @@
                 "பூஸ்டர்",
                 "two",
                 "second",
-                "booster"
+                "booster",
+                "2",
+                "both"
               ]
             }
           ]
@@ -314,7 +329,11 @@
             "சாப்பாடு",
             "சாப்பிடுறாங்க",
             "meals",
-            "times a day"
+            "times a day",
+            "food",
+            "eats",
+            "eating",
+            "times daily"
           ]
         },
         {
@@ -329,7 +348,12 @@
             "உதைக்குது",
             "moving",
             "movement",
-            "kicks"
+            "kicks",
+            "அசைய",
+            "kicking",
+            "kick",
+            "moved",
+            "moves"
           ]
         }
       ]
@@ -350,7 +374,8 @@
             "இரத்தம்",
             "bleeding",
             "blood"
-          ]
+          ],
+          "voice_normal_means": "no"
         },
         {
           "key": "headache_vision",
@@ -364,8 +389,11 @@
             "மங்கலா",
             "headache",
             "blurred",
-            "vision"
-          ]
+            "vision",
+            "head pain",
+            "blurry"
+          ],
+          "voice_normal_means": "no"
         },
         {
           "key": "fits",
@@ -378,8 +406,11 @@
             "மயக்கம்",
             "fits",
             "convulsion",
-            "faint"
-          ]
+            "faint",
+            "seizure",
+            "fainting"
+          ],
+          "voice_normal_means": "no"
         },
         {
           "key": "swelling",
@@ -391,7 +422,8 @@
             "வீங்கி",
             "swelling",
             "swollen"
-          ]
+          ],
+          "voice_normal_means": "no"
         },
         {
           "key": "fever",
@@ -401,8 +433,10 @@
           "voice_cues": [
             "காய்ச்சல்",
             "ஜுரம்",
-            "fever"
-          ]
+            "fever",
+            "temperature"
+          ],
+          "voice_normal_means": "no"
         },
         {
           "key": "abdominal_pain",
@@ -415,8 +449,16 @@
             "வயிற்றில் வலி",
             "abdominal pain",
             "stomach pain",
-            "tummy pain"
-          ]
+            "tummy pain",
+            "pain in stomach",
+            "pain in abdomen",
+            "stomach is paining",
+            "abdominal",
+            "abdomen",
+            "stomach",
+            "tummy"
+          ],
+          "voice_normal_means": "no"
         },
         {
           "key": "leaking_water",
@@ -428,8 +470,10 @@
             "தண்ணீர்",
             "தண்ணி",
             "leaking",
-            "water"
-          ]
+            "water",
+            "fluid"
+          ],
+          "voice_normal_means": "no"
         },
         {
           "key": "breathless",
@@ -442,8 +486,10 @@
             "சோர்வு",
             "breathless",
             "breathing",
-            "tired"
-          ]
+            "tired",
+            "breath"
+          ],
+          "voice_normal_means": "no"
         },
         {
           "key": "very_pale",
@@ -456,8 +502,13 @@
             "ரத்த சோகை",
             "pale",
             "anaemia",
-            "anemia"
-          ]
+            "anemia",
+            "paleness",
+            "வெளுப்பா",
+            "வெளுப்பு",
+            "white"
+          ],
+          "voice_normal_means": "no"
         }
       ]
     },
@@ -514,7 +565,8 @@
             "டயஸ்டாலிக்",
             "lower",
             "diastolic"
-          ]
+          ],
+          "voice_follows": "bp_systolic"
         },
         {
           "key": "hb_g_dl",
@@ -532,7 +584,9 @@
             "ரத்த அளவு",
             "hb",
             "haemoglobin",
-            "hemoglobin"
+            "hemoglobin",
+            "blood level",
+            "hb level"
           ]
         }
       ]
@@ -624,7 +678,8 @@
               "voice_cues": [
                 "தனியார்",
                 "பிரைவேட்",
-                "private"
+                "private",
+                "nursing home"
               ]
             },
             {
@@ -635,10 +690,14 @@
                 "முடிவு",
                 "தெரியல",
                 "not decided",
-                "undecided"
+                "undecided",
+                "decide",
+                "not fixed",
+                "thinking"
               ]
             }
-          ]
+          ],
+          "voice_options_alone": true
         },
         {
           "key": "transport_ready",
@@ -663,7 +722,9 @@
             "பணம்",
             "காசு",
             "money",
-            "saved"
+            "saved",
+            "savings",
+            "save"
           ]
         },
         {
@@ -677,7 +738,11 @@
             "பதிவு",
             "jsy",
             "pmmvy",
-            "scheme"
+            "scheme",
+            "registered",
+            "registration",
+            "register",
+            "enrolled"
           ]
         }
       ]
