@@ -581,7 +581,7 @@ export function parseSection(transcript, fields) {
   };
   const usedNumber = new Set(); // numbers already taken as the second of a pair (BP 150 by 100)
   // A field said as the number right after another one: bp_diastolic after bp_systolic ("150 by 100", "150/100").
-  const PAIR_LINK = new Set(["by", "over", "/", "upon", "on", "பை", "slash", "-"]);
+  const PAIR_LINK = new Set(["by", "over", "/", "upon", "on", "பை", "பாய்", "slash", "-"]); // "பாய்": Tamil Whisper's "by"
   const follow = (field, i) => {
     const second = usable.find((g) => g.voice_follows === field.key);
     if (!second) return;

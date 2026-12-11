@@ -2,13 +2,17 @@
 
 Do this the day before, on Wi-Fi, in the same Chrome profile you will demo with.
 
-## 1. Server with the AI model
-- The model is not in git. Copy `frontend/models/asha/functiongemma-anc-ONNX/` (570 MB: config, tokenizer,
-  `onnx/model_quantized.onnx` + `_data`, `_data_1`, `_data_2`) into the same place on the demo laptop.
+## 1. Server with the models
+- The models are not in git. Copy into the same places on the demo laptop:
+  - `frontend/models/asha/whisper-tamil-small/` (293 MB, Tamil voice: config, tokenizer,
+    `onnx/encoder_model_quantized.onnx`, `onnx/decoder_model_merged_quantized.onnx`). Needed for good Tamil.
+  - `frontend/models/asha/functiongemma-anc-ONNX/` (570 MB, optional AI: config, tokenizer,
+    `onnx/model_quantized.onnx` + `_data`, `_data_1`, `_data_2`).
 - Run the app locally and open http://127.0.0.1:8000 (not `localhost`, see DEPLOY.md).
 
 ## 2. One-time downloads (Home → Offline voice)
-- **Offline voice:** Download. A laptop with a GPU picks Whisper turbo (best Tamil).
+- **Offline voice:** Download. It should say **Tamil Whisper small (IIT Madras)** (best Tamil on every device).
+  If it says turbo or small, the Tamil model folder is missing on the server.
 - **Offline AI card (optional):** Download the AI (570 MB), then tick **Use it in pregnancy visits**. It only reads
   English (English voice mode or typed English); Tamil speech is filled by the rules. Before the demo the card
   must show **Load again** (not "Download"); if it shows "Download", a file is missing: download again on Wi-Fi.

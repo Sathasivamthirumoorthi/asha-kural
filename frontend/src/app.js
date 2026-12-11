@@ -34,7 +34,7 @@ const app = document.getElementById("app");
 // Testing tools (reset demo data, speech test, voice details) are hidden from the ASHA.
 // Turn on: tap the version line in "More" 5 times, or open the app with ?tools=1.
 const TOOLS_KEY = "asha-saathi-tools";
-const APP_VERSION = "1.12.3";
+const APP_VERSION = "1.13.0";
 function toolsOn() {
   try {
     if (new URLSearchParams(location.search).get("tools") === "1") localStorage.setItem(TOOLS_KEY, "1");
@@ -2345,7 +2345,9 @@ async function renderVoiceSetup() {
     "select",
     { "aria-label": "Model" },
     h("option", { value: "" }, `Automatic (${MODELS[dev.recommended].label})`),
-    Object.entries(MODELS).map(([k, mm]) => h("option", { value: k, selected: preferredModel() === k }, `${mm.label} · ${mm.sizeMB} MB`)),
+    Object.entries(MODELS)
+      .filter(([k]) => k !== "tamil" || dev.tamil) // only where our server has it (not on huggingface.co)
+      .map(([k, mm]) => h("option", { value: k, selected: preferredModel() === k }, `${mm.label} · ${mm.sizeMB} MB`)),
   );
   choice.addEventListener("change", () => {
     setPreferredModel(choice.value || null);
