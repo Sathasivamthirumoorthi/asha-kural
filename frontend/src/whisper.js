@@ -228,6 +228,15 @@ export async function transcribeOnDevice(audio16k, { lang = "ta-IN", model, task
   }
 }
 
+/**
+ * Model for the offline AI's English (task "translate"): the one that heard her, unless it is
+ * turbo (large-v3-turbo was not trained to translate), then the best CPU model here, or null.
+ */
+export async function translateModel(used) {
+  if (used && used !== "turbo") return used;
+  return backupModel();
+}
+
 /** The best CPU model already on this device (small before base), or null. */
 async function backupModel() {
   if (await isDownloaded("small")) return "small";

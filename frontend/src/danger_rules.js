@@ -46,7 +46,12 @@ export function checkDanger(template, values, { visitDay, previousVisits = [] } 
     const form = rule[`form_text${which}`];
     return rule.medicine_hidden && screen ? screen : form;
   };
-  const add = (rule, kind, text, keys) => matches.push({ id: rule.id, kind, text, page: rule.book_page, fields: keys });
+  // Two rules with the same advice (BP: upper >= 140, lower >= 90) show once, naming both fields.
+  const add = (rule, kind, text, keys) => {
+    const same = matches.find((m) => m.kind === kind && m.text === text);
+    if (same) same.fields = [...new Set([...same.fields, ...keys])];
+    else matches.push({ id: rule.id, kind, text, page: rule.book_page, fields: keys });
+  };
 
   for (const rule of template.danger_rules) {
     const w = rule.when;

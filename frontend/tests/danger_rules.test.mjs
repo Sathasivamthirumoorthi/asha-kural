@@ -72,3 +72,12 @@ test("Section D is never touched", () => {
   const r = checkDanger(template, { baby_alive: "yes", baby_weight_kg: 1.5 }, { visitDay: 7 });
   for (const m of r.matches) for (const f of m.fields) assert.ok(!f.includes("referr"));
 });
+
+test("BP 140/90: one refer message naming both fields, not two", async () => {
+  const { readFileSync } = await import("node:fs");
+  const anc = JSON.parse(readFileSync(new URL("../assets/anc_home_visit.v1.json", import.meta.url), "utf8"));
+  const { checkDanger: check } = await import("../src/danger_rules.js");
+  const bp = check(anc, { bp_systolic: 150, bp_diastolic: 100 }, { visitDay: 2 }).matches.filter((m) => /140\/90/.test(m.text));
+  assert.equal(bp.length, 1);
+  assert.deepEqual(bp[0].fields.sort(), ["bp_diastolic", "bp_systolic"]);
+});
