@@ -1,0 +1,350 @@
+{
+ "note": "Synthetic dialect test lines (Kongu, Madurai, Tanglish in Latin letters), written from dialect word lists; not real speech. Expected = what the ASHA meant.",
+ "items": [
+  {
+   "id": "K01",
+   "d": "kongu",
+   "section": "B",
+   "transcript": "காய்ச்சல் இல்லீங்க, ஆனா தலைவலி இருக்குதுங்க",
+   "expected": {
+    "fever": "no",
+    "headache_vision": "yes"
+   }
+  },
+  {
+   "id": "K02",
+   "d": "kongu",
+   "section": "B",
+   "transcript": "ரத்தம் ஒண்ணும் போகலீங்க, கால்ல வீக்கம் இருக்குதுங்க",
+   "expected": {
+    "bleeding": "no",
+    "swelling": "yes"
+   }
+  },
+  {
+   "id": "K03",
+   "d": "kongu",
+   "section": "B",
+   "transcript": "ரெண்டு வாட்டி மயக்கம் வந்துச்சுங்க",
+   "expected": {
+    "fits": "yes"
+   }
+  },
+  {
+   "id": "K04",
+   "d": "kongu",
+   "section": "B",
+   "transcript": "வயிறு வலிக்குதுங்க ரொம்ப",
+   "expected": {
+    "abdominal_pain": "yes"
+   }
+  },
+  {
+   "id": "K05",
+   "d": "kongu",
+   "section": "B",
+   "transcript": "மூச்சு வாங்குதுங்க, தண்ணி கசியலீங்க",
+   "expected": {
+    "breathless": "yes",
+    "leaking_water": "no"
+   }
+  },
+  {
+   "id": "K06",
+   "d": "kongu",
+   "section": "A",
+   "transcript": "இரும்பு மாத்திரை தெனமும் சாப்புடறாங்க, கால்சியம் மாத்திரை சாப்புடறதில்லீங்க",
+   "expected": {
+    "ifa_daily": "yes",
+    "calcium_daily": "no"
+   }
+  },
+  {
+   "id": "K07",
+   "d": "kongu",
+   "section": "A",
+   "transcript": "ஊசி ரெண்டும் போட்டாச்சுங்க",
+   "expected": {
+    "td_dose": "td2_or_booster"
+   }
+  },
+  {
+   "id": "K08",
+   "d": "kongu",
+   "section": "A",
+   "transcript": "கொழந்த அசையுதுங்க, நாளைக்கு மூணு வேளை சாப்புடறாங்க",
+   "expected": {
+    "baby_moving": "yes",
+    "meals_per_day": 3
+   }
+  },
+  {
+   "id": "K09",
+   "d": "kongu",
+   "section": "A",
+   "transcript": "செக்கப் போனாங்களான்னு தெரியலீங்க",
+   "expected": {
+    "anc_checkup_done": "unknown"
+   }
+  },
+  {
+   "id": "K10",
+   "d": "kongu",
+   "section": "C",
+   "transcript": "எடை அம்பத்தி ரெண்டு கிலோங்க, பிபி நூத்தி இருபது எம்பது",
+   "expected": {
+    "weight_kg": 52,
+    "bp_systolic": 120,
+    "bp_diastolic": 80
+   }
+  },
+  {
+   "id": "K11",
+   "d": "kongu",
+   "section": "E",
+   "transcript": "கவர்மெண்ட் ஆஸ்பத்திரிலதான் பிரசவம்ங்க, காசு சேத்து வச்சிருக்காங்க",
+   "expected": {
+    "birth_place_planned": "public",
+    "money_saved": "yes"
+   }
+  },
+  {
+   "id": "K12",
+   "d": "kongu",
+   "section": "E",
+   "transcript": "வண்டி ஒண்ணும் ஏற்பாடு பண்ணலீங்க",
+   "expected": {
+    "transport_ready": "no"
+   }
+  },
+  {
+   "id": "M01",
+   "d": "madurai",
+   "section": "B",
+   "transcript": "காய்ச்சல் கீய்ச்சல் ஒண்ணும் இல்லப்பா",
+   "expected": {
+    "fever": "no"
+   }
+  },
+  {
+   "id": "M02",
+   "d": "madurai",
+   "section": "B",
+   "transcript": "தல வலி பயங்கரமா இருக்குப்பா, கண்ணு மங்கலா தெரியுது",
+   "expected": {
+    "headache_vision": "yes"
+   }
+  },
+  {
+   "id": "M03",
+   "d": "madurai",
+   "section": "B",
+   "transcript": "ரத்தம் கொஞ்சம் போச்சுப்பா",
+   "expected": {
+    "bleeding": "yes"
+   }
+  },
+  {
+   "id": "M04",
+   "d": "madurai",
+   "section": "B",
+   "transcript": "காலு கையி வீங்கிருக்குப்பா",
+   "expected": {
+    "swelling": "yes"
+   }
+  },
+  {
+   "id": "M05",
+   "d": "madurai",
+   "section": "B",
+   "transcript": "ஜன்னி கின்னி ஒண்ணும் வரல",
+   "expected": {
+    "fits": "no"
+   }
+  },
+  {
+   "id": "M06",
+   "d": "madurai",
+   "section": "B",
+   "transcript": "வவுத்து வலி இல்லப்பா",
+   "expected": {
+    "abdominal_pain": "no"
+   }
+  },
+  {
+   "id": "M07",
+   "d": "madurai",
+   "section": "A",
+   "transcript": "இரும்பு மாத்திரை கால்சியம் மாத்திரை ரெண்டும் ஒழுங்கா போடுறா",
+   "expected": {
+    "ifa_daily": "yes",
+    "calcium_daily": "yes"
+   }
+  },
+  {
+   "id": "M08",
+   "d": "madurai",
+   "section": "A",
+   "transcript": "புள்ள நல்லா உதைக்குதுப்பா",
+   "expected": {
+    "baby_moving": "yes"
+   }
+  },
+  {
+   "id": "M09",
+   "d": "madurai",
+   "section": "A",
+   "transcript": "டிடி ஊசி ஒண்ணு போட்டாச்சு",
+   "expected": {
+    "td_dose": "td1"
+   }
+  },
+  {
+   "id": "M10",
+   "d": "madurai",
+   "section": "C",
+   "transcript": "எடை எம்புட்டுன்னு பாக்கல, பிபி நூத்தி நாப்பது தொண்ணூறு",
+   "expected": {
+    "bp_systolic": 140,
+    "bp_diastolic": 90
+   }
+  },
+  {
+   "id": "M11",
+   "d": "madurai",
+   "section": "C",
+   "transcript": "ஹீமோகுளோபின் ஒம்பது தான்",
+   "expected": {
+    "hb_g_dl": 9
+   }
+  },
+  {
+   "id": "M12",
+   "d": "madurai",
+   "section": "E",
+   "transcript": "பிரசவம் எங்கன்னு இன்னும் முடிவு பண்ணலப்பா",
+   "expected": {
+    "birth_place_planned": "not_decided"
+   }
+  },
+  {
+   "id": "T01",
+   "d": "tanglish",
+   "section": "B",
+   "transcript": "kaichal illa, thalai vali irukku",
+   "expected": {
+    "fever": "no",
+    "headache_vision": "yes"
+   }
+  },
+  {
+   "id": "T02",
+   "d": "tanglish",
+   "section": "B",
+   "transcript": "bleeding konjam irukku",
+   "expected": {
+    "bleeding": "yes"
+   }
+  },
+  {
+   "id": "T03",
+   "d": "tanglish",
+   "section": "B",
+   "transcript": "kaal veekkam irukku, mayakkam vandhuchu",
+   "expected": {
+    "swelling": "yes",
+    "fits": "yes"
+   }
+  },
+  {
+   "id": "T04",
+   "d": "tanglish",
+   "section": "B",
+   "transcript": "vayiru vali illa, moochu vaanguthu",
+   "expected": {
+    "abdominal_pain": "no",
+    "breathless": "yes"
+   }
+  },
+  {
+   "id": "T05",
+   "d": "tanglish",
+   "section": "B",
+   "transcript": "thanni leak aagala",
+   "expected": {
+    "leaking_water": "no"
+   }
+  },
+  {
+   "id": "T06",
+   "d": "tanglish",
+   "section": "A",
+   "transcript": "iron tablet daily saapdranga, calcium tablet saapdala",
+   "expected": {
+    "ifa_daily": "yes",
+    "calcium_daily": "no"
+   }
+  },
+  {
+   "id": "T07",
+   "d": "tanglish",
+   "section": "A",
+   "transcript": "TT injection rendu potachu",
+   "expected": {
+    "td_dose": "td2_or_booster"
+   }
+  },
+  {
+   "id": "T08",
+   "d": "tanglish",
+   "section": "A",
+   "transcript": "baby asaivu theriyala",
+   "expected": {
+    "baby_moving": "unknown"
+   }
+  },
+  {
+   "id": "T09",
+   "d": "tanglish",
+   "section": "A",
+   "transcript": "checkup ponanga, moonu vela saapadu",
+   "expected": {
+    "anc_checkup_done": "yes",
+    "meals_per_day": 3
+   }
+  },
+  {
+   "id": "T10",
+   "d": "tanglish",
+   "section": "C",
+   "transcript": "weight 55 kg, BP 130/85, Hb 10.5",
+   "expected": {
+    "weight_kg": 55,
+    "bp_systolic": 130,
+    "bp_diastolic": 85,
+    "hb_g_dl": 10.5
+   }
+  },
+  {
+   "id": "T11",
+   "d": "tanglish",
+   "section": "C",
+   "transcript": "BP 150 by 100 irukku",
+   "expected": {
+    "bp_systolic": 150,
+    "bp_diastolic": 100
+   }
+  },
+  {
+   "id": "T12",
+   "d": "tanglish",
+   "section": "E",
+   "transcript": "govt hospital la delivery, 108 number theriyum, panam save pannirukanga",
+   "expected": {
+    "birth_place_planned": "public",
+    "transport_ready": "yes",
+    "money_saved": "yes"
+   }
+  }
+ ]
+}

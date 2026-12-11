@@ -1,0 +1,20 @@
+{
+ "note": "Held-out dialect lines, written after the parser fixes and not used to tune them.",
+ "items": [
+  {"id":"HK1","d":"kongu","section":"B","transcript":"கண்ணு மங்கலா தெரியுதுங்க, தல சுத்துதுங்க","expected":{"headache_vision":"yes"}},
+  {"id":"HK2","d":"kongu","section":"B","transcript":"ஜுரம் ஒண்ணும் இல்லீங்க, வீக்கமும் இல்லீங்க","expected":{"fever":"no","swelling":"no"}},
+  {"id":"HK3","d":"kongu","section":"A","transcript":"பரிசோதனைக்கு போனாங்கங்க, டிடி ஊசி ஒண்ணு போட்டாங்க","expected":{"anc_checkup_done":"yes","td_dose":"td1"}},
+  {"id":"HK4","d":"kongu","section":"E","transcript":"பணம் ஒண்ணும் சேக்கலீங்க, ஆம்புலன்ஸ் நம்பர் தெரியுமுங்க","expected":{"money_saved":"no","transport_ready":"yes"}},
+  {"id":"HK5","d":"kongu","section":"B","transcript":"பனிக்குடம் உடைஞ்சுருச்சுங்க","expected":{"leaking_water":"yes"}},
+  {"id":"HM1","d":"madurai","section":"B","transcript":"மூச்சு இழுக்குதுப்பா, ரொம்ப சோர்வா இருக்கா","expected":{"breathless":"yes"}},
+  {"id":"HM2","d":"madurai","section":"B","transcript":"ரத்தம் கித்தம் ஒண்ணும் போகலப்பா","expected":{"bleeding":"no"}},
+  {"id":"HM3","d":"madurai","section":"A","transcript":"புள்ள அசையலப்பா ரெண்டு நாளா","expected":{"baby_moving":"no"}},
+  {"id":"HM4","d":"madurai","section":"C","transcript":"எடை அம்பத்தஞ்சு கிலோ, பிபி நூத்தி முப்பது எம்பது","expected":{"weight_kg":55,"bp_systolic":130,"bp_diastolic":80}},
+  {"id":"HM5","d":"madurai","section":"A","transcript":"சாப்பாடு ரெண்டு வேளைதான் சாப்புடுறா","expected":{"meals_per_day":2}},
+  {"id":"HT1","d":"tanglish","section":"B","transcript":"kann mangala theriyuthu, juram illa","expected":{"headache_vision":"yes","fever":"no"}},
+  {"id":"HT2","d":"tanglish","section":"B","transcript":"ratham varala, valippu varala","expected":{"bleeding":"no","fits":"no"}},
+  {"id":"HT3","d":"tanglish","section":"A","transcript":"kuzhandhai asaivu nalla irukku, calcium tablet daily saapdranga","expected":{"baby_moving":"yes","calcium_daily":"yes"}},
+  {"id":"HT4","d":"tanglish","section":"E","transcript":"delivery private hospital la, scheme la register pannala","expected":{"birth_place_planned":"private","benefit_registered":"no"}},
+  {"id":"HT5","d":"tanglish","section":"C","transcript":"weight 61 kilo, Hb 8.9, BP 110 by 70","expected":{"weight_kg":61,"hb_g_dl":8.9,"bp_systolic":110,"bp_diastolic":70}}
+ ]
+}

@@ -78,3 +78,21 @@ saw two start tokens; its score may be somewhat low. The fine-tuned results are 
 
 It does not understand Tamil negation (இல்ல) or "don't know" (தெரியல), and it often picks the wrong
 field. So the app never gives it Tamil or mixed text (`isEnglish`): offline Whisper translates to English first.
+
+## Dialects (rules parser)
+
+`node bench/dialect_eval.mjs [--holdout] [--show]`. Synthetic lines written from dialect word lists
+(Kongu: "-ங்க" respect endings, "இல்லீங்க", "போகலீங்க", "தெரியுமுங்க"; Madurai: "-ப்பா", "வவுத்து வலி",
+"கீய்ச்சல்"-style echo words; Tanglish: Tamil in English letters, "kaichal illa", "saapdala").
+
+| Set | Before | After |
+|---|---|---|
+| Kongu (20 answers) | 70%, 1 wrong | 100% |
+| Madurai (14) | 64% | 100% |
+| Tanglish (23) | 48%, 1 wrong | 100% |
+| Held-out, written after the fixes (27) | – | 26/27 first run (0 wrong), then 27/27 |
+
+Fixes: yes/no judged again without respect/call endings; more negative-verb endings (கசியல, -தில்ல);
+the last word of a cue phrase can answer ("வயிறு வலிக்குது"); Tanglish yes/no/don't-know words and numbers
+(whole words only); Tanglish field words in the template. Tanglish is not sent to the offline AI (English only).
+Not real speech: Whisper may write dialect words differently.

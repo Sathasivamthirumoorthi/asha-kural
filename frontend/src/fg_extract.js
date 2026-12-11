@@ -9,6 +9,7 @@
 // The model is served from our own server (/models/asha/functiongemma-anc-ONNX/, not in git) and
 // kept in the browser cache after the first download, so it works in airplane mode.
 
+import { looksTanglish } from "./rules_parser.js";
 import { validateValue } from "./validation.js";
 
 // The weights are split in 3 files under 200 MB: Chromium will not keep one file over ~200 MB in
@@ -35,7 +36,8 @@ const norm = (s) => String(s ?? "").normalize("NFC").toLowerCase();
 export function isEnglish(text) {
   const letters = [...String(text)].filter((c) => /\p{L}/u.test(c));
   if (!letters.length) return false;
-  return letters.filter((c) => /[a-z]/i.test(c)).length / letters.length >= 0.8;
+  // Tanglish ("kaichal illa") is Tamil in English letters: the model was trained on English only.
+  return letters.filter((c) => /[a-z]/i.test(c)).length / letters.length >= 0.8 && !looksTanglish(text);
 }
 
 /** The chat messages the model was trained with (same text as bench/anc_tools.mjs). */

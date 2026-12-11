@@ -226,7 +226,8 @@
             "check up",
             "checking",
             "checked",
-            "vhsnd"
+            "vhsnd",
+            "checkup ponanga"
           ]
         },
         {
@@ -240,7 +241,9 @@
             "ஐஎஃப்ஏ",
             "iron",
             "ifa",
-            "tablet"
+            "tablet",
+            "irumbu",
+            "iron maathirai"
           ],
           "voice_weak_cues": [
             "மாத்திரை",
@@ -268,7 +271,9 @@
             "td",
             "tt",
             "tetanus",
-            "injection"
+            "injection",
+            "oosi",
+            "thadupoosi"
           ],
           "options": [
             {
@@ -297,7 +302,9 @@
                 "முதல்",
                 "one",
                 "first",
-                "1"
+                "1",
+                "onnu",
+                "mudhal"
               ]
             },
             {
@@ -312,7 +319,9 @@
                 "second",
                 "booster",
                 "2",
-                "both"
+                "both",
+                "rendu",
+                "rendum"
               ]
             }
           ]
@@ -333,7 +342,12 @@
             "food",
             "eats",
             "eating",
-            "times daily"
+            "times daily",
+            "vela",
+            "velai",
+            "saapadu",
+            "saapaadu",
+            "neram"
           ]
         },
         {
@@ -353,7 +367,13 @@
             "kicking",
             "kick",
             "moved",
-            "moves"
+            "moves",
+            "asaivu",
+            "asaiyuthu",
+            "asaiyudhu",
+            "udaikkuthu",
+            "udhaikkuthu",
+            "kuzhandhai asaivu"
           ]
         }
       ]
@@ -373,7 +393,12 @@
             "ரத்தப்போக்கு",
             "இரத்தம்",
             "bleeding",
-            "blood"
+            "blood",
+            "ratham",
+            "raththam",
+            "ratha pokku",
+            "rathappokku",
+            "ரத்தப் போக்கு"
           ],
           "voice_normal_means": "no"
         },
@@ -391,7 +416,14 @@
             "blurred",
             "vision",
             "head pain",
-            "blurry"
+            "blurry",
+            "thalai vali",
+            "thala vali",
+            "thalaivali",
+            "thalavali",
+            "mangala",
+            "தல வலி",
+            "தலவலி"
           ],
           "voice_normal_means": "no"
         },
@@ -408,7 +440,10 @@
             "convulsion",
             "faint",
             "seizure",
-            "fainting"
+            "fainting",
+            "valippu",
+            "mayakkam",
+            "janni"
           ],
           "voice_normal_means": "no"
         },
@@ -421,7 +456,10 @@
             "வீக்கம்",
             "வீங்கி",
             "swelling",
-            "swollen"
+            "swollen",
+            "veekkam",
+            "veengi",
+            "veengirukku"
           ],
           "voice_normal_means": "no"
         },
@@ -434,7 +472,12 @@
             "காய்ச்சல்",
             "ஜுரம்",
             "fever",
-            "temperature"
+            "temperature",
+            "kaichal",
+            "kaachal",
+            "kaaichal",
+            "juram",
+            "jvaram"
           ],
           "voice_normal_means": "no"
         },
@@ -456,7 +499,14 @@
             "abdominal",
             "abdomen",
             "stomach",
-            "tummy"
+            "tummy",
+            "vayiru vali",
+            "vayitru vali",
+            "vayithu vali",
+            "vayiru",
+            "வயித்து வலி",
+            "வவுத்து வலி",
+            "வவுறு வலி"
           ],
           "voice_normal_means": "no"
         },
@@ -471,7 +521,11 @@
             "தண்ணி",
             "leaking",
             "water",
-            "fluid"
+            "fluid",
+            "panikudam",
+            "panikkudam",
+            "thanni",
+            "leak"
           ],
           "voice_normal_means": "no"
         },
@@ -487,7 +541,11 @@
             "breathless",
             "breathing",
             "tired",
-            "breath"
+            "breath",
+            "moochu",
+            "moochu vaanguthu",
+            "moochu thinaral",
+            "sorvu"
           ],
           "voice_normal_means": "no"
         },
@@ -506,7 +564,10 @@
             "paleness",
             "வெளுப்பா",
             "வெளுப்பு",
-            "white"
+            "white",
+            "veluppu",
+            "veluthu",
+            "ratha sogai"
           ],
           "voice_normal_means": "no"
         }
@@ -531,7 +592,8 @@
             "எடை",
             "வெயிட்",
             "weight",
-            "weighs"
+            "weighs",
+            "edai"
           ]
         },
         {
@@ -654,7 +716,8 @@
             "பிரசவம்",
             "டெலிவரி",
             "delivery",
-            "birth"
+            "birth",
+            "prasavam"
           ],
           "options": [
             {
@@ -668,7 +731,10 @@
                 "பிஎச்சி",
                 "government",
                 "gh",
-                "phc"
+                "phc",
+                "govt",
+                "arasu",
+                "gh hospital"
               ]
             },
             {
@@ -693,7 +759,8 @@
                 "undecided",
                 "decide",
                 "not fixed",
-                "thinking"
+                "thinking",
+                "mudivu"
               ]
             }
           ],
@@ -710,7 +777,8 @@
             "வண்டி",
             "ambulance",
             "transport",
-            "vehicle"
+            "vehicle",
+            "vandi"
           ]
         },
         {
@@ -724,7 +792,10 @@
             "money",
             "saved",
             "savings",
-            "save"
+            "save",
+            "panam",
+            "kaasu",
+            "kasu"
           ]
         },
         {
@@ -742,7 +813,8 @@
             "registered",
             "registration",
             "register",
-            "enrolled"
+            "enrolled",
+            "thittam"
           ]
         }
       ]

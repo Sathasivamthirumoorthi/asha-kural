@@ -94,6 +94,7 @@ function buildLexicon() {
 }
 
 const LEX = buildLexicon();
+const TL_NUMBERS = { onnu: 1, ondru: 1, rendu: 2, irandu: 2, moonu: 3, naalu: 4, anju: 5, ainthu: 5, aaru: 6, ezhu: 7, ettu: 8, onbathu: 9, ombathu: 9, pathu: 10 };
 const LEX_KEYS = [...LEX.keys()].sort((a, b) => b.length - a.length);
 const ENGLISH_WORD = /^[a-z0-9'°][a-z0-9'°-]*$/; // digits only when a number is a cue word (108)
 
@@ -112,7 +113,41 @@ const CORRECTION = new Set(["சாரி", "sorry", "மன்னிக்க�
 
 const UNKNOWN_PREFIX = ["தெரியாது", "தெரியல", "தெரியவில்லை", "தெர்ல", "unknown"];
 const NEG_PREFIX = ["இல்லை", "இல்ல", "இல்லே", "கிடையாது", "illa", "illai"];
-const NEG_SUFFIX = ["வில்லை", "க்கல", "கல", "டல", "ரல", "ணல", "ல்லை"];
+const NEG_SUFFIX = ["வில்லை", "க்கல", "கல", "டல", "ரல", "ணல", "யல", "ல்லை", "தில்ல"]; // போகல, கசியல, சாப்புடறதில்ல
+// Respect / call endings after the word (Kongu "போகலீங்க", "இருக்குதுங்க"; Madurai "இல்லப்பா"):
+// judged again without them when the whole word says nothing.
+// "வந்துச்சுங்க" -> "வந்துச்சு"; "போகலீங்க" -> "போகலீ" -> "போகல".
+const ENDINGS = ["ங்க", "ப்பா", "ம்மா", "ப்பு"];
+function withoutEnding(w) {
+  const e = ENDINGS.find((x) => w.endsWith(x) && w.length > x.length + 1);
+  if (!e) return [];
+  const b = w.slice(0, -e.length);
+  if (/[ீி]$/.test(b)) return [b, b.slice(0, -1)];
+  // Kongu adds "உ" after a final consonant: "தெரியுமுங்க" = "தெரியும்" + ங்க.
+  if (b.endsWith("ு")) return [b, `${b.slice(0, -1)}்`];
+  return [b];
+}
+
+// Tamil written in English letters (Tanglish: "kaichal illa", "calcium saapdala", "theriyala").
+const TL_UNKNOWN = ["theriyala", "theriyalai", "therila", "theriyathu", "theriyadhu", "theriyaadhu", "teriyala", "teriyathu", "theriyalinga"];
+const TL_NEG = ["illa", "illai", "ille", "illinga", "illeenga", "illainga", "kidayathu", "kidaiyathu", "kedayathu"];
+const TL_NOT_NEG = new Set(["mangala", "mangalaa", "kangala", "kaalgala", "kaigala"]);
+const TL_YES = ["irukk", "aama", "aamaa", "aamanga", "theriyum", "undu"];
+/** Tamil typed in English letters ("kaichal illa", "theriyala")? Then it is not English for the offline AI. */
+export function looksTanglish(text) {
+  const words = norm(String(text)).split(/[^a-z']+/).filter(Boolean);
+  return words.some((w) => !EN_NEG.has(w) && !EN_YES.has(w) && tanglishPolarity(w) !== null);
+}
+
+function tanglishPolarity(w) {
+  if (TL_UNKNOWN.some((p) => w.startsWith(p))) return "unknown";
+  if (TL_NEG.some((p) => w === p || w.startsWith(p)) || /.(illa|illai)$/.test(w)) return "no";
+  // Negative verbs: saapdala, aagala, varala, pannala (not "thalai" head, "mangala" blurred).
+  if (w.length >= 6 && /[^aeiou](ala|alinga|aleenga)$/.test(w) && !TL_NOT_NEG.has(w)) return "no";
+  if (TL_YES.some((p) => w.startsWith(p))) return "yes";
+  if (w.length > 4 && /(uthu|udhu|chu|anga|aanga)$/.test(w)) return "yes"; // vaanguthu, vandhuchu, saapdranga
+  return null;
+}
 const YES_PREFIX = ["ஆமா", "ஆம்", "இருக்கு", "இருக்கிறது", "இருக்குது", "இருக்காங்க", "இருக்கிறார்", "சாப்பிடுறாங்க", "சாப்பிடுகிறார்", "உண்டு", "போட்டாச்சு", "கொடுத்தாச்சு", "குடுத்தாச்சு", "போட்டாங்க", "கொடுத்தாங்க", "குடுத்தாங்க", "நல்லா", "நன்றாக", "சரியா", "சரியாக", "ஒழுங்கா", "வருது", "வருகிறது", "தெரியும்", "yes"];
 const YES_SUFFIX = ["க்குது", "குது", "கிறது", "கிறாள்", "கிறான்", "ாங்க", "ச்சு", "ருக்கு", "யுது"];
 const PROBLEM_STEMS = ["குறைவ", "குறைச்ச", "கம்மி", "பலவீன", "நிறுத்த", "நின்னு", "மெதுவ", "less", "low", "weak", "stopped", "poor"];
@@ -123,6 +158,16 @@ const EN_YES = new Set(["yes", "is", "are", "has", "have", "was", "were", "does"
 const UNSURE_AFTER = new Set(["if", "whether", "about"]);
 
 function polarityOf(word, nextWord = "", next2 = "") {
+  const p = polarityOfWord(word, nextWord, next2);
+  if (p !== null || !word) return p;
+  for (const base of withoutEnding(word)) {
+    const q = polarityOfWord(base, nextWord, next2);
+    if (q !== null) return q;
+  }
+  return null;
+}
+
+function polarityOfWord(word, nextWord = "", next2 = "") {
   if (word === "don't" || word === "dont") return nextWord === "know" ? "unknown" : null;
   if (word === "not" && (nextWord === "sure" || nextWord === "remember")) return "unknown";
   if (["cannot", "can't", "cant"].includes(word) && (nextWord === "say" || nextWord === "tell")) return "unknown";
@@ -132,7 +177,7 @@ function polarityOf(word, nextWord = "", next2 = "") {
   if (ENGLISH_WORD.test(word)) {
     if (EN_NEG.has(word)) return "no";
     if (word === "yes") return "yes";
-    return null; // other English words are judged in a window around the cue
+    return tanglishPolarity(word); // other English words are judged in a window around the cue
   }
   if (NEG_PREFIX.some((p) => word.startsWith(p)) || NEG_SUFFIX.some((s) => word.endsWith(s))) return "no";
   // "ஆம்" (yes) must be the whole word: "ஆம்புலன்ஸ்" is ambulance.
@@ -181,6 +226,11 @@ function lexItems(text) {
       continue;
     }
     const w = norm(t.raw);
+    if (TL_NUMBERS[w] !== undefined) {
+      // Tanglish number: whole word only ("onnu" is 1, "onnum" is "nothing").
+      items.push({ type: "morph", v: TL_NUMBERS[w], kind: "n", text: w, start: t.start, end: t.end });
+      continue;
+    }
     const { parts, rest } = segment(w);
     // A number word must be the whole word or be followed by a particle; "கால்களும்" (legs) is a word.
     const usable = parts.length && !(parts.length === 1 && ["quarter", "weak", "half", "point"].includes(parts[0].kind) && rest);
@@ -559,7 +609,15 @@ export function parseSection(transcript, fields) {
       continue;
     }
 
-    if (inPhrase.has(i)) continue; // a later word of a cue phrase already handled ("blood pressure")
+    if (inPhrase.has(i)) {
+      // A later word of a cue phrase ("blood pressure") is not a new cue, but its ending can still
+      // answer: "வயிறு வலிக்குது" (stomach hurts), "moochu vaanguthu".
+      if (pol && openYN.length && !inPhrase.has(i + 1)) {
+        for (const o of openYN) set(o.field, applyPolarity(o.field, pol, hasProblemWord(words.slice(o.idx, i + 1))), o.start, t.end);
+        openYN = [];
+      }
+      continue;
+    }
     const at = consumedCue.has(i) ? { fields: [], span: 1 } : fieldsAt(words, i, usable);
     const cueFields = at.fields;
     for (let k = 1; k < at.span; k++) inPhrase.add(i + k);
