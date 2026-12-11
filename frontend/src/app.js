@@ -34,7 +34,7 @@ const app = document.getElementById("app");
 // Testing tools (reset demo data, speech test, voice details) are hidden from the ASHA.
 // Turn on: tap the version line in "More" 5 times, or open the app with ?tools=1.
 const TOOLS_KEY = "asha-saathi-tools";
-const APP_VERSION = "1.12";
+const APP_VERSION = "1.12.1";
 function toolsOn() {
   try {
     if (new URLSearchParams(location.search).get("tools") === "1") localStorage.setItem(TOOLS_KEY, "1");
@@ -561,12 +561,15 @@ async function renderBeneficiary(id) {
 /**
  * Speak (or type) one answer or a whole section. Engines: Whisper on this phone (offline), server
  * speech-to-text, the phone's Web Speech, or the keyboard mic. The worker checks the text, then
- * `onTranscript(text, {lang, asr})` fills the form.
+ * `onTranscript(text, {lang, asr, english})` fills the form.
  */
 function openVoicePanel({ title, subtitle, example = null, onTranscript, translate = false }) {
   const lang = voiceLang(); // the app language: English mode listens in English
-  // Offline AI (pregnancy form): Whisper on the phone writes the Tamil speech in English for FunctionGemma.
-  const task = translate && lang !== "en-IN" ? "translate" : "transcribe";
+  // Offline AI (pregnancy form): she always sees her own words. The clips are kept so that, only if
+  // the rules leave gaps, Whisper can translate the same audio to English for FunctionGemma.
+  // (large-v3-turbo cannot translate, so no English then: the rules fill the form alone.)
+  const keepClips = translate && lang !== "en-IN";
+  const clips = []; // { audio, text } for each on-device recording
   const textarea = h("textarea", { rows: 3, placeholder: "பேசுங்கள் அல்லது இங்கே தட்டச்சு செய்யுங்கள் · Speak, or type here", "aria-label": "Transcript" });
   const interimEl = h("div", { class: "interim muted" });
   const statusEl = h("div", { class: "muted small voice-hint" });
@@ -691,8 +694,10 @@ function openVoicePanel({ title, subtitle, example = null, onTranscript, transla
         try {
           let text;
           if (onDevice) {
-            const r = await transcribeOnDevice(await toMono16k(blob), { lang, model: ON_DEVICE.model, task });
+            const audio = await toMono16k(blob);
+            const r = await transcribeOnDevice(audio, { lang, model: ON_DEVICE.model });
             text = r.text;
+            if (keepClips && text) clips.push({ audio, text, model: r.model });
             asr = `whisper-on-device:${r.model}`;
             if (r.fellBack) refreshOnDevice(); // the next clip goes straight to the backup model
           }
@@ -703,7 +708,7 @@ function openVoicePanel({ title, subtitle, example = null, onTranscript, transla
               // Server busy, rate-limited or asleep: use the same clip on the phone if the model is here.
               if (!ON_DEVICE.ready) throw err;
               statusEl.textContent = "Server slow · writing it down on this phone instead…";
-              text = (await transcribeOnDevice(await toMono16k(blob), { lang, model: ON_DEVICE.model, task })).text;
+              text = (await transcribeOnDevice(await toMono16k(blob), { lang, model: ON_DEVICE.model })).text;
               asr = `whisper-on-device:${ON_DEVICE.model}`;
             }
           }
@@ -840,8 +845,18 @@ function openVoicePanel({ title, subtitle, example = null, onTranscript, transla
       return;
     }
     if (kb) asr = "keyboard";
+    // English for the offline AI: only if the box still holds exactly what Whisper heard (an edit
+    // would not be in the audio). Called lazily, so there is no second pass when the rules fill it all.
+    const said = clips.map((c) => c.text.trim()).join(" ");
+    const english = clips.length && clips.every((c) => c.model !== "turbo") && said.replace(/\s+/g, " ") === transcript.replace(/\s+/g, " ")
+      ? async () => {
+          const parts = [];
+          for (const c of clips) parts.push((await transcribeOnDevice(c.audio, { lang, model: c.model, task: "translate" })).text.trim());
+          return parts.join(" ");
+        }
+      : null;
     close();
-    onTranscript(transcript, { lang, asr });
+    onTranscript(transcript, { lang, asr, english });
   };
   if (useRecorder) startRecording();
   else if (!navigator.onLine) keyboardMode("");
@@ -1445,11 +1460,11 @@ async function renderVisit(id, day, { edit = false } = {}) {
       subtitle: field ? field.label_en : `${section.title_en} · say what you see and hear`,
       // Offline only: online voice and extraction stay exactly as before.
       translate: !field && !navigator.onLine && template.template_id === FG_TEMPLATE && fgEnabled(),
-      onTranscript: (transcript, { lang, asr }) => runExtraction(transcript, { section, field, lang, asr }),
+      onTranscript: (transcript, { lang, asr, english }) => runExtraction(transcript, { section, field, lang, asr, english }),
     });
   }
 
-  async function runExtraction(transcript, { section, field, lang, asr }) {
+  async function runExtraction(transcript, { section, field, lang, asr, english = null }) {
     const entry = { at: new Date().toISOString(), lang, asr, transcript, section: section?.id ?? null, field: field?.key ?? null };
     state.capture.push(entry);
     if (field) {
@@ -1463,7 +1478,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
       toast(applied.length ? `${L(field.label_ta, field.label_en)}: ${fmtValue(field.key)}` : `Not understood: “${transcript}”. Tap an answer instead.`);
       return;
     }
-    const { rules, final } = extractSection(section.id, transcript, section.fields, { templateId: template.template_id });
+    const { rules, final } = extractSection(section.id, transcript, section.fields, { templateId: template.template_id, english });
     const first = applyExtraction(rules);
     entry.engine = "rules";
     save();
@@ -1475,6 +1490,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
     entry.model = merged.model ?? null;
     entry.fallback = merged.fallback ?? null;
     if (merged.fg_dropped?.length) entry.fg_dropped = merged.fg_dropped; // values the guard stopped (not said)
+    if (merged.fg_text && merged.fg_text !== transcript) entry.fg_english = merged.fg_text; // what the offline AI read
     // LLM answers only fill what is still empty (never overwrite the worker or the rules).
     const extra = applyExtraction(merged, { onlyEmpty: true });
     save();
@@ -2553,7 +2569,7 @@ ${r.dropped.length ? `stopped (not said): ${r.dropped.join(", ")}
     "details",
     { class: "card voice-check", open: toolsOn() },
     h("summary", {}, "Offline AI for the pregnancy form (test) · AI உதவி"),
-    h("p", { class: "muted small" }, "FunctionGemma 270M, fine-tuned for this form, runs on this phone, only when there is no internet. The rules fill the form first; the AI only fills what they missed, and you check every AI answer. Offline, voice is written in English for it (Whisper translates)."),
+    h("p", { class: "muted small" }, "FunctionGemma 270M, fine-tuned for this form, runs on this phone, only when there is no internet. The rules fill the form first; the AI only fills what they missed, and you check every AI answer. She sees her own words; offline Whisper translates the same recording to English for it, only when the rules missed something (not with the turbo voice model)."),
     h("label", { class: "check-row" }, on, h("span", {}, ready ? "Use it in pregnancy visits" : "Download first")),
     h("p", {}, download),
     bar,

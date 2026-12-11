@@ -5,7 +5,7 @@
 //   3. Offline, pregnancy (ANC) form, offline AI switched on: FunctionGemma on the phone fills the
 //      gaps (fg_extract.js). Online nothing changes: the server fills them as before.
 // Per-field recording uses the rule parser only.
-import { FG_TEMPLATE, fgEnabled, fgFillSection } from "./fg_extract.js";
+import { FG_TEMPLATE, fgEnabled, fgFillSection, isEnglish } from "./fg_extract.js";
 import { parseField, parseSection } from "./rules_parser.js";
 
 
@@ -57,7 +57,9 @@ async function callServer(section, transcript, timeoutMs, templateId) {
  * Extract one section. Returns the rule result at once, and `final`, a promise of the merged result
  * (equal to the rule result when offline, slow or failing; `final.fallback` says why).
  */
-export function extractSection(sectionId, transcript, fields, { timeoutMs = 20000, templateId = null } = {}) {
+// `english`: optional async () => English text of the same speech (offline Whisper translate), used
+// only by the offline AI when her words are not English. Never shown, never given to the rules.
+export function extractSection(sectionId, transcript, fields, { timeoutMs = 20000, templateId = null, english = null } = {}) {
   const usable = fields.filter((f) => !f.worker_only && !f.auto);
   const rules = parseSection(transcript, usable);
   const final = (async () => {
@@ -66,8 +68,10 @@ export function extractSection(sectionId, transcript, fields, { timeoutMs = 2000
       const gaps = usable.some((f) => f.type !== "text" && rules.values[f.key] === null);
       if (!gaps) return { ...mergeResults(rules, null, usable), fallback: "offline" };
       try {
-        const fg = await fgFillSection(sectionId, transcript, usable);
-        if (fg) return { ...mergeResults(rules, fg, usable), engine: "rules+functiongemma", model: "functiongemma-270m-anc-q8", fg_seconds: fg.seconds, fg_dropped: fg.dropped };
+        const text = isEnglish(transcript) ? transcript : english ? await english() : null;
+        const fg = text ? await fgFillSection(sectionId, text, usable) : null;
+        if (fg) return { ...mergeResults(rules, fg, usable), engine: "rules+functiongemma", model: "functiongemma-270m-anc-q8", fg_seconds: fg.seconds, fg_dropped: fg.dropped, fg_text: text };
+        return { ...mergeResults(rules, null, usable), fallback: "offline; functiongemma: no English text" };
       } catch (err) {
         return { ...mergeResults(rules, null, usable), fallback: `offline; functiongemma: ${err.message}` };
       }

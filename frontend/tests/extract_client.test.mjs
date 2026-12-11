@@ -76,3 +76,21 @@ test("newborn (HBNC) form never uses the offline AI", () =>
     assert.equal(calls.length, 0);
     assert.equal(r.fallback, "offline");
   }));
+
+test("offline AI, Tamil speech: the rules read her Tamil; English is asked only when they left gaps", () =>
+  withEnv({ online: false, fgOn: true }, async () => {
+    const tamil = [{ key: "fits", type: "yes_no", voice_cues: ["fits", "வலிப்பு"] }, { key: "fever", type: "yes_no", voice_cues: ["fever", "காய்ச்சல்"] }];
+    let asked = 0;
+    const english = async () => (asked++, "no fits, she has fever");
+    // Gap (fever) left: the English is asked for, the Tamil rule answer stays.
+    const r = await extractSection("B", "வலிப்பு இல்ல", tamil, { templateId: "anc_home_visit", english }).final;
+    assert.equal(asked, 1);
+    assert.equal(r.values.fits, "no");
+    // No gap: no second Whisper pass.
+    await extractSection("B", "வலிப்பு இல்ல காய்ச்சல் இல்ல", tamil, { templateId: "anc_home_visit", english }).final;
+    assert.equal(asked, 1);
+    // Tamil and no English (edited text, or turbo): the AI is skipped, the rules stay.
+    const r2 = await extractSection("B", "வலிப்பு இல்ல", tamil, { templateId: "anc_home_visit" }).final;
+    assert.equal(r2.values.fits, "no");
+    assert.equal(r2.fallback, "offline; functiongemma: no English text");
+  }));
