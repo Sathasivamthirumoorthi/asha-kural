@@ -9,18 +9,16 @@ Do this the day before, on Wi-Fi, in the same Chrome profile you will demo with.
 
 ## 2. One-time downloads (Home → Offline voice)
 - **Offline voice:** Download. A laptop with a GPU picks Whisper turbo (best Tamil).
-- **Offline AI card:**
-  - **Download Whisper small** (about 250 MB). Turbo cannot translate, so the AI needs small to turn Tamil speech into English.
-  - **Download** the AI (570 MB), then tick **Use it in pregnancy visits**.
-- **Check:** the card must show **✓ Tamil speech → English… Whisper small** and a **Load again** button
-  (not "Download"). If it shows "Download" again later, a file is missing: download again on Wi-Fi.
+- **Offline AI card (optional):** Download the AI (570 MB), then tick **Use it in pregnancy visits**. It only reads
+  English (English voice mode or typed English); Tamil speech is filled by the rules. Before the demo the card
+  must show **Load again** (not "Download"); if it shows "Download", a file is missing: download again on Wi-Fi.
 
 ## 3. Rehearse offline (Wi-Fi off)
 - Log in, open a pregnancy visit, **Speak this section** for A, B, C, E in Tamil.
 - **What you should see:**
   - Her Tamil words appear in the box.
   - The rules fill instantly.
-  - If something was missed, after about 10–20 s an AI answer may appear with **check this**.
+  - Whisper may mishear a word: she can correct the words in the box before **Fill form**.
 - Review → tick "I checked" → Confirm and save → top bar shows **1 waiting**.
 - Wi-Fi on → top bar shows **All sent**.
 

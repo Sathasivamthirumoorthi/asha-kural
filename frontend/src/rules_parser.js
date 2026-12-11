@@ -113,7 +113,7 @@ const CORRECTION = new Set(["சாரி", "sorry", "மன்னிக்க�
 
 const UNKNOWN_PREFIX = ["தெரியாது", "தெரியல", "தெரியவில்லை", "தெர்ல", "unknown"];
 const NEG_PREFIX = ["இல்லை", "இல்ல", "இல்லே", "கிடையாது", "illa", "illai"];
-const NEG_SUFFIX = ["வில்லை", "க்கல", "கல", "டல", "ரல", "ணல", "யல", "ல்லை", "தில்ல"]; // போகல, கசியல, சாப்புடறதில்ல
+const NEG_SUFFIX = ["வில்லை", "க்கல", "கல", "டல", "ரல", "ணல", "யல", "ல்லை", "தில்ல", "ில்ல"]; // போகல, கசியல, சாப்புடறதில்ல, மூவ்வில்ல (glued "இல்ல")
 // Respect / call endings after the word (Kongu "போகலீங்க", "இருக்குதுங்க"; Madurai "இல்லப்பா"):
 // judged again without them when the whole word says nothing.
 // "வந்துச்சுங்க" -> "வந்துச்சு"; "போகலீங்க" -> "போகலீ" -> "போகல".
@@ -167,7 +167,11 @@ function polarityOf(word, nextWord = "", next2 = "") {
   return null;
 }
 
+// Nouns that end like a verb: "மூச்சு" (breath) is not "-ச்சு" (it came).
+const NOT_ANSWER = new Set(["மூச்சு", "பேச்சு"]);
+
 function polarityOfWord(word, nextWord = "", next2 = "") {
+  if (NOT_ANSWER.has(word)) return null;
   if (word === "don't" || word === "dont") return nextWord === "know" ? "unknown" : null;
   if (word === "not" && (nextWord === "sure" || nextWord === "remember")) return "unknown";
   if (["cannot", "can't", "cant"].includes(word) && (nextWord === "say" || nextWord === "tell")) return "unknown";
@@ -374,7 +378,46 @@ const isNumeric = (f) => f.type === "integer" || f.type === "number";
 function cueMatches(word, cue) {
   const c = stripVirama(norm(cue));
   if (word.startsWith(c)) return true;
-  return c.length >= 5 && word.includes(c);
+  if (c.length >= 5 && word.includes(c)) return true;
+  return soundsLike(word, c);
+}
+
+// ---- Whisper spelling slips (offline voice): compare Tamil words by sound.
+// Whisper often writes காய்சல் for காய்ச்சல், மாதிரை for மாத்திரை, கண்மங்களா for கண் மங்கலா:
+// letters that sound alike are folded together, doubled consonants made single, long vowels short.
+const TAMIL = /[\u0B80-\u0BFF]/;
+const FOLD = [
+  [/[ணந]/g, "ன"], [/[ளழ]/g, "ல"], [/ற/g, "ர"], [/[ஜஷஸ]/g, "ச"], [/ஹ/g, "க"],
+  [/ீ/g, "ி"], [/ூ/g, "ு"], [/ே/g, "ெ"], [/ோ/g, "ொ"], [/ை/g, "ெ"],
+  [/ஈ/g, "இ"], [/ஊ/g, "உ"], [/ஏ/g, "எ"], [/ஓ/g, "ஒ"], [/ஐ/g, "எ"],
+];
+export function foldTamil(s) {
+  let t = s;
+  for (const [re, to] of FOLD) t = t.replace(re, to);
+  return t.replace(/([\u0B95-\u0BB9])்\1/g, "$1").replace(/்$/, ""); // த்த -> த
+}
+function editDistance(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+/** A Tamil word that starts like the cue once folded, allowing one slip (two for long cues). */
+function soundsLike(word, cue) {
+  if (!TAMIL.test(cue) || !TAMIL.test(word)) return false;
+  // Never for answer words: "தெரியுமுங்க" (knows) is not "தெரியல" (don't know).
+  const answer = (x) => [...UNKNOWN_PREFIX, ...NEG_PREFIX, ...YES_PREFIX].some((p) => x.startsWith(p));
+  if (answer(cue) || answer(word)) return false;
+  // Field words are nouns: a verb ("வலிக்குது" hurts, "வந்துச்சு") is never matched by sound ("வலிப்பு" fits).
+  if ([...YES_SUFFIX, ...NEG_SUFFIX].some((x) => word.endsWith(x))) return false;
+  const c = foldTamil(cue), w = foldTamil(word);
+  if (c.length < 4) return false; // short cues (கீழ், வலி) only match as written
+  if (w.startsWith(c)) return true;
+  if (c.length < 5) return false; // a one-letter slip on a short word is another word ("வாட்டி" times vs "வாட்டர்")
+  const max = c.length >= 8 ? 2 : 1;
+  for (const L of [c.length - 1, c.length, c.length + 1]) if (L > 0 && L <= w.length && editDistance(w.slice(0, L), c) <= max) return true;
+  return false;
 }
 
 const CUE_FILLER = new Set(["ரொம்ப", "கொஞ்சம்", "அதிகமா", "லேசா", "very", "a", "little", "lot", "severe", "bad"]);
@@ -390,7 +433,7 @@ function cueLenAt(words, i, cue) {
   for (let k = 0; k < parts.length; k++, j++) {
     if (k > 0 && CUE_FILLER.has(words[j])) j++; // "வயிறு ரொம்ப வலிக்குது", "stomach very painful"
     const w = words[j];
-    if (!w || !(w === parts[k] || (parts[k].length >= 3 && w.startsWith(stripVirama(parts[k]))))) return 0;
+    if (!w || !(w === parts[k] || (parts[k].length >= 3 && w.startsWith(stripVirama(parts[k]))) || soundsLike(w, parts[k]))) return 0;
   }
   return parts.join(" ").length + parts.length; // a phrase beats any one of its words
 }
@@ -517,6 +560,25 @@ export function parseSection(transcript, fields) {
   let lastAssigned = null; // {field, idx, start}
   const consumedCue = new Set();
   const inPhrase = new Set();
+  const JOINERS = new Set(["மற்றும்", "அப்புறம்", "அதோட", "and", "also", "or", "அல்லது", "ஒண்ணும்", "ஒன்னும்", "ஒன்றும்", "எதுவும்", "ஏதும்", "இன்னும்", "இன்னுமே", "still", "yet"]);
+  // Echo word (Madurai and spoken Tamil): "ஜன்னி கின்னி", "ரத்தம் கித்தம்", "காய்ச்சல் கீய்ச்சல்".
+  const isEcho = (k) => k > 0 && /^(கி|கீ)/.test(words[k]) && words[k - 1].length >= 3 && words[k].slice(-2) === words[k - 1].slice(-2);
+  const answerReaches = (a, b) => {
+    let strangers = 0, comma = false;
+    for (let k = a + 1; k < b; k++) {
+      if (tokens[k].type === "punct") comma = true;
+      else if (tokens[k].type === "word" && !tokens[k].particle && words[k].length > 2 && !inPhrase.has(k) && !CUE_FILLER.has(words[k]) && !JOINERS.has(words[k]) && !isEcho(k) && !PROBLEM_STEMS.some((p) => words[k].startsWith(p)) && !usable.some((f) => allCues(f).some((c) => cueLenAt(words, k, c)))) strangers++;
+    }
+    return strangers <= (comma ? 0 : 1);
+  };
+  const strangerBetween = (a, b) => {
+    for (let k = a + 1; k < b; k++) {
+      if (tokens[k].type !== "word" || inPhrase.has(k) || CUE_FILLER.has(words[k]) || JOINERS.has(words[k]) || isEcho(k)) continue;
+    if (PROBLEM_STEMS.some((p) => words[k].startsWith(p))) continue; // "பால் குறைவா குடிக்குது"
+      if (!usable.some((f) => allCues(f).some((c) => cueLenAt(words, k, c)))) return true; // weak cues count too
+    }
+    return false;
+  };
   const usedNumber = new Set(); // numbers already taken as the second of a pair (BP 150 by 100)
   // A field said as the number right after another one: bp_diastolic after bp_systolic ("150 by 100", "150/100").
   const PAIR_LINK = new Set(["by", "over", "/", "upon", "on", "பை", "slash", "-"]);
@@ -671,11 +733,22 @@ export function parseSection(transcript, fields) {
             continue;
           }
         }
+        // A Tamil question still open with an unknown word after it ("வலிப்பு வந்துத்து", a verb Whisper
+        // misspelt) is not answered by a later "இல்லை": that answer belongs to the next question.
+        if (!ENGLISH_WORD.test(w)) openYN = openYN.filter((o) => o.en || o.field === f || !strangerBetween(o.idx, i));
+        // "மூணு நாளா காய்ச்சல்" (fever for three days): a duration before a sign means she has it.
+        if (!ENGLISH_WORD.test(w) && /^(நாளா|நாட்களா|வாரமா|மாசமா)/.test(words[i - 1] ?? "")) {
+          set(f, applyPolarity(f, "yes", false), tokens[i - 1].start, t.end);
+          continue;
+        }
         if (!openYN.some((o) => o.field === f)) openYN.push({ field: f, idx: i, start: t.start, en: ENGLISH_WORD.test(w) });
       }
     }
 
     if (pol && openYN.length) {
+      // Tamil: the answer must be near its question: at most one unknown word between, none across a comma
+      // ("baby movement..., ..., overall நல்லா இருக்காங்க" is not about the baby).
+      openYN = openYN.filter((o) => o.en || answerReaches(o.idx, i));
       for (const o of openYN) {
         const between = words.slice(o.idx, i + 1);
         set(o.field, applyPolarity(o.field, pol, hasProblemWord(between)), o.start, t.end);

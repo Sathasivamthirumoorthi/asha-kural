@@ -1464,7 +1464,10 @@ async function renderVisit(id, day, { edit = false } = {}) {
       title: field ? field.label_ta : section.title_ta,
       subtitle: field ? field.label_en : `${section.title_en} · say what you see and hear`,
       // Offline only: online voice and extraction stay exactly as before.
-      translate: !field && !navigator.onLine && template.template_id === FG_TEMPLATE && fgEnabled(),
+      // Off: on-device Whisper (small/base) translations of Tamil speech were nonsense in our tests
+      // ("வயிறு வலி இல்ல" -> "There is no way to escape"), so the offline AI only gets English she
+      // spoke or typed. The plumbing stays for a model that reads Tamil directly (bench/README.md).
+      translate: false,
       onTranscript: (transcript, { lang, asr, english }) => runExtraction(transcript, { section, field, lang, asr, english }),
     });
   }
@@ -2546,34 +2549,6 @@ async function fgCard() {
     },
   }, ready ? "Load again" : `⬇ Download · ${FG_MODEL.sizeMB} MB`);
 
-  // Tamil speech reaches the AI through Whisper's translation, which needs a CPU model (small or base):
-  // turbo cannot translate. Laptops with a GPU use turbo for her words, so offer small here.
-  const tStatus = h("span", { class: "muted small" });
-  const translator = h("p", { class: "small" }, tStatus);
-  (async () => {
-    const have = (await isDownloaded("small")) ? "small" : (await isDownloaded("base")) ? "base" : null;
-    if (have) return (tStatus.textContent = `✓ Tamil speech → English for the AI: Whisper ${have} is on this device.`);
-    tStatus.textContent = "For Tamil speech the AI needs Whisper small (about 250 MB) to translate. ";
-    const get = h("button", {
-      class: "secondary",
-      disabled: !navigator.onLine,
-      onclick: async () => {
-        get.disabled = true;
-        try {
-          await loadWhisper("small", (p) => {
-            if (p.status === "progress" && p.total > 5e6) get.textContent = `${Math.round((p.loaded ?? 0) / 1e6)} / ${Math.round((p.total ?? 0) / 1e6)} MB`;
-          });
-          tStatus.textContent = "✓ Tamil speech → English for the AI: Whisper small is on this device.";
-          get.remove();
-        } catch (err) {
-          get.disabled = false;
-          get.textContent = "Download stopped · tap again";
-          if (toolsOn()) toast(err.message);
-        }
-      },
-    }, "⬇ Download Whisper small");
-    translator.append(get);
-  })();
 
   // Try it: type an English sentence, see what she would get: the rules first, then what the AI adds.
   const input = h("textarea", { rows: 2, placeholder: "e.g. She has no fever, she fainted twice, BP 150 by 100" });
@@ -2608,8 +2583,7 @@ async function fgCard() {
     "details",
     { class: "card voice-check", open: toolsOn() },
     h("summary", {}, "Offline AI for the pregnancy form (test) · AI உதவி"),
-    h("p", { class: "muted small" }, "FunctionGemma 270M, fine-tuned for this form, runs on this phone, only when there is no internet. The rules fill the form first; the AI only fills what they missed, and you check every AI answer. She sees her own words; offline Whisper translates the same recording to English for it, only when the rules missed something."),
-    translator,
+    h("p", { class: "muted small" }, "FunctionGemma 270M, fine-tuned for this form, runs on this phone, only when there is no internet. The rules fill the form first; the AI only fills what they missed, and you check every AI answer. It reads English only (English voice mode or typed English); Tamil speech is filled by the rules."),
     h("label", { class: "check-row" }, on, h("span", {}, ready ? "Use it in pregnancy visits" : "Download first")),
     h("p", {}, download),
     bar,
