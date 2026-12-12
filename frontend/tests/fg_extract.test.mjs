@@ -40,11 +40,24 @@ test("place of delivery is named by its options; TT by its own words only", () =
   assert.ok(cueSaid(section("B").find((f) => f.key === "fever"), "மூணு நாளா காய்ச்சல்", section("B")));
 });
 
-test("English only; prompt matches training", () => {
+test("English detection; prompt matches training", () => {
   assert.ok(isEnglish("She has fever since 2 days"));
   assert.ok(!isEnglish("காய்ச்சல் இருக்கு"));
   assert.ok(!isEnglish("fever இருக்கு swelling இல்ல"));
   const m = promptMessages(tools, "BP 120 by 80");
   assert.equal(m[0].content, "You are a model that can do function calling with the following functions");
   assert.equal(m[1].content, 'The health worker said this during a pregnancy home visit. Record only what was said: "BP 120 by 80"');
+});
+
+test("Tamil (run 2): yes/no kept, numbers left to the rules, stomach words name abdominal pain", () => {
+  // Bench ANC-019: "வயிறு ரொம்ப வலிக்குது" (stomach hurts a lot) is abdominal pain.
+  const b = readOutput(call("record_danger_signs", `abdominal_pain:${E}yes${E},fever:${E}no${E}`), section("B"), "காய்ச்சல் இல்ல வயிறு ரொம்ப வலிக்குது");
+  assert.deepEqual(b.values, { abdominal_pain: "yes", fever: "no" });
+  // Bench ANC-079: Hb "ஒன்பது புள்ளி அஞ்சு" (9.5) read as 11.5: numbers from Tamil text are dropped.
+  const c = readOutput(call("record_checkup_results", "hb_g_dl:11.5,bp_systolic:140"), section("C"), "பிபி 140 by 90 ஹீமோகுளோபின் ஒன்பது புள்ளி அஞ்சு");
+  assert.deepEqual(c.values, {});
+  assert.ok(c.dropped.every((d) => d.includes("number in Tamil")));
+  // Tanglish counts as Tamil too; English numbers stay.
+  assert.deepEqual(readOutput(call("record_checkup_results", "bp_systolic:120"), section("C"), "BP 120 irukku").values, {});
+  assert.deepEqual(readOutput(call("record_checkup_results", "bp_systolic:120"), section("C"), "her BP is 120 by 80").values, { bp_systolic: 120 });
 });

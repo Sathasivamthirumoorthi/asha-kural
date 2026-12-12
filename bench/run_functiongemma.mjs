@@ -12,6 +12,7 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { parseSection } from "../frontend/src/rules_parser.js";
 import { validateValue } from "../frontend/src/validation.js";
+import { readOutput } from "../frontend/src/fg_extract.js";
 import { DEVELOPER, sectionFields, tools, userText as makeUserText } from "./anc_tools.mjs";
 
 const args = process.argv.slice(2);
@@ -24,10 +25,15 @@ const RT = process.env.BENCH_RT;
 // --outputs file.json: score raw outputs made elsewhere (e.g. the fine-tuned model in Python): {id: text}
 const OUTPUTS = opt("outputs", null);
 const LABEL = opt("label", null);
+// --items dialect_transcripts.json: another item file under bench/ (lang = its "d" field)
+const ITEMS = opt("items", "anc_transcripts.json");
+// --guard: keep a value only if a cue word of its field was said (the app's readOutput)
+const GUARD = args.includes("--guard");
 if (!RT && !OUTPUTS) throw new Error("Set BENCH_RT to the runtime folder (node_modules + models), or pass --outputs");
 
 const root = new URL("../", import.meta.url);
-const data = JSON.parse(readFileSync(new URL("bench/anc_transcripts.json", root), "utf8"));
+const data = JSON.parse(readFileSync(new URL(`bench/${ITEMS}`, root), "utf8"));
+for (const x of data.items) (x.lang ??= x.d), (x.tags ??= []);
 const items = data.items.filter((x) => !ONLY || x.lang === ONLY).slice(0, LIMIT);
 
 // ---- FunctionGemma output -> values ----
@@ -118,7 +124,8 @@ for (const it of items) {
   times.push(secs);
   const { values } = parseCalls(output);
   const fg = {};
-  for (const f of fields) {
+  if (GUARD) Object.assign(fg, readOutput(output, fields, it.transcript).values);
+  else for (const f of fields) {
     const v = normalise(f, values[f.key]);
     if (v === null) continue;
     if (validateValue(f, v)) { invalid++; continue; } // dropped, like the app would
@@ -147,7 +154,7 @@ const line = (name, t) =>
   `| ${name} | ${t.correct}/${t.said} (${pct(t.correct, t.said)}) | ${t.wrong} (${t.flip} flips) | ${t.missed} | ${t.invented} of ${t.notSaid} (${pct(t.invented, t.notSaid)}) |`;
 const sorted = [...times].sort((a, b) => a - b);
 const source = OUTPUTS ? `outputs from ${OUTPUTS.split(/[\\/]/).pop()}` : `model ${DTYPE} on this laptop's CPU, loaded in ${loadS.toFixed(1)} s`;
-let md = `# FunctionGemma 270M (${LABEL ?? "base"}) vs rules parser, ANC\n\n${items.length} synthetic items · ${source} · prompt "${PROMPT}"\n\n`;
+let md = `# FunctionGemma 270M (${LABEL ?? "base"}) vs rules parser, ANC\n\n${items.length} synthetic items (${ITEMS}) · ${source} · prompt "${PROMPT}"${GUARD ? " · cue-word guard on" : ""}\n\n`;
 md += `| Engine | Correct (of said) | Wrong value | Missed | Invented (of not said) |\n|---|---|---|---|---|\n${line("FunctionGemma", totals.fg)}\n${line("Rules parser", totals.rules)}\n\n`;
 md += `FunctionGemma seconds per item: median ${sorted[Math.floor(sorted.length / 2)].toFixed(1)}, slowest ${sorted.at(-1).toFixed(1)}. Values dropped as invalid: ${invalid}.\n\n`;
 md += `## By language\n\n| Language | Items | FunctionGemma correct | FG invented | Rules correct | Rules invented |\n|---|---|---|---|---|---|\n`;

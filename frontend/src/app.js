@@ -27,7 +27,7 @@ import { onSyncChange, syncNow } from "./sync.js";
 import { fieldsByKey, isVisible, validateValues } from "./validation.js";
 import { createRecognizer, createRecorder, createSession, recordingSupported, speechSupported, transcribeOnServer } from "./voice.js";
 import { FG_MODEL, FG_TEMPLATE, fgAvailable, fgDownloaded, fgEnabled, fgFillSection, loadFg, setFgEnabled } from "./fg_extract.js";
-import { BACKUP, MODELS, chosenModel, clearGpuFailure, deviceInfo, isDownloaded, loadWhisper, preferredModel, setPreferredModel, toMono16k, transcribeOnDevice, translateModel } from "./whisper.js";
+import { BACKUP, MODELS, chosenModel, clearGpuFailure, deviceInfo, isDownloaded, loadWhisper, preferredModel, setPreferredModel, toMono16k, transcribeOnDevice } from "./whisper.js";
 
 const app = document.getElementById("app");
 // Speech errors that mean "use the keyboard mic instead" (offline, blocked or missing service).
@@ -561,15 +561,10 @@ async function renderBeneficiary(id) {
 /**
  * Speak (or type) one answer or a whole section. Engines: Whisper on this phone (offline), server
  * speech-to-text, the phone's Web Speech, or the keyboard mic. The worker checks the text, then
- * `onTranscript(text, {lang, asr, english})` fills the form.
+ * `onTranscript(text, {lang, asr})` fills the form.
  */
-function openVoicePanel({ title, subtitle, example = null, onTranscript, translate = false }) {
+function openVoicePanel({ title, subtitle, example = null, onTranscript }) {
   const lang = voiceLang(); // the app language: English mode listens in English
-  // Offline AI (pregnancy form): she always sees her own words. The clips are kept so that, only if
-  // the rules leave gaps, Whisper can translate the same audio to English for FunctionGemma.
-  // (large-v3-turbo cannot translate, so no English then: the rules fill the form alone.)
-  const keepClips = translate && lang !== "en-IN";
-  const clips = []; // { audio, text } for each on-device recording
   const textarea = h("textarea", { rows: 3, placeholder: "பேசுங்கள் அல்லது இங்கே தட்டச்சு செய்யுங்கள் · Speak, or type here", "aria-label": "Transcript" });
   const interimEl = h("div", { class: "interim muted" });
   const statusEl = h("div", { class: "muted small voice-hint" });
@@ -697,7 +692,6 @@ function openVoicePanel({ title, subtitle, example = null, onTranscript, transla
             const audio = await toMono16k(blob);
             const r = await transcribeOnDevice(audio, { lang, model: ON_DEVICE.model });
             text = r.text;
-            if (keepClips && text) clips.push({ audio, text, model: r.model });
             asr = `whisper-on-device:${r.model}`;
             if (r.fellBack) refreshOnDevice(); // the next clip goes straight to the backup model
           }
@@ -845,23 +839,8 @@ function openVoicePanel({ title, subtitle, example = null, onTranscript, transla
       return;
     }
     if (kb) asr = "keyboard";
-    // English for the offline AI: only if the box still holds exactly what Whisper heard (an edit
-    // would not be in the audio). Called lazily, so there is no second pass when the rules fill it all.
-    const said = clips.map((c) => c.text.trim()).join(" ");
-    // Turbo heard her (laptops with a GPU)? It cannot translate: Whisper small/base does that part.
-    const english = clips.length && said.replace(/\s+/g, " ") === transcript.replace(/\s+/g, " ")
-      ? async () => {
-          const parts = [];
-          for (const c of clips) {
-            const model = await translateModel(c.model);
-            if (!model) return null; // no CPU voice model on this device: the rules fill the form alone
-            parts.push((await transcribeOnDevice(c.audio, { lang, model, task: "translate" })).text.trim());
-          }
-          return parts.join(" ");
-        }
-      : null;
     close();
-    onTranscript(transcript, { lang, asr, english });
+    onTranscript(transcript, { lang, asr });
   };
   if (useRecorder) startRecording();
   else if (!navigator.onLine) keyboardMode("");
@@ -1463,13 +1442,11 @@ async function renderVisit(id, day, { edit = false } = {}) {
     openVoicePanel({
       title: field ? field.label_ta : section.title_ta,
       subtitle: field ? field.label_en : `${section.title_en} · say what you see and hear`,
-      // Offline only: online voice and extraction stay exactly as before.
-      translate: !field && !navigator.onLine && template.template_id === FG_TEMPLATE && fgEnabled(),
-      onTranscript: (transcript, { lang, asr, english }) => runExtraction(transcript, { section, field, lang, asr, english }),
+      onTranscript: (transcript, { lang, asr }) => runExtraction(transcript, { section, field, lang, asr }),
     });
   }
 
-  async function runExtraction(transcript, { section, field, lang, asr, english = null }) {
+  async function runExtraction(transcript, { section, field, lang, asr }) {
     const entry = { at: new Date().toISOString(), lang, asr, transcript, section: section?.id ?? null, field: field?.key ?? null };
     state.capture.push(entry);
     if (field) {
@@ -1483,7 +1460,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
       toast(applied.length ? `${L(field.label_ta, field.label_en)}: ${fmtValue(field.key)}` : `Not understood: “${transcript}”. Tap an answer instead.`);
       return;
     }
-    const { rules, final } = extractSection(section.id, transcript, section.fields, { templateId: template.template_id, english });
+    const { rules, final } = extractSection(section.id, transcript, section.fields, { templateId: template.template_id });
     const first = applyExtraction(rules);
     entry.engine = "rules";
     save();
@@ -1495,7 +1472,6 @@ async function renderVisit(id, day, { edit = false } = {}) {
     entry.model = merged.model ?? null;
     entry.fallback = merged.fallback ?? null;
     if (merged.fg_dropped?.length) entry.fg_dropped = merged.fg_dropped; // values the guard stopped (not said)
-    if (merged.fg_text && merged.fg_text !== transcript) entry.fg_english = merged.fg_text; // what the offline AI read
     // LLM answers only fill what is still empty (never overwrite the worker or the rules).
     const extra = applyExtraction(merged, { onlyEmpty: true });
     save();
@@ -2546,37 +2522,8 @@ async function fgCard() {
     },
   }, ready ? "Load again" : `⬇ Download · ${FG_MODEL.sizeMB} MB`);
 
-  // Tamil speech reaches the AI through Whisper's translation, which needs a CPU model (small or base):
-  // turbo cannot translate. Laptops with a GPU use turbo for her words, so offer small here.
-  const tStatus = h("span", { class: "muted small" });
-  const translator = h("p", { class: "small" }, tStatus);
-  (async () => {
-    const have = (await isDownloaded("small")) ? "small" : (await isDownloaded("base")) ? "base" : null;
-    if (have) return (tStatus.textContent = `✓ Tamil speech → English for the AI: Whisper ${have} is on this device.`);
-    tStatus.textContent = "For Tamil speech the AI needs Whisper small (about 250 MB) to translate. ";
-    const get = h("button", {
-      class: "secondary",
-      disabled: !navigator.onLine,
-      onclick: async () => {
-        get.disabled = true;
-        try {
-          await loadWhisper("small", (p) => {
-            if (p.status === "progress" && p.total > 5e6) get.textContent = `${Math.round((p.loaded ?? 0) / 1e6)} / ${Math.round((p.total ?? 0) / 1e6)} MB`;
-          });
-          tStatus.textContent = "✓ Tamil speech → English for the AI: Whisper small is on this device.";
-          get.remove();
-        } catch (err) {
-          get.disabled = false;
-          get.textContent = "Download stopped · tap again";
-          if (toolsOn()) toast(err.message);
-        }
-      },
-    }, "⬇ Download Whisper small");
-    translator.append(get);
-  })();
-
-  // Try it: type an English sentence, see what she would get: the rules first, then what the AI adds.
-  const input = h("textarea", { rows: 2, placeholder: "e.g. She has no fever, she fainted twice, BP 150 by 100" });
+  // Try it: type a sentence (English or Tamil), see what she would get: the rules first, then what the AI adds.
+  const input = h("textarea", { rows: 2, placeholder: "e.g. She has no fever, she fainted twice · காய்ச்சல் இல்ல, வயிறு ரொம்ப வலிக்குது" });
   const out = h("pre", { hidden: true });
   const trySection = h("select", { "aria-label": "Section" }, ["A", "B", "C", "E"].map((id) => h("option", { value: id, selected: id === "B" }, id)));
   const tryBtn = h("button", {
@@ -2594,8 +2541,8 @@ async function fgCard() {
         const added = r ? filled(r.values).filter((x) => rules[x.split(" = ")[0]] === null) : [];
         out.textContent = [
           `Rules: ${filled(rules).join(", ") || "nothing"}`,
-          r ? `AI adds (check this): ${added.join(", ") || "nothing"}` : "AI: English only, type the sentence in English.",
-          r?.dropped.length ? `AI stopped (not said): ${r.dropped.join(", ")}` : "",
+          r ? `AI adds (check this): ${added.join(", ") || "nothing"}` : "AI: nothing to read for this section.",
+          r?.dropped.length ? `AI stopped: ${r.dropped.join(", ")}` : "",
           r ? `${r.seconds.toFixed(1)} s` : "",
         ].filter(Boolean).join("\n");
       } catch (err) {
@@ -2608,13 +2555,12 @@ async function fgCard() {
     "details",
     { class: "card voice-check", open: toolsOn() },
     h("summary", {}, "Offline AI for the pregnancy form (test) · AI உதவி"),
-    h("p", { class: "muted small" }, "FunctionGemma 270M, fine-tuned for this form, runs on this phone, only when there is no internet. The rules fill the form first; the AI only fills what they missed, and you check every AI answer. She sees her own words; offline Whisper translates the same recording to English for it, only when the rules missed something."),
-    translator,
+    h("p", { class: "muted small" }, "FunctionGemma 270M, fine-tuned for this form, runs on this phone, only when there is no internet. It reads her words in English or Tamil (also Kongu, Madurai and Tanglish). The rules fill the form first; the AI only fills what they missed, and you check every AI answer. Numbers said in Tamil are left to the rules."),
     h("label", { class: "check-row" }, on, h("span", {}, ready ? "Use it in pregnancy visits" : "Download first")),
     h("p", {}, download),
     bar,
     status,
-    ready ? h("div", {}, h("p", { class: "muted small" }, "Try it (English):"), input, h("p", {}, h("label", {}, "Section ", trySection), " ", tryBtn), out) : null,
+    ready ? h("div", {}, h("p", { class: "muted small" }, "Try it (English or Tamil):"), input, h("p", {}, h("label", {}, "Section ", trySection), " ", tryBtn), out) : null,
   );
 }
 

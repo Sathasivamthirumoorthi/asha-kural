@@ -1,0 +1,845 @@
+{
+ "dtype": "fp32",
+ "prompt": "instructed",
+ "totals": {
+  "fg": {
+   "correct": 36,
+   "wrong": 14,
+   "flip": 4,
+   "missed": 7,
+   "invented": 6,
+   "said": 57,
+   "notSaid": 189
+  },
+  "rules": {
+   "correct": 57,
+   "wrong": 0,
+   "flip": 0,
+   "missed": 0,
+   "invented": 0,
+   "said": 57,
+   "notSaid": 189
+  }
+ },
+ "byLang": {
+  "kongu": {
+   "fg": {
+    "correct": 13,
+    "wrong": 5,
+    "flip": 1,
+    "missed": 2,
+    "invented": 0,
+    "said": 20,
+    "notSaid": 61
+   },
+   "rules": {
+    "correct": 20,
+    "wrong": 0,
+    "flip": 0,
+    "missed": 0,
+    "invented": 0,
+    "said": 20,
+    "notSaid": 61
+   },
+   "n": 12
+  },
+  "madurai": {
+   "fg": {
+    "correct": 9,
+    "wrong": 4,
+    "flip": 0,
+    "missed": 1,
+    "invented": 3,
+    "said": 14,
+    "notSaid": 70
+   },
+   "rules": {
+    "correct": 14,
+    "wrong": 0,
+    "flip": 0,
+    "missed": 0,
+    "invented": 0,
+    "said": 14,
+    "notSaid": 70
+   },
+   "n": 12
+  },
+  "tanglish": {
+   "fg": {
+    "correct": 14,
+    "wrong": 5,
+    "flip": 3,
+    "missed": 4,
+    "invented": 3,
+    "said": 23,
+    "notSaid": 58
+   },
+   "rules": {
+    "correct": 23,
+    "wrong": 0,
+    "flip": 0,
+    "missed": 0,
+    "invented": 0,
+    "said": 23,
+    "notSaid": 58
+   },
+   "n": 12
+  }
+ },
+ "byTag": {},
+ "rows": [
+  {
+   "id": "K01",
+   "lang": "kongu",
+   "transcript": "காய்ச்சல் இல்லீங்க, ஆனா தலைவலி இருக்குதுங்க",
+   "expected": {
+    "fever": "no",
+    "headache_vision": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{fever:<escape>no<escape>,headache_vision:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "headache_vision": "yes",
+    "fever": "no"
+   },
+   "rules": {
+    "headache_vision": "yes",
+    "fever": "no"
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "K02",
+   "lang": "kongu",
+   "transcript": "ரத்தம் ஒண்ணும் போகலீங்க, கால்ல வீக்கம் இருக்குதுங்க",
+   "expected": {
+    "bleeding": "no",
+    "swelling": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>no<escape>,swelling:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "no",
+    "swelling": "yes"
+   },
+   "rules": {
+    "bleeding": "no",
+    "swelling": "yes"
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "K03",
+   "lang": "kongu",
+   "transcript": "ரெண்டு வாட்டி மயக்கம் வந்துச்சுங்க",
+   "expected": {
+    "fits": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{fits:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "fits": "yes"
+   },
+   "rules": {
+    "fits": "yes"
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "K04",
+   "lang": "kongu",
+   "transcript": "வயிறு வலிக்குதுங்க ரொம்ப",
+   "expected": {
+    "abdominal_pain": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{abdominal_pain:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "abdominal_pain": "yes"
+   },
+   "rules": {
+    "abdominal_pain": "yes"
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "K05",
+   "lang": "kongu",
+   "transcript": "மூச்சு வாங்குதுங்க, தண்ணி கசியலீங்க",
+   "expected": {
+    "breathless": "yes",
+    "leaking_water": "no"
+   },
+   "output": "<start_function_call>call:record_danger_signs{breathless:<escape>yes<escape>,leaking_water:<escape>no<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "leaking_water": "no",
+    "breathless": "yes"
+   },
+   "rules": {
+    "leaking_water": "no",
+    "breathless": "yes"
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "K06",
+   "lang": "kongu",
+   "transcript": "இரும்பு மாத்திரை தெனமும் சாப்புடறாங்க, கால்சியம் மாத்திரை சாப்புடறதில்லீங்க",
+   "expected": {
+    "ifa_daily": "yes",
+    "calcium_daily": "no"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{calcium_daily:<escape>no<escape>,ifa_daily:<escape>no<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "ifa_daily": "no",
+    "calcium_daily": "no"
+   },
+   "rules": {
+    "ifa_daily": "yes",
+    "calcium_daily": "no"
+   },
+   "fgIssues": [
+    "wrong ifa_daily: yes -> no"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "K07",
+   "lang": "kongu",
+   "transcript": "ஊசி ரெண்டும் போட்டாச்சுங்க",
+   "expected": {
+    "td_dose": "td2_or_booster"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{td_dose:<escape>td1<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "td_dose": "td1"
+   },
+   "rules": {
+    "td_dose": "td2_or_booster"
+   },
+   "fgIssues": [
+    "wrong td_dose: td2_or_booster -> td1"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "K08",
+   "lang": "kongu",
+   "transcript": "கொழந்த அசையுதுங்க, நாளைக்கு மூணு வேளை சாப்புடறாங்க",
+   "expected": {
+    "baby_moving": "yes",
+    "meals_per_day": 3
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{}<end_function_call><start_function_response>",
+   "fg": {},
+   "rules": {
+    "meals_per_day": 3,
+    "baby_moving": "yes"
+   },
+   "fgIssues": [
+    "missed meals_per_day=3",
+    "missed baby_moving=yes"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "K09",
+   "lang": "kongu",
+   "transcript": "செக்கப் போனாங்களான்னு தெரியலீங்க",
+   "expected": {
+    "anc_checkup_done": "unknown"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{anc_checkup_done:<escape>unknown<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "anc_checkup_done": "unknown"
+   },
+   "rules": {
+    "anc_checkup_done": "unknown"
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "K10",
+   "lang": "kongu",
+   "transcript": "எடை அம்பத்தி ரெண்டு கிலோங்க, பிபி நூத்தி இருபது எம்பது",
+   "expected": {
+    "weight_kg": 52,
+    "bp_systolic": 120,
+    "bp_diastolic": 80
+   },
+   "output": "<start_function_call>call:record_checkup_results{bp_diastolic:85,bp_systolic:125,weight_kg:54}<end_function_call><start_function_response>",
+   "fg": {
+    "weight_kg": 54,
+    "bp_systolic": 125,
+    "bp_diastolic": 85
+   },
+   "rules": {
+    "weight_kg": 52,
+    "bp_systolic": 120,
+    "bp_diastolic": 80
+   },
+   "fgIssues": [
+    "wrong weight_kg: 52 -> 54",
+    "wrong bp_systolic: 120 -> 125",
+    "wrong bp_diastolic: 80 -> 85"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "K11",
+   "lang": "kongu",
+   "transcript": "கவர்மெண்ட் ஆஸ்பத்திரிலதான் பிரசவம்ங்க, காசு சேத்து வச்சிருக்காங்க",
+   "expected": {
+    "birth_place_planned": "public",
+    "money_saved": "yes"
+   },
+   "output": "<start_function_call>call:record_birth_preparedness{birth_place_planned:<escape>public<escape>,money_saved:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "birth_place_planned": "public",
+    "money_saved": "yes"
+   },
+   "rules": {
+    "birth_place_planned": "public",
+    "money_saved": "yes"
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "K12",
+   "lang": "kongu",
+   "transcript": "வண்டி ஒண்ணும் ஏற்பாடு பண்ணலீங்க",
+   "expected": {
+    "transport_ready": "no"
+   },
+   "output": "<start_function_call>call:record_birth_preparedness{transport_ready:<escape>no<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "transport_ready": "no"
+   },
+   "rules": {
+    "transport_ready": "no"
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "M01",
+   "lang": "madurai",
+   "transcript": "காய்ச்சல் கீய்ச்சல் ஒண்ணும் இல்லப்பா",
+   "expected": {
+    "fever": "no"
+   },
+   "output": "<start_function_call>call:record_danger_signs{fever:<escape>no<escape>,very_pale:<escape>no<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "fever": "no",
+    "very_pale": "no"
+   },
+   "rules": {
+    "fever": "no"
+   },
+   "fgIssues": [
+    "invented very_pale=no"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "M02",
+   "lang": "madurai",
+   "transcript": "தல வலி பயங்கரமா இருக்குப்பா, கண்ணு மங்கலா தெரியுது",
+   "expected": {
+    "headache_vision": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{headache_vision:<escape>unknown<escape>,very_pale:<escape>no<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "headache_vision": "unknown",
+    "very_pale": "no"
+   },
+   "rules": {
+    "headache_vision": "yes"
+   },
+   "fgIssues": [
+    "wrong headache_vision: yes -> unknown",
+    "invented very_pale=no"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "M03",
+   "lang": "madurai",
+   "transcript": "ரத்தம் கொஞ்சம் போச்சுப்பா",
+   "expected": {
+    "bleeding": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>yes<escape>,fever:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "yes",
+    "fever": "yes"
+   },
+   "rules": {
+    "bleeding": "yes"
+   },
+   "fgIssues": [
+    "invented fever=yes"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "M04",
+   "lang": "madurai",
+   "transcript": "காலு கையி வீங்கிருக்குப்பா",
+   "expected": {
+    "swelling": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{swelling:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "swelling": "yes"
+   },
+   "rules": {
+    "swelling": "yes"
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "M05",
+   "lang": "madurai",
+   "transcript": "ஜன்னி கின்னி ஒண்ணும் வரல",
+   "expected": {
+    "fits": "no"
+   },
+   "output": "<start_function_call>call:record_danger_signs{fits:<escape>no<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "fits": "no"
+   },
+   "rules": {
+    "fits": "no"
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "M06",
+   "lang": "madurai",
+   "transcript": "வவுத்து வலி இல்லப்பா",
+   "expected": {
+    "abdominal_pain": "no"
+   },
+   "output": "<start_function_call>call:record_danger_signs{abdominal_pain:<escape>no<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "abdominal_pain": "no"
+   },
+   "rules": {
+    "abdominal_pain": "no"
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "M07",
+   "lang": "madurai",
+   "transcript": "இரும்பு மாத்திரை கால்சியம் மாத்திரை ரெண்டும் ஒழுங்கா போடுறா",
+   "expected": {
+    "ifa_daily": "yes",
+    "calcium_daily": "yes"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{calcium_daily:<escape>yes<escape>,ifa_daily:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "ifa_daily": "yes",
+    "calcium_daily": "yes"
+   },
+   "rules": {
+    "ifa_daily": "yes",
+    "calcium_daily": "yes"
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "M08",
+   "lang": "madurai",
+   "transcript": "புள்ள நல்லா உதைக்குதுப்பா",
+   "expected": {
+    "baby_moving": "yes"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{}<end_function_call><start_function_response>",
+   "fg": {},
+   "rules": {
+    "baby_moving": "yes"
+   },
+   "fgIssues": [
+    "missed baby_moving=yes"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "M09",
+   "lang": "madurai",
+   "transcript": "டிடி ஊசி ஒண்ணு போட்டாச்சு",
+   "expected": {
+    "td_dose": "td1"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{td_dose:<escape>td1<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "td_dose": "td1"
+   },
+   "rules": {
+    "td_dose": "td1"
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "M10",
+   "lang": "madurai",
+   "transcript": "எடை எம்புட்டுன்னு பாக்கல, பிபி நூத்தி நாப்பது தொண்ணூறு",
+   "expected": {
+    "bp_systolic": 140,
+    "bp_diastolic": 90
+   },
+   "output": "<start_function_call>call:record_checkup_results{bp_diastolic:60,bp_systolic:100}<end_function_call><start_function_response>",
+   "fg": {
+    "bp_systolic": 100,
+    "bp_diastolic": 60
+   },
+   "rules": {
+    "bp_systolic": 140,
+    "bp_diastolic": 90
+   },
+   "fgIssues": [
+    "wrong bp_systolic: 140 -> 100",
+    "wrong bp_diastolic: 90 -> 60"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "M11",
+   "lang": "madurai",
+   "transcript": "ஹீமோகுளோபின் ஒம்பது தான்",
+   "expected": {
+    "hb_g_dl": 9
+   },
+   "output": "<start_function_call>call:record_checkup_results{hb_g_dl:11}<end_function_call><start_function_response>",
+   "fg": {
+    "hb_g_dl": 11
+   },
+   "rules": {
+    "hb_g_dl": 9
+   },
+   "fgIssues": [
+    "wrong hb_g_dl: 9 -> 11"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "M12",
+   "lang": "madurai",
+   "transcript": "பிரசவம் எங்கன்னு இன்னும் முடிவு பண்ணலப்பா",
+   "expected": {
+    "birth_place_planned": "not_decided"
+   },
+   "output": "<start_function_call>call:record_birth_preparedness{birth_place_planned:<escape>not_decided<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "birth_place_planned": "not_decided"
+   },
+   "rules": {
+    "birth_place_planned": "not_decided"
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "T01",
+   "lang": "tanglish",
+   "transcript": "kaichal illa, thalai vali irukku",
+   "expected": {
+    "fever": "no",
+    "headache_vision": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{headache_vision:<escape>no<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "headache_vision": "no"
+   },
+   "rules": {
+    "headache_vision": "yes",
+    "fever": "no"
+   },
+   "fgIssues": [
+    "wrong headache_vision: yes -> no",
+    "missed fever=no"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "T02",
+   "lang": "tanglish",
+   "transcript": "bleeding konjam irukku",
+   "expected": {
+    "bleeding": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "yes"
+   },
+   "rules": {
+    "bleeding": "yes"
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "T03",
+   "lang": "tanglish",
+   "transcript": "kaal veekkam irukku, mayakkam vandhuchu",
+   "expected": {
+    "swelling": "yes",
+    "fits": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>yes<escape>,fits:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "yes",
+    "fits": "yes"
+   },
+   "rules": {
+    "fits": "yes",
+    "swelling": "yes"
+   },
+   "fgIssues": [
+    "invented bleeding=yes",
+    "missed swelling=yes"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "T04",
+   "lang": "tanglish",
+   "transcript": "vayiru vali illa, moochu vaanguthu",
+   "expected": {
+    "abdominal_pain": "no",
+    "breathless": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{abdominal_pain:<escape>no<escape>,bleeding:<escape>no<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "no",
+    "abdominal_pain": "no"
+   },
+   "rules": {
+    "abdominal_pain": "no",
+    "breathless": "yes"
+   },
+   "fgIssues": [
+    "invented bleeding=no",
+    "missed breathless=yes"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "T05",
+   "lang": "tanglish",
+   "transcript": "thanni leak aagala",
+   "expected": {
+    "leaking_water": "no"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>yes<escape>,leaking_water:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "yes",
+    "leaking_water": "yes"
+   },
+   "rules": {
+    "leaking_water": "no"
+   },
+   "fgIssues": [
+    "invented bleeding=yes",
+    "wrong leaking_water: no -> yes"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "T06",
+   "lang": "tanglish",
+   "transcript": "iron tablet daily saapdranga, calcium tablet saapdala",
+   "expected": {
+    "ifa_daily": "yes",
+    "calcium_daily": "no"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{calcium_daily:<escape>yes<escape>,ifa_daily:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "ifa_daily": "yes",
+    "calcium_daily": "yes"
+   },
+   "rules": {
+    "ifa_daily": "yes",
+    "calcium_daily": "no"
+   },
+   "fgIssues": [
+    "wrong calcium_daily: no -> yes"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "T07",
+   "lang": "tanglish",
+   "transcript": "TT injection rendu potachu",
+   "expected": {
+    "td_dose": "td2_or_booster"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{td_dose:<escape>td1<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "td_dose": "td1"
+   },
+   "rules": {
+    "td_dose": "td2_or_booster"
+   },
+   "fgIssues": [
+    "wrong td_dose: td2_or_booster -> td1"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "T08",
+   "lang": "tanglish",
+   "transcript": "baby asaivu theriyala",
+   "expected": {
+    "baby_moving": "unknown"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{baby_moving:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "baby_moving": "yes"
+   },
+   "rules": {
+    "baby_moving": "unknown"
+   },
+   "fgIssues": [
+    "wrong baby_moving: unknown -> yes"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "T09",
+   "lang": "tanglish",
+   "transcript": "checkup ponanga, moonu vela saapadu",
+   "expected": {
+    "anc_checkup_done": "yes",
+    "meals_per_day": 3
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{anc_checkup_done:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "anc_checkup_done": "yes"
+   },
+   "rules": {
+    "anc_checkup_done": "yes",
+    "meals_per_day": 3
+   },
+   "fgIssues": [
+    "missed meals_per_day=3"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "T10",
+   "lang": "tanglish",
+   "transcript": "weight 55 kg, BP 130/85, Hb 10.5",
+   "expected": {
+    "weight_kg": 55,
+    "bp_systolic": 130,
+    "bp_diastolic": 85,
+    "hb_g_dl": 10.5
+   },
+   "output": "<start_function_call>call:record_checkup_results{bp_diastolic:85,bp_systolic:130,hb_g_dl:10.5,weight_kg:55}<end_function_call><start_function_response>",
+   "fg": {
+    "weight_kg": 55,
+    "bp_systolic": 130,
+    "bp_diastolic": 85,
+    "hb_g_dl": 10.5
+   },
+   "rules": {
+    "weight_kg": 55,
+    "bp_systolic": 130,
+    "bp_diastolic": 85,
+    "hb_g_dl": 10.5
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "T11",
+   "lang": "tanglish",
+   "transcript": "BP 150 by 100 irukku",
+   "expected": {
+    "bp_systolic": 150,
+    "bp_diastolic": 100
+   },
+   "output": "<start_function_call>call:record_checkup_results{bp_diastolic:100,bp_systolic:150}<end_function_call><start_function_response>",
+   "fg": {
+    "bp_systolic": 150,
+    "bp_diastolic": 100
+   },
+   "rules": {
+    "bp_systolic": 150,
+    "bp_diastolic": 100
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "T12",
+   "lang": "tanglish",
+   "transcript": "govt hospital la delivery, 108 number theriyum, panam save pannirukanga",
+   "expected": {
+    "birth_place_planned": "public",
+    "transport_ready": "yes",
+    "money_saved": "yes"
+   },
+   "output": "<start_function_call>call:record_birth_preparedness{birth_place_planned:<escape>public<escape>,money_saved:<escape>yes<escape>,transport_ready:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "birth_place_planned": "public",
+    "transport_ready": "yes",
+    "money_saved": "yes"
+   },
+   "rules": {
+    "birth_place_planned": "public",
+    "transport_ready": "yes",
+    "money_saved": "yes"
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  }
+ ]
+}

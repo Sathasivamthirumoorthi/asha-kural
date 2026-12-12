@@ -6,6 +6,8 @@ so the prompt is exactly the one the bench tests with. Loss only on the model's 
 Usage:
   python bench/finetune.py --base <dir of base model> --out <dir> [--epochs 2] [--limit N] [--probe]
   python bench/finetune.py --eval --model <dir> --outputs <file.json>   # answers for the English test items
+  Tamil run: --data train/anc_train_ta.jsonl train/anc_train.jsonl --mix-en 600 --init-adapter <run1>/adapter
+  Eval other items: --eval --only ta|mix|en|all  or  --items dialect_transcripts.json
 """
 import argparse
 import json
@@ -62,10 +64,22 @@ def train(args):
 
     tok = AutoTokenizer.from_pretrained(args.base)
     model = AutoModelForCausalLM.from_pretrained(args.base, dtype=torch.float32, attn_implementation="eager")
-    model = get_peft_model(model, LoraConfig(r=16, lora_alpha=32, lora_dropout=0.05, target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"], task_type="CAUSAL_LM"))
+    if args.init_adapter:  # continue from an earlier LoRA (e.g. run 1, English)
+        from peft import PeftModel
+
+        model = PeftModel.from_pretrained(model, args.init_adapter, is_trainable=True)
+    else:
+      model = get_peft_model(model, LoraConfig(r=16, lora_alpha=32, lora_dropout=0.05, target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"], task_type="CAUSAL_LM"))
     model.print_trainable_parameters()
 
-    rows = [json.loads(l) for l in (HERE / "train" / "anc_train.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    rows = []
+    for f in args.data:
+        part = [json.loads(l) for l in (HERE / f).read_text(encoding="utf-8").splitlines() if l.strip()]
+        if args.mix_en and f.endswith("anc_train.jsonl"):  # English replay: a sample only
+            random.Random(3).shuffle(part)
+            part = part[: args.mix_en]
+        print(f"{f}: {len(part)} rows", flush=True)
+        rows += part
     random.shuffle(rows)
     if args.limit:
         rows = rows[: args.limit]
@@ -154,8 +168,8 @@ def evaluate(args):
     torch.set_num_threads(args.threads)
     tok = AutoTokenizer.from_pretrained(args.model)
     model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.float32, attn_implementation="eager").eval()
-    items = json.loads((HERE / "anc_transcripts.json").read_text(encoding="utf-8"))["items"]
-    items = [x for x in items if x["lang"] == "en"][: args.limit or None]
+    items = json.loads((HERE / (args.items or "anc_transcripts.json")).read_text(encoding="utf-8"))["items"]
+    items = [x for x in items if args.items or args.only == "all" or x["lang"] == args.only][: args.limit or None]
     outs = {}
     times = []
     for it in items:
@@ -186,5 +200,10 @@ if __name__ == "__main__":
     ap.add_argument("--eval", action="store_true")
     ap.add_argument("--model")
     ap.add_argument("--outputs")
+    ap.add_argument("--data", nargs="+", default=["train/anc_train.jsonl"], help="training files under bench/")
+    ap.add_argument("--mix-en", type=int, default=0, help="use only this many rows of train/anc_train.jsonl")
+    ap.add_argument("--init-adapter", help="start from this LoRA adapter instead of a new one")
+    ap.add_argument("--only", default="en", help="eval: en, ta, mix or all")
+    ap.add_argument("--items", help="eval: another items file under bench/ (e.g. dialect_transcripts.json)")
     a = ap.parse_args()
     evaluate(a) if a.eval else train(a)

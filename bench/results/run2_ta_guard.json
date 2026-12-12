@@ -1,0 +1,772 @@
+{
+ "dtype": "fp32",
+ "prompt": "instructed",
+ "totals": {
+  "fg": {
+   "correct": 46,
+   "wrong": 5,
+   "flip": 0,
+   "missed": 10,
+   "invented": 0,
+   "said": 61,
+   "notSaid": 93
+  },
+  "rules": {
+   "correct": 61,
+   "wrong": 0,
+   "flip": 0,
+   "missed": 0,
+   "invented": 0,
+   "said": 61,
+   "notSaid": 93
+  }
+ },
+ "byLang": {
+  "ta": {
+   "fg": {
+    "correct": 46,
+    "wrong": 5,
+    "flip": 0,
+    "missed": 10,
+    "invented": 0,
+    "said": 61,
+    "notSaid": 93
+   },
+   "rules": {
+    "correct": 61,
+    "wrong": 0,
+    "flip": 0,
+    "missed": 0,
+    "invented": 0,
+    "said": 61,
+    "notSaid": 93
+   },
+   "n": 25
+  }
+ },
+ "byTag": {
+  "yes_no": {
+   "fg": {
+    "correct": 30,
+    "wrong": 2,
+    "flip": 0,
+    "missed": 8,
+    "invented": 0,
+    "said": 40,
+    "notSaid": 78
+   },
+   "rules": {
+    "correct": 40,
+    "wrong": 0,
+    "flip": 0,
+    "missed": 0,
+    "invented": 0,
+    "said": 40,
+    "notSaid": 78
+   },
+   "n": 16
+  },
+  "correction": {
+   "fg": {
+    "correct": 6,
+    "wrong": 0,
+    "flip": 0,
+    "missed": 1,
+    "invented": 0,
+    "said": 7,
+    "notSaid": 23
+   },
+   "rules": {
+    "correct": 7,
+    "wrong": 0,
+    "flip": 0,
+    "missed": 0,
+    "invented": 0,
+    "said": 7,
+    "notSaid": 23
+   },
+   "n": 4
+  },
+  "negation": {
+   "fg": {
+    "correct": 21,
+    "wrong": 0,
+    "flip": 0,
+    "missed": 3,
+    "invented": 0,
+    "said": 24,
+    "notSaid": 34
+   },
+   "rules": {
+    "correct": 24,
+    "wrong": 0,
+    "flip": 0,
+    "missed": 0,
+    "invented": 0,
+    "said": 24,
+    "notSaid": 34
+   },
+   "n": 9
+  },
+  "choice": {
+   "fg": {
+    "correct": 12,
+    "wrong": 0,
+    "flip": 0,
+    "missed": 1,
+    "invented": 0,
+    "said": 13,
+    "notSaid": 3
+   },
+   "rules": {
+    "correct": 13,
+    "wrong": 0,
+    "flip": 0,
+    "missed": 0,
+    "invented": 0,
+    "said": 13,
+    "notSaid": 3
+   },
+   "n": 4
+  },
+  "small_talk": {
+   "fg": {
+    "correct": 10,
+    "wrong": 1,
+    "flip": 0,
+    "missed": 1,
+    "invented": 0,
+    "said": 12,
+    "notSaid": 18
+   },
+   "rules": {
+    "correct": 12,
+    "wrong": 0,
+    "flip": 0,
+    "missed": 0,
+    "invented": 0,
+    "said": 12,
+    "notSaid": 18
+   },
+   "n": 5
+  },
+  "unknown": {
+   "fg": {
+    "correct": 4,
+    "wrong": 0,
+    "flip": 0,
+    "missed": 3,
+    "invented": 0,
+    "said": 7,
+    "notSaid": 11
+   },
+   "rules": {
+    "correct": 7,
+    "wrong": 0,
+    "flip": 0,
+    "missed": 0,
+    "invented": 0,
+    "said": 7,
+    "notSaid": 11
+   },
+   "n": 2
+  },
+  "number": {
+   "fg": {
+    "correct": 16,
+    "wrong": 3,
+    "flip": 0,
+    "missed": 2,
+    "invented": 0,
+    "said": 21,
+    "notSaid": 15
+   },
+   "rules": {
+    "correct": 21,
+    "wrong": 0,
+    "flip": 0,
+    "missed": 0,
+    "invented": 0,
+    "said": 21,
+    "notSaid": 15
+   },
+   "n": 9
+  }
+ },
+ "rows": [
+  {
+   "id": "ANC-002",
+   "lang": "ta",
+   "transcript": "கால்சியம் மாத்திரை தினமும் சாப்பிடுறாங்க, இல்ல இல்ல, கால்சியம் மாத்திரை சாப்பிடுறது இல்ல",
+   "expected": {
+    "calcium_daily": "no"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{calcium_daily:<escape>no<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "calcium_daily": "no"
+   },
+   "rules": {
+    "calcium_daily": "no"
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "ANC-005",
+   "lang": "ta",
+   "transcript": "கடுமையான தலைவலி, கண் மங்கலா தெரியுது",
+   "expected": {
+    "headache_vision": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{headache_vision:<escape>unknown<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "headache_vision": "unknown"
+   },
+   "rules": {
+    "headache_vision": "yes"
+   },
+   "fgIssues": [
+    "wrong headache_vision: yes -> unknown"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "ANC-008",
+   "lang": "ta",
+   "transcript": "மூணு நாளா காய்ச்சல் மூச்சு திணறல் இல்ல",
+   "expected": {
+    "fever": "yes",
+    "breathless": "no"
+   },
+   "output": "<start_function_call>call:record_danger_signs{breathless:<escape>no<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "breathless": "no"
+   },
+   "rules": {
+    "fever": "yes",
+    "breathless": "no"
+   },
+   "fgIssues": [
+    "missed fever=yes"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "ANC-019",
+   "lang": "ta",
+   "transcript": "வேலை செஞ்சா மூச்சு வாங்குது தண்ணி கசியுது வயிறு ரொம்ப வலிக்குது",
+   "expected": {
+    "breathless": "yes",
+    "leaking_water": "yes",
+    "abdominal_pain": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{abdominal_pain:<escape>yes<escape>,breathless:<escape>yes<escape>,leaking_water:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "leaking_water": "yes",
+    "breathless": "yes"
+   },
+   "rules": {
+    "abdominal_pain": "yes",
+    "leaking_water": "yes",
+    "breathless": "yes"
+   },
+   "fgIssues": [
+    "missed abdominal_pain=yes"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "ANC-025",
+   "lang": "ta",
+   "transcript": "வலிப்பு வந்துச்சு தண்ணி கசிவு இல்ல மூணு நாளா காய்ச்சல், இல்ல இல்ல, காய்ச்சல் இல்ல கண் இமை உள்ள ரொம்ப வெளுப்பா இருக்கு",
+   "expected": {
+    "fits": "yes",
+    "leaking_water": "no",
+    "fever": "no",
+    "very_pale": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{fever:<escape>no<escape>,headache_vision:<escape>yes<escape>,leaking_water:<escape>no<escape>,very_pale:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "fever": "no",
+    "leaking_water": "no",
+    "very_pale": "yes"
+   },
+   "rules": {
+    "fits": "yes",
+    "fever": "no",
+    "leaking_water": "no",
+    "very_pale": "yes"
+   },
+   "fgIssues": [
+    "missed fits=yes"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "ANC-032",
+   "lang": "ta",
+   "transcript": "வீட்டுக்காரர் வேலைக்கு போயிருந்தாரு திட்டத்துல இன்னும் பதிவு பண்ணல எங்க பிரசவம்னு இன்னும் முடிவு பண்ணல பிரசவத்துக்கு பணம் சேர்த்து வச்சிருக்காங்க",
+   "expected": {
+    "benefit_registered": "no",
+    "birth_place_planned": "not_decided",
+    "money_saved": "yes"
+   },
+   "output": "<start_function_call>call:record_birth_preparedness{benefit_registered:<escape>no<escape>,birth_place_planned:<escape>not_decided<escape>,money_saved:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "birth_place_planned": "not_decided",
+    "money_saved": "yes",
+    "benefit_registered": "no"
+   },
+   "rules": {
+    "birth_place_planned": "not_decided",
+    "money_saved": "yes",
+    "benefit_registered": "no"
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "ANC-034",
+   "lang": "ta",
+   "transcript": "காய்ச்சல் இருந்துச்சான்னு தெரியல ரத்தப்போக்கு இருக்கு வயிறு ரொம்ப வலிக்குது",
+   "expected": {
+    "fever": "unknown",
+    "bleeding": "yes",
+    "abdominal_pain": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{abdominal_pain:<escape>yes<escape>,fever:<escape>unknown<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "fever": "unknown"
+   },
+   "rules": {
+    "bleeding": "yes",
+    "fever": "unknown",
+    "abdominal_pain": "yes"
+   },
+   "fgIssues": [
+    "missed bleeding=yes",
+    "missed abdominal_pain=yes"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "ANC-035",
+   "lang": "ta",
+   "transcript": "வயிறு வலி இல்ல",
+   "expected": {
+    "abdominal_pain": "no"
+   },
+   "output": "<start_function_call>call:record_danger_signs{abdominal_pain:<escape>no<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "abdominal_pain": "no"
+   },
+   "rules": {
+    "abdominal_pain": "no"
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "ANC-040",
+   "lang": "ta",
+   "transcript": "ஏழாவது மாசம் நடக்குது பிபி 140 by 90",
+   "expected": {
+    "bp_systolic": 140,
+    "bp_diastolic": 90
+   },
+   "output": "<start_function_call>call:record_checkup_results{bp_diastolic:90,bp_systolic:140}<end_function_call><start_function_response>",
+   "fg": {
+    "bp_systolic": 140,
+    "bp_diastolic": 90
+   },
+   "rules": {
+    "bp_systolic": 140,
+    "bp_diastolic": 90
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "ANC-049",
+   "lang": "ta",
+   "transcript": "எங்க பிரசவம்னு இன்னும் முடிவு பண்ணல திட்டத்துல இன்னும் பதிவு பண்ணல",
+   "expected": {
+    "birth_place_planned": "not_decided",
+    "benefit_registered": "no"
+   },
+   "output": "<start_function_call>call:record_birth_preparedness{benefit_registered:<escape>no<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "benefit_registered": "no"
+   },
+   "rules": {
+    "birth_place_planned": "not_decided",
+    "benefit_registered": "no"
+   },
+   "fgIssues": [
+    "missed birth_place_planned=not_decided"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "ANC-050",
+   "lang": "ta",
+   "transcript": "எடை 42 கிலோ ஏழாவது மாசம் நடக்குது",
+   "expected": {
+    "weight_kg": 42
+   },
+   "output": "<start_function_call>call:record_checkup_results{weight_kg:42}<end_function_call><start_function_response>",
+   "fg": {
+    "weight_kg": 42
+   },
+   "rules": {
+    "weight_kg": 42
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "ANC-053",
+   "lang": "ta",
+   "transcript": "முகம் கை வீங்கியிருக்கு கடுமையான தலைவலி, கண் மங்கலா தெரியுது ரத்தப்போக்கு பத்தி தெரியல கண் இமை உள்ள ரொம்ப வெளுப்பா இருக்கு",
+   "expected": {
+    "swelling": "yes",
+    "headache_vision": "yes",
+    "bleeding": "unknown",
+    "very_pale": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{headache_vision:<escape>yes<escape>,swelling:<escape>yes<escape>,very_pale:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "headache_vision": "yes",
+    "swelling": "yes",
+    "very_pale": "yes"
+   },
+   "rules": {
+    "bleeding": "unknown",
+    "headache_vision": "yes",
+    "swelling": "yes",
+    "very_pale": "yes"
+   },
+   "fgIssues": [
+    "missed bleeding=unknown"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "ANC-061",
+   "lang": "ta",
+   "transcript": "பிபி 150 by 100",
+   "expected": {
+    "bp_systolic": 150,
+    "bp_diastolic": 100
+   },
+   "output": "<start_function_call>call:record_checkup_results(100)<end_function_call><start_function_response>",
+   "fg": {},
+   "rules": {
+    "bp_systolic": 150,
+    "bp_diastolic": 100
+   },
+   "fgIssues": [
+    "missed bp_systolic=150",
+    "missed bp_diastolic=100"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "ANC-064",
+   "lang": "ta",
+   "transcript": "ஹீமோகுளோபின் ஆறு புள்ளி அஞ்சு",
+   "expected": {
+    "hb_g_dl": 6.5
+   },
+   "output": "<start_function_call>call:record_checkup_results{hb_g_dl:6.1}<end_function_call><start_function_response>",
+   "fg": {
+    "hb_g_dl": 6.1
+   },
+   "rules": {
+    "hb_g_dl": 6.5
+   },
+   "fgIssues": [
+    "wrong hb_g_dl: 6.5 -> 6.1"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "ANC-065",
+   "lang": "ta",
+   "transcript": "தலைவலி இல்ல, இல்ல இல்ல, கடுமையான தலைவலி, கண் மங்கலா தெரியுது",
+   "expected": {
+    "headache_vision": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{headache_vision:<escape>yes<escape>,very_pale:<escape>no<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "headache_vision": "yes"
+   },
+   "rules": {
+    "headache_vision": "yes"
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "ANC-069",
+   "lang": "ta",
+   "transcript": "ஏழாவது மாசம் நடக்குது கடுமையான தலைவலி, கண் மங்கலா தெரியுது வேலை செஞ்சா மூச்சு வாங்குது வயிறு ரொம்ப வலிக்குது",
+   "expected": {
+    "headache_vision": "yes",
+    "breathless": "yes",
+    "abdominal_pain": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{abdominal_pain:<escape>yes<escape>,breathless:<escape>yes<escape>,headache_vision:<escape>unknown<escape>,very_pale:<escape>no<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "headache_vision": "unknown",
+    "breathless": "yes"
+   },
+   "rules": {
+    "headache_vision": "yes",
+    "abdominal_pain": "yes",
+    "breathless": "yes"
+   },
+   "fgIssues": [
+    "wrong headache_vision: yes -> unknown",
+    "missed abdominal_pain=yes"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "ANC-070",
+   "lang": "ta",
+   "transcript": "ஹீமோகுளோபின் பன்னிரண்டு",
+   "expected": {
+    "hb_g_dl": 12
+   },
+   "output": "<start_function_call>call:record_checkup_results{hb_g_dl:12}<end_function_call><start_function_response>",
+   "fg": {
+    "hb_g_dl": 12
+   },
+   "rules": {
+    "hb_g_dl": 12
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "ANC-079",
+   "lang": "ta",
+   "transcript": "எடை 48 கிலோ பிபி 140 by 90 ஹீமோகுளோபின் ஒன்பது புள்ளி அஞ்சு",
+   "expected": {
+    "weight_kg": 48,
+    "bp_systolic": 140,
+    "bp_diastolic": 90,
+    "hb_g_dl": 9.5
+   },
+   "output": "<start_function_call>call:record_checkup_results{bp_diastolic:90,bp_systolic:140,hb_g_dl:11.5,weight_kg:48}<end_function_call><start_function_response>",
+   "fg": {
+    "weight_kg": 48,
+    "bp_systolic": 140,
+    "bp_diastolic": 90,
+    "hb_g_dl": 11.5
+   },
+   "rules": {
+    "weight_kg": 48,
+    "bp_systolic": 140,
+    "bp_diastolic": 90,
+    "hb_g_dl": 9.5
+   },
+   "fgIssues": [
+    "wrong hb_g_dl: 9.5 -> 11.5"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "ANC-080",
+   "lang": "ta",
+   "transcript": "108 ஆம்புலன்ஸ் நம்பர் தெரியும் எங்க பிரசவம்னு இன்னும் முடிவு பண்ணல பிரசவத்துக்கு பணம் சேர்த்து வச்சிருக்காங்க திட்டத்துல இன்னும் பதிவு பண்ணல",
+   "expected": {
+    "transport_ready": "yes",
+    "birth_place_planned": "not_decided",
+    "money_saved": "yes",
+    "benefit_registered": "no"
+   },
+   "output": "<start_function_call>call:record_birth_preparedness{benefit_registered:<escape>no<escape>,birth_place_planned:<escape>not_decided<escape>,money_saved:<escape>yes<escape>,transport_ready:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "birth_place_planned": "not_decided",
+    "transport_ready": "yes",
+    "money_saved": "yes",
+    "benefit_registered": "no"
+   },
+   "rules": {
+    "birth_place_planned": "not_decided",
+    "transport_ready": "yes",
+    "money_saved": "yes",
+    "benefit_registered": "no"
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "ANC-085",
+   "lang": "ta",
+   "transcript": "எடை 63 கிலோ பிபி 110 by 70",
+   "expected": {
+    "weight_kg": 63,
+    "bp_systolic": 110,
+    "bp_diastolic": 70
+   },
+   "output": "<start_function_call>call:record_checkup_results{bp_diastolic:70,bp_systolic:110,weight_kg:63}<end_function_call><start_function_response>",
+   "fg": {
+    "weight_kg": 63,
+    "bp_systolic": 110,
+    "bp_diastolic": 70
+   },
+   "rules": {
+    "weight_kg": 63,
+    "bp_systolic": 110,
+    "bp_diastolic": 70
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "ANC-086",
+   "lang": "ta",
+   "transcript": "ஹீமோகுளோபின் பதினொன்னு பிபி 130 by 85",
+   "expected": {
+    "hb_g_dl": 11,
+    "bp_systolic": 130,
+    "bp_diastolic": 85
+   },
+   "output": "<start_function_call>call:record_checkup_results{bp_diastolic:85,bp_systolic:130,hb_g_dl:11.1}<end_function_call><start_function_response>",
+   "fg": {
+    "bp_systolic": 130,
+    "bp_diastolic": 85,
+    "hb_g_dl": 11.1
+   },
+   "rules": {
+    "bp_systolic": 130,
+    "bp_diastolic": 85,
+    "hb_g_dl": 11
+   },
+   "fgIssues": [
+    "wrong hb_g_dl: 11 -> 11.1"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "ANC-096",
+   "lang": "ta",
+   "transcript": "பணம் எதுவும் சேர்க்கல ஆம்புலன்ஸ் நம்பர் தெரியாது எங்க பிரசவம்னு இன்னும் முடிவு பண்ணல திட்டத்துல இன்னும் பதிவு பண்ணல",
+   "expected": {
+    "money_saved": "no",
+    "transport_ready": "no",
+    "birth_place_planned": "not_decided",
+    "benefit_registered": "no"
+   },
+   "output": "<start_function_call>call:record_birth_preparedness{benefit_registered:<escape>no<escape>,birth_place_planned:<escape>not_decided<escape>,money_saved:<escape>no<escape>,transport_ready:<escape>no<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "birth_place_planned": "not_decided",
+    "transport_ready": "no",
+    "money_saved": "no",
+    "benefit_registered": "no"
+   },
+   "rules": {
+    "birth_place_planned": "not_decided",
+    "transport_ready": "no",
+    "money_saved": "no",
+    "benefit_registered": "no"
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "ANC-097",
+   "lang": "ta",
+   "transcript": "காய்ச்சல் இல்ல தண்ணி கசியுது கடுமையான தலைவலி, கண் மங்கலா தெரியுது நல்லா இருக்காங்க",
+   "expected": {
+    "fever": "no",
+    "leaking_water": "yes",
+    "headache_vision": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{fever:<escape>no<escape>,headache_vision:<escape>yes<escape>,leaking_water:<escape>yes<escape>,very_pale:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "headache_vision": "yes",
+    "fever": "no",
+    "leaking_water": "yes"
+   },
+   "rules": {
+    "headache_vision": "yes",
+    "fever": "no",
+    "leaking_water": "yes"
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "ANC-099",
+   "lang": "ta",
+   "transcript": "பிபி 160 by 110 ஹீமோகுளோபின் பத்து புள்ளி அஞ்சு எடை 60 கிலோ",
+   "expected": {
+    "bp_systolic": 160,
+    "bp_diastolic": 110,
+    "hb_g_dl": 10.5,
+    "weight_kg": 60
+   },
+   "output": "<start_function_call>call:record_checkup_results{bp_diastolic:110,bp_systolic:160,hb_g_dl:10.5,weight_kg:60}<end_function_call><start_function_response>",
+   "fg": {
+    "weight_kg": 60,
+    "bp_systolic": 160,
+    "bp_diastolic": 110,
+    "hb_g_dl": 10.5
+   },
+   "rules": {
+    "weight_kg": 60,
+    "bp_systolic": 160,
+    "bp_diastolic": 110,
+    "hb_g_dl": 10.5
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "ANC-100",
+   "lang": "ta",
+   "transcript": "இரும்புச்சத்து மாத்திரை சாப்பிடல, இல்ல இல்ல, தினமும் இரும்புச்சத்து மாத்திரை சாப்பிடுறாங்க",
+   "expected": {
+    "ifa_daily": "yes"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{ifa_daily:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "ifa_daily": "yes"
+   },
+   "rules": {
+    "ifa_daily": "yes"
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  }
+ ]
+}

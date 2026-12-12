@@ -1,0 +1,403 @@
+{
+ "dtype": "fp32",
+ "prompt": "instructed",
+ "totals": {
+  "fg": {
+   "correct": 15,
+   "wrong": 2,
+   "flip": 1,
+   "missed": 10,
+   "invented": 0,
+   "said": 27,
+   "notSaid": 76
+  },
+  "rules": {
+   "correct": 27,
+   "wrong": 0,
+   "flip": 0,
+   "missed": 0,
+   "invented": 0,
+   "said": 27,
+   "notSaid": 76
+  }
+ },
+ "byLang": {
+  "kongu": {
+   "fg": {
+    "correct": 5,
+    "wrong": 0,
+    "flip": 0,
+    "missed": 3,
+    "invented": 0,
+    "said": 8,
+    "notSaid": 29
+   },
+   "rules": {
+    "correct": 8,
+    "wrong": 0,
+    "flip": 0,
+    "missed": 0,
+    "invented": 0,
+    "said": 8,
+    "notSaid": 29
+   },
+   "n": 5
+  },
+  "madurai": {
+   "fg": {
+    "correct": 4,
+    "wrong": 1,
+    "flip": 0,
+    "missed": 2,
+    "invented": 0,
+    "said": 7,
+    "notSaid": 27
+   },
+   "rules": {
+    "correct": 7,
+    "wrong": 0,
+    "flip": 0,
+    "missed": 0,
+    "invented": 0,
+    "said": 7,
+    "notSaid": 27
+   },
+   "n": 5
+  },
+  "tanglish": {
+   "fg": {
+    "correct": 6,
+    "wrong": 1,
+    "flip": 1,
+    "missed": 5,
+    "invented": 0,
+    "said": 12,
+    "notSaid": 20
+   },
+   "rules": {
+    "correct": 12,
+    "wrong": 0,
+    "flip": 0,
+    "missed": 0,
+    "invented": 0,
+    "said": 12,
+    "notSaid": 20
+   },
+   "n": 5
+  }
+ },
+ "byTag": {},
+ "rows": [
+  {
+   "id": "HK1",
+   "lang": "kongu",
+   "transcript": "கண்ணு மங்கலா தெரியுதுங்க, தல சுத்துதுங்க",
+   "expected": {
+    "headache_vision": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{headache_vision:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "headache_vision": "yes"
+   },
+   "rules": {
+    "headache_vision": "yes"
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "HK2",
+   "lang": "kongu",
+   "transcript": "ஜுரம் ஒண்ணும் இல்லீங்க, வீக்கமும் இல்லீங்க",
+   "expected": {
+    "fever": "no",
+    "swelling": "no"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>no<escape>,fits:<escape>no<escape>}<end_function_call><start_function_response>",
+   "fg": {},
+   "rules": {
+    "swelling": "no",
+    "fever": "no"
+   },
+   "fgIssues": [
+    "missed swelling=no",
+    "missed fever=no"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "HK3",
+   "lang": "kongu",
+   "transcript": "பரிசோதனைக்கு போனாங்கங்க, டிடி ஊசி ஒண்ணு போட்டாங்க",
+   "expected": {
+    "anc_checkup_done": "yes",
+    "td_dose": "td1"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{anc_checkup_done:<escape>yes<escape>,td_dose:<escape>td1<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "anc_checkup_done": "yes",
+    "td_dose": "td1"
+   },
+   "rules": {
+    "anc_checkup_done": "yes",
+    "td_dose": "td1"
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "HK4",
+   "lang": "kongu",
+   "transcript": "பணம் ஒண்ணும் சேக்கலீங்க, ஆம்புலன்ஸ் நம்பர் தெரியுமுங்க",
+   "expected": {
+    "money_saved": "no",
+    "transport_ready": "yes"
+   },
+   "output": "<start_function_call>call:record_birth_preparedness{money_saved:<escape>no<escape>,transport_ready:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "transport_ready": "yes",
+    "money_saved": "no"
+   },
+   "rules": {
+    "transport_ready": "yes",
+    "money_saved": "no"
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "HK5",
+   "lang": "kongu",
+   "transcript": "பனிக்குடம் உடைஞ்சுருச்சுங்க",
+   "expected": {
+    "leaking_water": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{swelling:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {},
+   "rules": {
+    "leaking_water": "yes"
+   },
+   "fgIssues": [
+    "missed leaking_water=yes"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "HM1",
+   "lang": "madurai",
+   "transcript": "மூச்சு இழுக்குதுப்பா, ரொம்ப சோர்வா இருக்கா",
+   "expected": {
+    "breathless": "yes"
+   },
+   "output": "<start_function_call>call:record_danger_signs{breathless:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "breathless": "yes"
+   },
+   "rules": {
+    "breathless": "yes"
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "HM2",
+   "lang": "madurai",
+   "transcript": "ரத்தம் கித்தம் ஒண்ணும் போகலப்பா",
+   "expected": {
+    "bleeding": "no"
+   },
+   "output": "<start_function_call>call:record_danger_signs{bleeding:<escape>no<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "bleeding": "no"
+   },
+   "rules": {
+    "bleeding": "no"
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "HM3",
+   "lang": "madurai",
+   "transcript": "புள்ள அசையலப்பா ரெண்டு நாளா",
+   "expected": {
+    "baby_moving": "no"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{baby_moving:<escape>no<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "baby_moving": "no"
+   },
+   "rules": {
+    "baby_moving": "no"
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "HM4",
+   "lang": "madurai",
+   "transcript": "எடை அம்பத்தஞ்சு கிலோ, பிபி நூத்தி முப்பது எம்பது",
+   "expected": {
+    "weight_kg": 55,
+    "bp_systolic": 130,
+    "bp_diastolic": 80
+   },
+   "output": "<start_function_call>call:record_checkup_results{weight_kg:58}<end_function_call><start_function_response>",
+   "fg": {
+    "weight_kg": 58
+   },
+   "rules": {
+    "weight_kg": 55,
+    "bp_systolic": 130,
+    "bp_diastolic": 80
+   },
+   "fgIssues": [
+    "wrong weight_kg: 55 -> 58",
+    "missed bp_systolic=130",
+    "missed bp_diastolic=80"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "HM5",
+   "lang": "madurai",
+   "transcript": "சாப்பாடு ரெண்டு வேளைதான் சாப்புடுறா",
+   "expected": {
+    "meals_per_day": 2
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{meals_per_day:2}<end_function_call><start_function_response>",
+   "fg": {
+    "meals_per_day": 2
+   },
+   "rules": {
+    "meals_per_day": 2
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "HT1",
+   "lang": "tanglish",
+   "transcript": "kann mangala theriyuthu, juram illa",
+   "expected": {
+    "headache_vision": "yes",
+    "fever": "no"
+   },
+   "output": "<start_function_call>call:record_danger_signs{}<end_function_call><start_function_response>",
+   "fg": {},
+   "rules": {
+    "headache_vision": "yes",
+    "fever": "no"
+   },
+   "fgIssues": [
+    "missed headache_vision=yes",
+    "missed fever=no"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "HT2",
+   "lang": "tanglish",
+   "transcript": "ratham varala, valippu varala",
+   "expected": {
+    "bleeding": "no",
+    "fits": "no"
+   },
+   "output": "<start_function_call>call:record_danger_signs{headache_vision:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {},
+   "rules": {
+    "bleeding": "no",
+    "fits": "no"
+   },
+   "fgIssues": [
+    "missed bleeding=no",
+    "missed fits=no"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "HT3",
+   "lang": "tanglish",
+   "transcript": "kuzhandhai asaivu nalla irukku, calcium tablet daily saapdranga",
+   "expected": {
+    "baby_moving": "yes",
+    "calcium_daily": "yes"
+   },
+   "output": "<start_function_call>call:record_pregnancy_care{calcium_daily:<escape>yes<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "calcium_daily": "yes"
+   },
+   "rules": {
+    "calcium_daily": "yes",
+    "baby_moving": "yes"
+   },
+   "fgIssues": [
+    "missed baby_moving=yes"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "HT4",
+   "lang": "tanglish",
+   "transcript": "delivery private hospital la, scheme la register pannala",
+   "expected": {
+    "birth_place_planned": "private",
+    "benefit_registered": "no"
+   },
+   "output": "<start_function_call>call:record_birth_preparedness{benefit_registered:<escape>yes<escape>,birth_place_planned:<escape>private<escape>}<end_function_call><start_function_response>",
+   "fg": {
+    "birth_place_planned": "private",
+    "benefit_registered": "yes"
+   },
+   "rules": {
+    "birth_place_planned": "private",
+    "benefit_registered": "no"
+   },
+   "fgIssues": [
+    "wrong benefit_registered: no -> yes"
+   ],
+   "rulesIssues": [],
+   "secs": 0
+  },
+  {
+   "id": "HT5",
+   "lang": "tanglish",
+   "transcript": "weight 61 kilo, Hb 8.9, BP 110 by 70",
+   "expected": {
+    "weight_kg": 61,
+    "hb_g_dl": 8.9,
+    "bp_systolic": 110,
+    "bp_diastolic": 70
+   },
+   "output": "<start_function_call>call:record_checkup_results{bp_diastolic:70,bp_systolic:110,hb_g_dl:8.9,weight_kg:61}<end_function_call><start_function_response>",
+   "fg": {
+    "weight_kg": 61,
+    "bp_systolic": 110,
+    "bp_diastolic": 70,
+    "hb_g_dl": 8.9
+   },
+   "rules": {
+    "weight_kg": 61,
+    "bp_systolic": 110,
+    "bp_diastolic": 70,
+    "hb_g_dl": 8.9
+   },
+   "fgIssues": [],
+   "rulesIssues": [],
+   "secs": 0
+  }
+ ]
+}

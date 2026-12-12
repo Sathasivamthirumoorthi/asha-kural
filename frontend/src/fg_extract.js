@@ -1,12 +1,15 @@
 // Offline gap-filler for the pregnancy (ANC) form: FunctionGemma 270M, fine-tuned on synthetic
-// English visit sentences (bench/finetune.py), running in the browser (Transformers.js, CPU). Weights
+// English, Tamil, mixed Tamil-English and dialect visit sentences (bench/finetune.py, run 2,
+// bench/README_tamil.md), running in the browser (Transformers.js, CPU). Weights
 // are stored as 16-bit floats and computed in 32-bit (570 MB); 8-bit quantization broke this model.
 //
 // Hybrid: the rule parser runs first and its answers always win. FunctionGemma only fills the fields
 // the rules left empty, every value it gives is shown as "check this", and a value is kept only when
 // a cue word of that field was actually said (blocks answers it makes up, see bench/README.md).
-// FunctionGemma reads English: Whisper translates the Tamil speech first.
-// The model is served from our own server (/models/asha/functiongemma-anc-ONNX/, not in git) and
+// It reads her words as Whisper wrote them, in English or Tamil: no translation step. In Tamil it
+// misreads some number words (BP, Hb, weight), so numbers from non-English text are dropped: the rules
+// read Tamil numbers instead.
+// The model is served from our own server (/models/asha/functiongemma-anc-ta-ONNX/, not in git) and
 // kept in the browser cache after the first download, so it works in airplane mode.
 
 import { looksTanglish } from "./rules_parser.js";
@@ -15,7 +18,7 @@ import { validateValue } from "./validation.js";
 // The weights are split in 3 files under 200 MB: Chromium will not keep one file over ~200 MB in
 // the Cache API, and then the model would not work offline (bench/README.md).
 export const FG_MODEL = {
-  id: "asha/functiongemma-anc-ONNX",
+  id: "asha/functiongemma-anc-ta-ONNX", // run 2 (English + Tamil); a new id so browsers fetch it again
   dtype: "q8", // file name only (model_quantized.onnx): weights are 16-bit, computed in 32-bit
   chunks: 3,
   files: ["onnx/model_quantized.onnx", "onnx/model_quantized.onnx_data", "onnx/model_quantized.onnx_data_1", "onnx/model_quantized.onnx_data_2"],
@@ -27,16 +30,21 @@ const LIB_URL = new URL("../vendor/transformers/transformers.min.js", import.met
 const ORT_PATH = new URL("../vendor/ort/", import.meta.url).href;
 const ON_KEY = "asha-kural-fg-on";
 const CACHE_NAME = "transformers-cache";
+const OLD_IDS = ["asha/functiongemma-anc-ONNX/"]; // run 1 (English only): removed from the cache once run 2 is in
+
+// Extra words that name a field, for the guard only (not given to the rules parser): the model
+// reads "வயிறு ரொம்ப வலிக்குது" (stomach hurts a lot) as abdominal pain, but no cue word matches it.
+const FG_EXTRA_CUES = { abdominal_pain: ["வயிறு", "வயித்து", "வயிற்று", "வவுறு", "வவுத்து"] };
 
 // ---------------------------------------------------------------- pure helpers (tested in Node)
 
 const norm = (s) => String(s ?? "").normalize("NFC").toLowerCase();
 
-/** Mostly English? FunctionGemma was trained on English only. */
+/** Mostly English? Numbers from FunctionGemma are only kept from English text. */
 export function isEnglish(text) {
   const letters = [...String(text)].filter((c) => /\p{L}/u.test(c));
   if (!letters.length) return false;
-  // Tanglish ("kaichal illa") is Tamil in English letters: the model was trained on English only.
+  // Tanglish ("kaichal illa") is Tamil in English letters: counted as Tamil.
   return letters.filter((c) => /[a-z]/i.test(c)).length / letters.length >= 0.8 && !looksTanglish(text);
 }
 
@@ -76,25 +84,27 @@ function normalise(field, v) {
  */
 export function cueSaid(field, transcript, fields = []) {
   const t = ` ${norm(transcript).replace(/[^\p{L}\p{M}\p{N}\s/-]/gu, " ")} `; // \p{M}: Tamil vowel signs
-  const cues = [...(field.voice_cues ?? []), ...(field.voice_options_alone ? field.options.flatMap((o) => o.voice_cues ?? []) : [])].map(norm).filter((c) => c.length >= 2);
+  const cues = [...(field.voice_cues ?? []), ...(FG_EXTRA_CUES[field.key] ?? []), ...(field.voice_options_alone ? field.options.flatMap((o) => o.voice_cues ?? []) : [])].map(norm).filter((c) => c.length >= 2);
   if (cues.some((c) => (/^[a-z0-9 -]+$/.test(c) ? t.includes(` ${c}`) : t.includes(c)))) return true;
   const first = field.voice_follows && fields.find((f) => f.key === field.voice_follows);
   return Boolean(first && cueSaid(first, transcript));
 }
 
 /**
- * Model output -> values for the fields of one section. Unknown keys, invalid values and values
- * whose field was never named are dropped (`dropped` says why, for the tools panel).
+ * Model output -> values for the fields of one section. Unknown keys, invalid values, values whose
+ * field was never named and numbers read from Tamil are dropped (`dropped` says why, for the tools panel).
  */
 export function readOutput(text, fields, transcript) {
   const raw = parseCalls(text);
   const values = {};
   const dropped = [];
+  const english = isEnglish(transcript);
   for (const f of fields) {
     if (!(f.key in raw)) continue;
     const v = normalise(f, raw[f.key]);
     if (v === null) continue;
     if (validateValue(f, v)) dropped.push(`${f.key}=${v} (not allowed)`);
+    else if (typeof v === "number" && !english) dropped.push(`${f.key}=${v} (number in Tamil: rules only)`);
     else if (!cueSaid(f, transcript, fields)) dropped.push(`${f.key}=${v} (not said)`);
     else values[f.key] = v;
   }
@@ -179,16 +189,28 @@ export async function loadFg(onProgress = () => {}) {
   } catch {
     /* not supported */
   }
-  return ask({ type: "load" }, onProgress);
+  const r = await ask({ type: "load" }, onProgress);
+  await dropOldModel();
+  return r;
+}
+
+/** Free the space of the run-1 model (English only, 570 MB) once the new one is loaded. */
+async function dropOldModel() {
+  try {
+    const cache = await caches.open(CACHE_NAME);
+    for (const req of await cache.keys()) if (OLD_IDS.some((id) => req.url.includes(`/models/${id}`))) await cache.delete(req);
+  } catch {
+    /* nothing to free */
+  }
 }
 
 /**
- * Fill the gaps of one ANC section. Returns {values, snippets, dropped, seconds, raw} or null when
- * the model is off, not downloaded, the section is not covered or the text is not English.
+ * Fill the gaps of one ANC section from her words (English, Tamil, mixed or Tanglish). Returns
+ * {values, snippets, dropped, seconds, raw} or null when the section is not covered or nothing was said.
  */
 export async function fgFillSection(sectionId, transcript, fields) {
   const tools = await loadTools();
-  if (!tools.tools[sectionId] || !isEnglish(transcript)) return null;
+  if (!tools.tools[sectionId] || !String(transcript ?? "").trim()) return null;
   const r = await ask({ type: "run", messages: promptMessages(tools, transcript), tools: tools.tools[sectionId] });
   const { values, dropped } = readOutput(r.text, fields, transcript);
   const snippets = Object.fromEntries(Object.keys(values).map((k) => [k, transcript.trim().slice(0, 120)]));
