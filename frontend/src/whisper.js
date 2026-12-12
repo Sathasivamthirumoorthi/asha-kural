@@ -268,7 +268,14 @@ export async function translateModel(used) {
   return backupModel();
 }
 
-/** A general (not Tamil-only) model already on this device, or null. */
+/** The light model offered as the extra download for English voice when the main model is Tamil-only. */
+export const ENGLISH_MODEL = "base";
+
+/** A general (not Tamil-only) model already on this device, or null: what English voice uses offline. */
+export async function englishModel() {
+  return otherModel();
+}
+
 async function otherModel() {
   for (const k of ["turbo", "small", "base"]) if (await isDownloaded(k)) return k;
   return null;

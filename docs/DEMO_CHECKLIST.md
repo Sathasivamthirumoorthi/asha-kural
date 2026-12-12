@@ -13,6 +13,8 @@ Do this the day before, on Wi-Fi, in the same Chrome profile you will demo with.
 ## 2. One-time downloads (Home → Offline voice)
 - **Offline voice:** Download. It should say **Tamil Whisper small (IIT Madras)** (best Tamil on every device).
   If it says turbo or small, the Tamil model folder is missing on the server.
+- **English voice (only if you will demo in English):** switch the app to English, then on Offline voice tap
+  **English voice without internet: download 80 MB**.
 - **Offline AI card (optional):** Download the AI (570 MB), then tick **Use it in pregnancy visits**. It only reads
   English (English voice mode or typed English); Tamil speech is filled by the rules. Before the demo the card
   must show **Load again** (not "Download"); if it shows "Download", a file is missing: download again on Wi-Fi.
