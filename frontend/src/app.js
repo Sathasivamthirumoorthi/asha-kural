@@ -35,7 +35,7 @@ const app = document.getElementById("app");
 // Testing tools (reset demo data, speech test, voice details) are hidden from the ASHA.
 // Turn on: tap the version line in "More" 5 times, or open the app with ?tools=1.
 const TOOLS_KEY = "asha-saathi-tools";
-const APP_VERSION = "1.14.4";
+const APP_VERSION = "1.14.5";
 function toolsOn() {
   try {
     if (new URLSearchParams(location.search).get("tools") === "1") localStorage.setItem(TOOLS_KEY, "1");
@@ -74,17 +74,39 @@ async function installApp() {
 }
 
 // Server speech-to-text settings from /api/health (null = use the phone's own speech).
-let SERVER_STT = null;
+// Remembered on the phone: an app opened with no signal still knows the server can listen once the
+// signal is back (else voice fell back to the phone's own speech, which says "needs internet").
+const STT_KEY = "asha-kural-server-stt";
+let SERVER_STT = (() => {
+  try {
+    return JSON.parse(localStorage.getItem(STT_KEY) ?? "null");
+  } catch {
+    return null;
+  }
+})();
 let EMERGENCY = "108";
 async function loadServerConfig() {
-  if (!navigator.onLine) return;
+  if (!navigator.onLine) return false;
   try {
     const r = await fetch("/api/health", { cache: "no-store" });
     const j = await r.json();
     SERVER_STT = j.stt && j.stt.provider !== "browser" ? j.stt : null;
     if (j.emergency_number) EMERGENCY = j.emergency_number;
+    try {
+      localStorage.setItem(STT_KEY, JSON.stringify(SERVER_STT));
+    } catch {
+      /* private mode */
+    }
+    return true;
   } catch {
-    /* offline or server down: keep the last known setting */
+    return false; // offline or server down: keep the last known setting
+  }
+}
+/** Signal back: the network is often not ready at once (Android), so try a few times. */
+async function reloadServerConfig() {
+  for (const wait of [0, 3000, 10000, 30000]) {
+    await new Promise((r) => setTimeout(r, wait));
+    if (await loadServerConfig()) return;
   }
 }
 const KEYBOARD_ERRORS = new Set(["network", "service-not-allowed", "language-not-supported", "unsupported", "not-allowed", "audio-capture"]);
@@ -2730,8 +2752,8 @@ function showNet() {
 async function main() {
   applyLang(); // before the first screen, so English mode never flashes Tamil
   addEventListener("online", showNet);
-  addEventListener("online", loadServerConfig);
-  loadServerConfig();
+  addEventListener("online", reloadServerConfig);
+  reloadServerConfig();
   addEventListener("offline", showNet);
   showNet();
   try {
