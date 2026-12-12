@@ -284,6 +284,8 @@ export function tokenize(text) {
       if (it.type === "word" && cur && (it.w === "and" || it.w === "a")) {
         const after = items.slice(i + 1).find((x) => !(x.type === "word" && (x.w === "and" || x.w === "a")));
         if (after?.type === "morph" && after.kind === "half") continue;
+        // "one hundred and forty" = 140
+        if (it.w === "and" && after?.type === "morph" && after.kind === "n" && cur.last >= 100 && after.v < cur.last) continue;
       }
       flush();
       out.push(it);
@@ -353,6 +355,15 @@ export function tokenize(text) {
       }
       continue;
     }
+    // English spoken shorthand for hundreds: "one forty" = 140, "one twenty five" = 125 (BP is said so).
+    // Only English words: Tamil numbers are said in full.
+    const en = Object.hasOwn(ENGLISH, it.text ?? "");
+    if (en && cur?.en && cur.v === cur.last && Number.isInteger(cur.v) && cur.v >= 1 && cur.v <= 9 && Number.isInteger(v) && v >= 10 && v < 100) {
+      cur.v = cur.v * 100 + v;
+      cur.last = v;
+      cur.end = it.end;
+      continue;
+    }
     // plain numbers, combining forms, emphatic forms
     if (cur && !cur.emph && Number.isInteger(cur.v) && v < place(cur.last)) {
       cur.v += v;
@@ -360,7 +371,7 @@ export function tokenize(text) {
       cur.end = it.end;
     } else {
       flush();
-      cur = { v, start: it.start, end: it.end, last: v };
+      cur = { v, start: it.start, end: it.end, last: v, en };
     }
     cur.emph = kind === "emph";
   }

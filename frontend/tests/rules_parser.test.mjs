@@ -138,3 +138,16 @@ test("ANC: choices and Tamil / mixed answers", () => {
   assert.equal(parseSection("iron tablet பத்தி சரியா தெரியல", ancSection("A")).values.ifa_daily, "unknown");
   assert.equal(parseSection("வயிறு ரொம்ப வலிக்குது", ancSection("B")).values.abdominal_pain, "yes");
 });
+
+test("English spoken BP: 'one forty by ninety' is 140/90, not 90", async () => {
+  const { sectionFields } = await import("../../bench/anc_tools.mjs");
+  const C = sectionFields("C");
+  const v = (t) => parseSection(t, C).values;
+  assert.equal(v("BP one forty by ninety").bp_systolic, 140);
+  assert.equal(v("BP one forty by ninety").bp_diastolic, 90);
+  assert.equal(v("BP one hundred and forty by ninety").bp_systolic, 140);
+  assert.equal(v("bp one twenty five over eighty five").bp_systolic, 125);
+  assert.deepEqual(numbersIn("twenty one"), [21]);
+  assert.deepEqual(numbersIn("two and a half"), [2.5]);
+  assert.deepEqual(numbersIn("onnu pathu"), [1, 10]); // Tanglish: not shorthand
+});
