@@ -12,6 +12,7 @@ import { ANNEX_1A, DISCHARGE_ROW, PROFILE_FIELDS, SCHEDULE_FIELDS, blankCard, ca
 import { extractField, extractSection } from "./extract_client.js";
 import { numbersIn, parseSection } from "./rules_parser.js";
 import { parseVisit } from "./whole_visit.js";
+import { clearCrumbs, crumb, readCrumbs, startCrumbs } from "./crumbs.js";
 import { checkDanger } from "./danger_rules.js";
 import { h, micIcon, renderField, renderSection } from "./form_renderer.js";
 import { buildPdfForBaby, canvasTextImage, loadPdfLib } from "./pdf_fill.js";
@@ -35,7 +36,7 @@ const app = document.getElementById("app");
 // Testing tools (reset demo data, speech test, voice details) are hidden from the ASHA.
 // Turn on: tap the version line in "More" 5 times, or open the app with ?tools=1.
 const TOOLS_KEY = "asha-saathi-tools";
-const APP_VERSION = "1.14.5";
+const APP_VERSION = "1.14.6";
 function toolsOn() {
   try {
     if (new URLSearchParams(location.search).get("tools") === "1") localStorage.setItem(TOOLS_KEY, "1");
@@ -688,12 +689,17 @@ function openVoicePanel({ title, subtitle, example = null, onTranscript }) {
   const useServer = !onDevice && Boolean(SERVER_STT) && navigator.onLine && recordingSupported();
   const useRecorder = onDevice || useServer;
   let asr = onDevice ? `whisper-on-device:${ON_DEVICE.model}` : useServer ? `${SERVER_STT.provider}:${SERVER_STT.model}` : `web-speech:${lang}`;
-  if (onDevice) loadWhisper(ON_DEVICE.model).catch(() => {}); // warm up while she speaks
+  crumb("voice panel open", `${asr} · ${lang}`);
+  if (onDevice) {
+    crumb("voice model loading", ON_DEVICE.model);
+    loadWhisper(ON_DEVICE.model).then(() => crumb("voice model loaded", ON_DEVICE.model)).catch((e) => crumb("voice model failed", e.message)); // warm up while she speaks
+  }
   const fmtSecs = (s) => `0:${String(s).padStart(2, "0")}`;
   const makeRecorder = () =>
     createRecorder({
       maxSeconds: SERVER_STT?.max_seconds ?? 28,
       onStart: (stream) => {
+        crumb("recording started");
         setState("listen", `பேசுங்கள் · Listening (${LANG_NAME[lang] ?? lang})… tap the mic when done`);
         statusEl.textContent = "";
         startMeter(stream);
@@ -702,10 +708,12 @@ function openVoicePanel({ title, subtitle, example = null, onTranscript }) {
         timerEl.textContent = `${fmtSecs(s)} / ${fmtSecs(SERVER_STT?.max_seconds ?? 28)}`;
       },
       onError: (msg) => {
+        crumb("recording error", msg);
         stopMeter();
         keyboardMode(msg);
       },
       onStop: async (blob) => {
+        crumb("recording stopped", `${Math.round((blob?.size ?? 0) / 1024)} KB`);
         stopMeter();
         panel.classList.remove("listening");
         stopBtn.hidden = true;
@@ -715,19 +723,26 @@ function openVoicePanel({ title, subtitle, example = null, onTranscript }) {
           let text;
           if (onDevice) {
             const audio = await toMono16k(blob);
+            crumb("on-phone voice: writing", `${ON_DEVICE.model} · ${(audio.length / 16000).toFixed(1)} s`);
             const r = await transcribeOnDevice(audio, { lang, model: ON_DEVICE.model });
+            crumb("on-phone voice: done", `${r.model} · ${r.seconds?.toFixed?.(1) ?? "?"} s`);
             text = r.text;
             asr = `whisper-on-device:${r.model}`;
             if (r.fellBack) refreshOnDevice(); // the next clip goes straight to the backup model
           }
           else {
             try {
+              crumb("server voice: sending");
               text = await transcribeOnServer(blob, { lang });
+              crumb("server voice: done", `${text?.length ?? 0} letters`);
             } catch (err) {
+              crumb("server voice failed", err.message);
               // Server busy, rate-limited or asleep: use the same clip on the phone if the model is here.
               if (!ON_DEVICE.ready) throw err;
               statusEl.textContent = "Server slow · writing it down on this phone instead…";
+              crumb("on-phone voice: writing (server failed)", ON_DEVICE.model);
               text = (await transcribeOnDevice(await toMono16k(blob), { lang, model: ON_DEVICE.model })).text;
+              crumb("on-phone voice: done");
               asr = `whisper-on-device:${ON_DEVICE.model}`;
             }
           }
@@ -742,6 +757,7 @@ function openVoicePanel({ title, subtitle, example = null, onTranscript }) {
             statusEl.textContent = "";
           }
         } catch (err) {
+          crumb("voice failed", err.message);
           if (panel.isConnected) keyboardMode(`Voice could not be written down this time.${toolsOn() ? ` (${onDevice ? "on-device" : "server"}: ${err.message})` : ""}`);
         }
       },
@@ -798,6 +814,7 @@ function openVoicePanel({ title, subtitle, example = null, onTranscript }) {
   // (Gboard has offline Tamil), and the rule parser fills the form on the phone.
   let kb = false;
   function keyboardMode(reason) {
+    crumb("keyboard mode", reason ?? "");
     stopMeter();
     panel.dataset.state = "keyboard";
     kb = true;
@@ -865,6 +882,7 @@ function openVoicePanel({ title, subtitle, example = null, onTranscript }) {
     }
     if (kb) asr = "keyboard";
     close();
+    crumb("fill form", `${transcript.length} letters`);
     onTranscript(transcript, { lang, asr });
   };
   if (useRecorder) startRecording();
@@ -1502,6 +1520,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
       toast(applied.length ? `${L(field.label_ta, field.label_en)}: ${fmtValue(field.key)}` : `Not understood: “${transcript}”. Tap an answer instead.`);
       return;
     }
+    crumb("filling section", section.id);
     const { rules, final } = extractSection(section.id, transcript, section.fields, { templateId: template.template_id });
     const first = applyExtraction(rules);
     entry.engine = "rules";
@@ -1510,6 +1529,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
     flash(first);
     toast(first.length ? `Filled ${first.length}: ${first.map(fmtValue).join(", ")}` : "Checking with the AI model…");
     const merged = await final;
+    crumb("section filled", `${merged.engine}${merged.fallback ? ` · ${merged.fallback}` : ""}`);
     unloadFg(); // free its ~3.5 GB at once; it reloads from storage next time
     entry.engine = merged.engine;
     entry.model = merged.model ?? null;
@@ -1548,7 +1568,9 @@ async function renderVisit(id, day, { edit = false } = {}) {
     const entry = { at: new Date().toISOString(), lang, asr, transcript, section: "all", field: null, engine: "rules" };
     state.capture.push(entry);
     const sections = voiceSections();
+    crumb("filling whole visit", `${transcript.length} letters`);
     const r = parseVisit(transcript, sections);
+    crumb("whole visit: rules done", `${Object.keys(r.values).length} answers`);
     const first = applyExtraction(r, { keepManual: true });
     save();
     draw();
@@ -1566,6 +1588,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
       if (merged.engine !== "rules") entry.engine = merged.engine;
     }
     unloadFg(); // free the offline AI's memory once every section is done
+    crumb("whole visit: done", `${entry.engine}`);
     save();
     if (extra.length) {
       draw();
@@ -2570,6 +2593,7 @@ async function renderVoiceSetup() {
     englishVoiceCard(),
     check,
     await fgCard(),
+    problemLog(),
     h("p", { class: "muted small" }, "What you say stays on this phone in this mode."),
     tools
       ? h(
@@ -2588,6 +2612,21 @@ async function renderVoiceSetup() {
           ON_DEVICE.ready ? null : h("p", {}, testBtn),
         )
       : null,
+  );
+}
+
+/** The breadcrumb log (crumbs.js): the last steps before a crash, newest first. Steps only, never her words. */
+function problemLog() {
+  const list = readCrumbs();
+  const lines = list.slice().reverse().map((c) => `${new Date(c.t).toLocaleTimeString("en-GB")}  ${c.step}${c.detail ? ` · ${c.detail}` : ""}${c.mem != null ? ` · ${c.mem} MB` : ""}${c.online ? "" : " · offline"}`);
+  const pre = h("pre", { class: "small problem-log" }, lines.join("\n") || "Nothing yet.");
+  return h(
+    "details",
+    { class: "card" },
+    h("summary", {}, h("strong", {}, "Problem log"), " · ", h("span", { class: "muted" }, "for support")),
+    h("p", { class: "muted small" }, "If the app closed or hung, the first line below is the last thing it did. Take a screenshot and send it."),
+    pre,
+    h("button", { class: "link", type: "button", onclick: () => { clearCrumbs(); pre.textContent = "Cleared."; } }, "Clear log"),
   );
 }
 
@@ -2725,6 +2764,7 @@ async function fgCard() {
 async function route() {
   const [path, query = ""] = location.hash.replace(/^#/, "").split("?");
   const parts = path.split("/").filter(Boolean);
+  crumb("screen", `#/${parts.slice(0, 1).join("/")}`); // the screen only: no ids
   window.scrollTo(0, 0);
   if (!currentUser()) return renderLogin();
   try {
@@ -2750,6 +2790,7 @@ function showNet() {
 }
 
 async function main() {
+  startCrumbs(APP_VERSION);
   applyLang(); // before the first screen, so English mode never flashes Tamil
   addEventListener("online", showNet);
   addEventListener("online", reloadServerConfig);

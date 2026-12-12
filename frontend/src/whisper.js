@@ -94,7 +94,9 @@ export async function deviceInfo() {
   const mobile = navigator.userAgentData?.mobile ?? /Android|iPhone|iPad/i.test(navigator.userAgent);
   const info = { webgpu: false, f16: false, memoryGB: navigator.deviceMemory ?? null, mobile, cores: navigator.hardwareConcurrency ?? null, isolated: Boolean(globalThis.crossOriginIsolated) };
   try {
-    const adapter = navigator.gpu && (await navigator.gpu.requestAdapter());
+    // Phones never use the GPU model, and asking a phone's GPU (WebGPU) can hang or crash Chrome on
+    // some Samsung phones: ask only on computers.
+    const adapter = !mobile && navigator.gpu && (await navigator.gpu.requestAdapter());
     if (adapter) {
       info.webgpu = true;
       info.f16 = adapter.features.has("shader-f16");

@@ -392,3 +392,4 @@ html[data-lang="en"] .step-card h2.step-q .en { font-size: 26px; color: var(--fg
 
 /* Whole-visit voice: the big mic at the top of the visit */
 .speak-section.speak-visit { padding: 14px 16px; margin: 8px 0 12px; font-size: 1.05rem; box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+.problem-log { white-space: pre-wrap; max-height: 320px; overflow: auto; font-size: .78rem; }

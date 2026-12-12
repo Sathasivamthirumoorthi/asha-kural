@@ -9,6 +9,7 @@
 import { FG_TEMPLATE, fgEnabled, fgFillSection } from "./fg_extract.js";
 import { parseField, parseSection } from "./rules_parser.js";
 import { unloadWhisper } from "./whisper.js";
+import { crumb } from "./crumbs.js";
 
 
 /**
@@ -69,7 +70,9 @@ export function extractSection(sectionId, transcript, fields, { timeoutMs = 2000
       if (!gaps) return { ...mergeResults(rules, null, usable), fallback: "offline" };
       try {
         unloadWhisper(); // free the voice model first: both together crash a phone tab
+        crumb("offline AI: running", sectionId);
         const fg = await fgFillSection(sectionId, transcript, usable);
+        crumb("offline AI: done", sectionId);
         if (fg) return { ...mergeResults(rules, fg, usable), engine: "rules+functiongemma", model: "functiongemma-270m-anc-ta", fg_seconds: fg.seconds, fg_dropped: fg.dropped };
         return { ...mergeResults(rules, null, usable), fallback: "offline; functiongemma: section not covered" };
       } catch (err) {
