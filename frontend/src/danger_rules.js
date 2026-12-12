@@ -22,16 +22,17 @@ function compare(op, a, b) {
 /**
  * @param template the HBNC template
  * @param values current visit values
- * @param ctx { visitDay, previousVisits: [{visit_day, values}] sorted by day (earlier visits only) }
+ * @param ctx { visitDay, previousVisits: [{visit_day, values}] sorted by day (earlier visits only),
+ *   week: weeks of pregnancy on the visit date (ANC; hides `shown_from_week` fields before it) }
  * @returns { matches: [{id, kind, text, page, fields}], notChecked: [{key, label_en, label_ta, unknown}] }
  */
-export function checkDanger(template, values, { visitDay, previousVisits = [] } = {}) {
+export function checkDanger(template, values, { visitDay, previousVisits = [], week } = {}) {
   const fields = Object.fromEntries(template.sections.flatMap((s) => s.fields.map((f) => [f.key, f])));
   const previous = previousVisits.filter((v) => v.visit_day < visitDay).at(-1) ?? null;
   const matches = [];
   const notChecked = new Map();
 
-  const visible = (key) => fields[key] && isVisible(fields[key], values);
+  const visible = (key) => fields[key] && isVisible(fields[key], values, { week });
   const needs = (key) => {
     if (!visible(key)) return false; // e.g. baby questions after a newborn death
     if (!answered(values[key])) {

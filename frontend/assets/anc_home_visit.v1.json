@@ -370,6 +370,7 @@
         {
           "key": "baby_moving",
           "type": "yes_no",
+          "shown_from_week": 20,
           "label_en": "Baby moving as usual? (after 5 months)",
           "label_ta": "குழந்தை வழக்கம் போல் அசைகிறதா? (5 மாதத்திற்கு பிறகு)",
           "voice_cues": [

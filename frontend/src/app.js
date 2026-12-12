@@ -34,7 +34,7 @@ const app = document.getElementById("app");
 // Testing tools (reset demo data, speech test, voice details) are hidden from the ASHA.
 // Turn on: tap the version line in "More" 5 times, or open the app with ?tools=1.
 const TOOLS_KEY = "asha-saathi-tools";
-const APP_VERSION = "1.13.1";
+const APP_VERSION = "1.13.2";
 function toolsOn() {
   try {
     if (new URLSearchParams(location.search).get("tools") === "1") localStorage.setItem(TOOLS_KEY, "1");
@@ -1402,6 +1402,10 @@ async function renderVisit(id, day, { edit = false } = {}) {
     fieldStatus: { ...(draft?.field_status ?? {}) },
     snippets: { ...(draft?.snippets ?? {}) },
     capture: [...(draft?.capture ?? [])], // one entry per voice capture: transcript, engine, model
+    // Visit context for isVisible: weeks of pregnancy on the visit date (ANC `shown_from_week`).
+    get ctx() {
+      return isAnc(b) && b.lmp_date ? { week: pregnancyWeek(b.lmp_date, this.values.visit_date ?? today) } : {};
+    },
   };
   state.values.visit_date ??= today;
   state.values.asha_name ??= b.asha_name ?? null;
@@ -1520,12 +1524,12 @@ async function renderVisit(id, day, { edit = false } = {}) {
 
   // ---- danger signs (plain code, form wording) ----
   const previousVisits = [...latest.values()].filter((v) => v.visit_day < day).sort((a, b) => a.visit_day - b.visit_day);
-  const danger = () => checkDanger(template, state.values, { visitDay: day, previousVisits });
+  const danger = () => checkDanger(template, state.values, { visitDay: day, previousVisits, week: state.ctx.week });
   const dangerEl = h("div", {});
   const updateDanger = () => dangerEl.replaceChildren(renderDangerPanel(danger(), { compact: true }));
 
   function updateProgress() {
-    const visible = Object.values(FIELDS).filter((f) => !f.auto && isVisible(f, state.values));
+    const visible = Object.values(FIELDS).filter((f) => !f.auto && isVisible(f, state.values, state.ctx));
     const filled = visible.filter((f) => state.values[f.key] !== null && state.values[f.key] !== undefined).length;
     progress.textContent = `${filled} of ${visible.length} filled`;
     updateDanger();
@@ -1537,7 +1541,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
     const y = window.scrollY;
     sectionsEl.replaceChildren(
       ...template.sections
-        .filter((s) => s.fields.some((f) => !f.auto && isVisible(f, state.values)))
+        .filter((s) => s.fields.some((f) => !f.auto && isVisible(f, state.values, state.ctx)))
         .map((s) => renderSection(s, state, onChange, { ...voice, ...extras })),
     );
     updateProgress();
@@ -1545,7 +1549,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
   }
 
   // Values that are saved: hidden fields dropped (e.g. death details when the baby is alive).
-  const visibleValues = () => Object.fromEntries(Object.entries(state.values).filter(([k]) => isVisible(FIELDS[k], state.values)));
+  const visibleValues = () => Object.fromEntries(Object.entries(state.values).filter(([k]) => isVisible(FIELDS[k], state.values, state.ctx)));
 
   // ---- review: follow-ups, danger signs, Section D, counselling, answers, confirm ----
   state.counselling = new Set(draft?.counselling_given ?? []);
@@ -1554,7 +1558,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
     const values = visibleValues();
     const errors = validateValues(Object.fromEntries(Object.entries(values).filter(([, v]) => v !== null)), FIELDS);
     const result = danger();
-    const empty = Object.values(FIELDS).filter((f) => !f.worker_only && !f.auto && isVisible(f, state.values) && state.values[f.key] === null);
+    const empty = Object.values(FIELDS).filter((f) => !f.worker_only && !f.auto && isVisible(f, state.values, state.ctx) && state.values[f.key] === null);
     const sectionD = template.sections.find((s) => s.referral) ?? template.sections.find((s) => s.id === "D");
     const reviewChange = (k, v, o) => {
       onChange(k, v, o);
@@ -1621,7 +1625,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
       { class: "card" },
       h("h3", {}, h("span", { class: "ta" }, "பதில்கள்"), h("span", { class: "en" }, "Answers (tap to change)")),
       template.sections.map((s) => {
-        const rows = s.fields.filter((f) => !f.auto && isVisible(f, values) && values[f.key] !== null && values[f.key] !== undefined);
+        const rows = s.fields.filter((f) => !f.auto && isVisible(f, values, state.ctx) && values[f.key] !== null && values[f.key] !== undefined);
         if (!rows.length) return null;
         return h(
           "div",
@@ -1713,7 +1717,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
   }
 
   function showSteps() {
-    const steps = stepFields(template, state.values);
+    const steps = stepFields(template, state.values, state.ctx);
     if (!steps.length) return showReview();
     const i = stepIndex(steps, state.values, stepKey);
     const f = steps[i];
@@ -1721,7 +1725,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
     const last = i === steps.length - 1;
     // Move from this question; the list is read again because answers can add or remove questions.
     const move = (delta) => {
-      const now = stepFields(template, state.values);
+      const now = stepFields(template, state.values, state.ctx);
       const at = now.findIndex((x) => x.key === f.key);
       const to = (at < 0 ? i : at) + delta;
       if (to >= now.length) return showReview();
@@ -1774,7 +1778,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
   }
 
   function backToForm(key) {
-    if (mode === "steps" && (!key || stepFields(template, state.values).some((f) => f.key === key))) {
+    if (mode === "steps" && (!key || stepFields(template, state.values, state.ctx).some((f) => f.key === key))) {
       if (key) stepKey = key;
       return showSteps();
     }

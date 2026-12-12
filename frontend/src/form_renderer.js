@@ -178,7 +178,7 @@ export function renderField(field, state, onChange, voice) {
 
 /** voice = { onSpeakSection(section), onSpeakField(field) } or undefined. */
 export function renderSection(section, state, onChange, voice) {
-  const visible = section.fields.filter((f) => isVisible(f, state.values) && !f.auto);
+  const visible = section.fields.filter((f) => isVisible(f, state.values, state.ctx) && !f.auto);
   const filled = visible.filter((f) => state.values[f.key] !== null && state.values[f.key] !== undefined).length;
   return h(
     "section",
