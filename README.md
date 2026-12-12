@@ -23,7 +23,7 @@ Writing slows the visit, answers get skipped, and danger signs are missed or rep
 | | |
 | --- | --- |
 | 🎤 **Speak, don't write** | Tap "Speak this section" and talk naturally: *"குழந்தை எடை இரண்டரை கிலோ, காய்ச்சல் இல்லை"*. A live waveform shows it is listening; the words appear and the answers fill in. Tap answers or type any time. |
-| 📶 **Works with no signal** | The whole app runs from the phone. Offline voice: Whisper runs on the phone after a one-time download. Visits wait on the phone and send themselves when signal returns. |
+| 📶 **Works with no signal** | The whole app runs from the phone. Offline voice: a Tamil speech model (IIT Madras Tamil Whisper) runs on the phone after a one-time download; an optional offline AI fills gaps in the pregnancy form. Visits wait on the phone and send themselves when signal returns. |
 | ⚠ **Danger signs, in the form's words** | Answers are checked against the form's own rules in plain code (not AI). A matching sign shows the official wording ("refer to SNCU…") and a 📞 108 button. The ASHA decides; the app never refers on its own. |
 | 📄 **The real official form** | The filled MoHFW HBNC form (Annexure 1a card + 1b + 1c, 7 pages, Tamil printed correctly) is made on the phone, ready to show or share. |
 | 👶 **New birth** | Opens the mother-and-baby card (Annexure 1a) by hand or by voice; the visit days are planned automatically. |
@@ -48,8 +48,9 @@ Writing slows the visit, answers get skipped, and danger signs are missed or rep
 8. Second form: on Home tap the form name → **Pregnancy check-ups (ANC)**. Four synthetic pregnant
    women appear; **Saranya · ANC 3** shows last visit's low Hb; say *"முகம் வீக்கம் இருக்கு"* (swelling)
    to see a refer sign.
-9. Offline: **More → Offline voice → Download** (about 250 MB, Wi-Fi), then turn on airplane mode
-   and repeat step 3. The voice is written down on the phone.
+9. Offline: **More → Offline voice → Download** (293 MB, Wi-Fi), then turn on airplane mode
+   and repeat step 3. The voice is written down on the phone. Optional on the same screen: the offline AI
+   for the pregnancy form (570 MB) and, in English mode, the English voice (80 MB).
 
 ## Run it locally with Docker
 
@@ -82,10 +83,11 @@ Demo PINs: ASHA **1111**, ANM **1234**. Stop with `Ctrl+C`; data stays in the `d
  Phone (PWA, works offline)                                   Server (FastAPI, Docker)
  ─────────────────────────────────────────────                ─────────────────────────────
   speak ──► speech-to-text ─┬─ online:  ───────────────────►  /api/transcribe ─► Groq Whisper (or Sarvam)
-                            ├─ offline: Whisper on the phone (Transformers.js + ONNX Runtime, in a worker)
+                            ├─ offline: Tamil Whisper on the phone (Transformers.js + ONNX Runtime, in a worker)
                             └─ fallback: Chrome speech / keyboard mic
   text ──► rule parser (Tamil + English numbers, yes/no, cue words)   ◄── main path, offline
-       └─► online, only for gaps ──────────────────────────►  /api/extract ─► LLM (gpt-oss-120b on Groq)
+       ├─► online, only for gaps ──────────────────────────►  /api/extract ─► LLM (gpt-oss-120b on Groq)
+       └─► offline, only for gaps (pregnancy form, optional): FunctionGemma 270M on the phone
   answers ─► danger rules (plain code, form wording) ─► review ─► confirm
   confirm ─► official PDF filled on the phone (pdf-lib; Tamil drawn by the browser)
   saved in IndexedDB ─► sync when online (idempotent, phone UUIDs) ─►  /api/visits ─► SQLite or Postgres
@@ -99,13 +101,29 @@ Demo PINs: ASHA **1111**, ANM **1234**. Stop with `Ctrl+C`; data stays in the `d
   `null` (not said) is never turned into "no". Danger signs are plain code with the form's own wording. Section D (referral) is the ASHA's own decision, never filled by voice.
 - **Offline first.** A service worker caches the app; visits, drafts and PDFs live in IndexedDB until they are sent; every upload is idempotent, so a retry never duplicates.
 
+## Offline models (downloaded once, then on the phone)
+
+| Model | Size | What it does | Where it comes from |
+| --- | --- | --- | --- |
+| Tamil Whisper small, 8-bit ONNX | 293 MB | Tamil and mixed Tamil-English speech → Tamil text, on the phone's CPU | [Sathasivam16/whisper-tamil-small-ONNX](https://huggingface.co/Sathasivam16/whisper-tamil-small-ONNX): our conversion of [vasista22/whisper-tamil-small](https://huggingface.co/vasista22/whisper-tamil-small) (Speech Lab, IIT Madras; Bhashini; Apache-2.0) |
+| Whisper base, 8-bit | 80 MB | English speech, only if she works in English (optional) | [onnx-community/whisper-base](https://huggingface.co/onnx-community/whisper-base) |
+| FunctionGemma 270M, fine-tuned | 570 MB | Fills answers the rules missed in the pregnancy form, each marked "check this" (optional) | [Sathasivam16/functiongemma-anc-ta-ONNX](https://huggingface.co/Sathasivam16/functiongemma-anc-ta-ONNX): our fine-tune on synthetic data; Gemma Terms of Use |
+
+- The browser stores them in its Cache storage and is asked to keep them, so they work in airplane mode.
+  The app is served by our server; the models come from Hugging Face (a copy in `MODELS_DIR` is used first).
+- Why the Tamil model: on 84 held-out synthetic Tamil clips, the rules filled 72% of answers from its text,
+  against 41% from the general Whisper small; on 20 clips it also beat Whisper large-v3-turbo (63% vs 44%).
+  Scores, conversion steps and the fine-tune: [bench/README.md](bench/README.md).
+
 ## Tests
 
 | | Command | Result |
 | --- | --- | --- |
-| Server (pytest, SQLite; also runs on Postgres with `TEST_DATABASE_URL`) | `cd backend && python -m pytest -q` | 30 passed |
-| Phone code (Node test runner) | `node --test "frontend/tests/*.test.mjs"` | 68 passed |
-| Answer extraction (rule parser on Tamil/English transcripts) | `node scripts/eval_extraction.mjs` | 45/45 answers, 0 wrongly filled |
+| Server (pytest, SQLite; also runs on Postgres with `TEST_DATABASE_URL`) | `cd backend && python -m pytest -q` | 36 passed |
+| Phone code (Node test runner) | `node --test "frontend/tests/*.test.mjs"` | 111 passed |
+| Answer extraction, newborn form (rule parser on Tamil/English transcripts) | `node scripts/eval_extraction.mjs` | 45/45 answers, 0 wrongly filled |
+| Answer extraction, pregnancy form (100 held-out transcripts) | `node bench/rules_eval.mjs` | 271/271 answers, 0 wrongly filled |
+| Dialects: Kongu, Madurai, Tanglish (written) | `node bench/dialect_eval.mjs` (`--holdout`) | 57/57 (27/27 held out) |
 
 Python setup: `python -m venv .venv`, then `.venv/bin/pip install -r backend/requirements-dev.txt`
 (Windows: `.venv\Scripts\pip ...`). Node 20+.
@@ -124,7 +142,7 @@ put your own in `.env` (see [`.env.example`](.env.example)). Never commit `.env`
 | `AUTH_SECRET` | empty | Signs login tokens; empty = a random secret kept in the database. |
 | `APP_PORT` | `8000` | Port on your computer. |
 | `DATABASE_URL` | empty | Postgres instead of SQLite (used on Render). |
-| `MODELS_DIR` | empty | Folder of offline-voice model files to serve at `/models/`; empty = phones download them from Hugging Face. |
+| `MODELS_DIR` | `./models` | Optional local copy of the offline models, served at `/models/` and used before Hugging Face (faster on a demo laptop). Layout: `<MODELS_DIR>/Sathasivam16/whisper-tamil-small-ONNX/`, `<MODELS_DIR>/Sathasivam16/functiongemma-anc-ta-ONNX/`. Empty folder = phones download from Hugging Face. |
 
 ## Deploy
 
@@ -144,18 +162,24 @@ frontend/          PWA: plain ES modules, no build step
   assets/          hbnc_home_visit.v1.json (template), forms.json, blank official forms PDF, demo mothers
   src/app.js       screens          rules_parser.js  Tamil/English answer parser   danger_rules.js
   src/voice.js     recording + live waveform     whisper.js / whisper_worker.js  offline Whisper
+  src/fg_extract.js / fg_worker.js  offline AI (FunctionGemma) for the pregnancy form
+  assets/anc_home_visit.v1.json  pregnancy (ANC) form template
   src/pdf_fill.js  official PDF     sync.js  sending     store.js  IndexedDB     i18n.js  language
   src/beneficiary.js / card_voice.js  new birth card     sw.js  offline cache
 scripts/           eval_extraction.mjs, sample_pdf.mjs, make_blank_forms.py, measure_layout.py
+bench/             pregnancy-form, dialect and voice evaluations; FunctionGemma fine-tune (README.md)
 docs/              PLAN.md (scope), ANALYSIS.md (findings, numbers), DEPLOY.md, source guidelines
 ```
 
 ## Limitations (honest)
 
 - Synthetic data only; not tested with ASHA workers yet. Tamil labels need review by a native speaker.
-- Offline voice on phones uses Whisper small (about 250 MB, CPU): it works without signal but needs more corrections than the online voice, and takes several seconds per clip.
-  The large model stopped mid-run on a Samsung S23's GPU, so phones use the CPU model.
-- One form (HBNC) and two languages today; Hindi and other forms need their template and word lists.
+- Offline voice (Tamil Whisper on the phone's CPU) takes about 8–17 s per sentence and still mishears some words,
+  most in Madurai speech (29% of answers in our synthetic test, against 77% for standard Tamil): she can correct the words before "Fill form".
+  All voice tests so far use synthetic (text-to-speech) clips, not real ASHA recordings.
+- The offline AI sometimes guesses wrong; its answers are always marked "check this". Numbers from Tamil speech are left to the rules.
+- Offline English voice needs its own 80 MB download; the Tamil model writes English words in Tamil letters.
+- Two forms (newborn HBNC, pregnancy ANC) and two languages today; Hindi and other forms need their template and word lists.
 - The free live server sleeps when idle (about a minute to wake), and its free database is deleted after 30 days.
 
 ## Source

@@ -12,8 +12,9 @@ RUN pip install --no-cache-dir -r backend/requirements.txt
 
 COPY backend/app backend/app
 COPY frontend frontend
-# Dev-only pages and tests are not part of the app (also listed in .dockerignore).
-RUN rm -rf frontend/dev frontend/tests frontend/src/gemma.js
+# Dev-only pages, tests and local model copies are not part of the image (also in .dockerignore).
+# Offline models come from Hugging Face, or from a folder mounted at /app/frontend/models (compose MODELS_DIR).
+RUN rm -rf frontend/dev frontend/tests frontend/src/gemma.js frontend/models
 
 RUN useradd --create-home --uid 1000 app && mkdir -p /data && chown app:app /data
 USER app

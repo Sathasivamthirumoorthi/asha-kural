@@ -43,8 +43,9 @@ services:
       DATABASE_URL: ${DATABASE_URL:-}
     volumes:
       - data:/data
-      # Optional: offline-voice model files served at /models/ (keep them outside OneDrive).
-      # Empty MODELS_DIR = phones download Whisper from Hugging Face.
+      # Optional local copy of the offline models, served at /models/ and used before Hugging Face
+      # (keep it outside OneDrive). Layout: <MODELS_DIR>/Sathasivam16/whisper-tamil-small-ONNX/ and
+      # <MODELS_DIR>/Sathasivam16/functiongemma-anc-ta-ONNX/. Empty folder = phones download from Hugging Face.
       - ${MODELS_DIR:-./models}:/app/frontend/models:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"  # reach an Ollama on the host, Linux too
