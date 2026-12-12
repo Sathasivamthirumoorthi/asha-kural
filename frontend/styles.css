@@ -389,3 +389,6 @@ html[data-lang="en"] .step-tools button .en { display: none; }
 .step-nav .link { background: none; border: 0; color: var(--accent); text-decoration: underline; }
 .step-nav .step-next { min-width: 120px; font-weight: 600; }
 html[data-lang="en"] .step-card h2.step-q .en { font-size: 26px; color: var(--fg); font-weight: 600; }
+
+/* Whole-visit voice: the big mic at the top of the visit */
+.speak-section.speak-visit { padding: 14px 16px; margin: 8px 0 12px; font-size: 1.05rem; box-shadow: 0 4px 14px rgba(0,0,0,.12); }

@@ -11,6 +11,7 @@ import { extractCard } from "./card_voice.js";
 import { ANNEX_1A, DISCHARGE_ROW, PROFILE_FIELDS, SCHEDULE_FIELDS, blankCard, cardAnswer, cardRecord, carriedDeath, cleanCard, validateCard } from "./beneficiary.js";
 import { extractField, extractSection } from "./extract_client.js";
 import { numbersIn, parseSection } from "./rules_parser.js";
+import { parseVisit } from "./whole_visit.js";
 import { checkDanger } from "./danger_rules.js";
 import { h, micIcon, renderField, renderSection } from "./form_renderer.js";
 import { buildPdfForBaby, canvasTextImage, loadPdfLib } from "./pdf_fill.js";
@@ -34,7 +35,7 @@ const app = document.getElementById("app");
 // Testing tools (reset demo data, speech test, voice details) are hidden from the ASHA.
 // Turn on: tap the version line in "More" 5 times, or open the app with ?tools=1.
 const TOOLS_KEY = "asha-saathi-tools";
-const APP_VERSION = "1.13.7";
+const APP_VERSION = "1.14.0";
 function toolsOn() {
   try {
     if (new URLSearchParams(location.search).get("tools") === "1") localStorage.setItem(TOOLS_KEY, "1");
@@ -1426,11 +1427,12 @@ async function renderVisit(id, day, { edit = false } = {}) {
   }
 
   /** Apply extracted values. Only non-null values are written; `onlyEmpty` keeps what is already there. */
-  function applyExtraction(result, { onlyEmpty = false } = {}) {
+  function applyExtraction(result, { onlyEmpty = false, keepManual = false } = {}) {
     const applied = [];
     for (const [k, v] of Object.entries(result.values)) {
       if (v === null || v === undefined || !FIELDS[k] || FIELDS[k].worker_only) continue;
       if (onlyEmpty && state.values[k] !== null && state.values[k] !== undefined) continue;
+      if (keepManual && state.fieldStatus[k] === "manual") continue; // her own tap stays
       state.values[k] = v;
       state.fieldStatus[k] = result.needs_review.includes(k) ? "voice · check" : "voice";
       if (result.snippets[k]) state.snippets[k] = result.snippets[k];
@@ -1499,6 +1501,54 @@ async function renderVisit(id, day, { edit = false } = {}) {
       toast(`+${extra.length} from AI, please check: ${extra.map((k) => FIELDS[k].label_en).join(", ")}`);
     } else if (!first.length) {
       toast(`Nothing filled from: “${transcript}”. Use the answer buttons.`);
+    }
+  }
+
+  // ---- whole-visit voice: one talk, every section (whole_visit.js) ----
+  const voiceSections = () =>
+    template.sections
+      .map((s) => ({ ...s, fields: s.fields.filter((f) => !f.worker_only && !f.auto) }))
+      .filter((s) => s.fields.length && s.id !== "header" && s.id !== "sign");
+
+  function openWholeVisit() {
+    openVoicePanel({
+      title: "முழு வருகையையும் பேசுங்கள்",
+      subtitle: "Speak the whole visit · say what you see, in any order. Pause between things; tap again to add more.",
+      example: isAnc(b)
+        ? "“BP 140 by 90, weight 58 kilo. Iron tablet daily சாப்பிடுறாங்க. தலைவலி இருக்கு. Delivery GH-ல.”"
+        : "“குழந்தை எடை ரெண்டரை கிலோ. அம்மா ஒரு நாளைக்கு மூணு தடவை சாப்பிடுறாங்க. வலிப்பு இல்லை.”",
+      onTranscript: (transcript, { lang, asr }) => runWholeVisit(transcript, { lang, asr }),
+    });
+  }
+
+  async function runWholeVisit(transcript, { lang, asr }) {
+    const entry = { at: new Date().toISOString(), lang, asr, transcript, section: "all", field: null, engine: "rules" };
+    state.capture.push(entry);
+    const sections = voiceSections();
+    const r = parseVisit(transcript, sections);
+    const first = applyExtraction(r, { keepManual: true });
+    save();
+    draw();
+    flash(first);
+    const per = (keys) => sections.map((s) => [s.id, keys.filter((k) => s.fields.some((f) => f.key === k)).length]).filter(([, n]) => n).map(([id, n]) => `${id} ${n}`).join(" · ");
+    toast(first.length ? `Filled ${first.length}: ${per(first)}` : "Checking with the AI model…");
+    // The AI (server online; FunctionGemma offline, pregnancy form) only reads each section's own
+    // sentences and only fills what is still empty: everything it adds is marked "check this".
+    const extra = [];
+    for (const s of sections) {
+      const text = r.textFor[s.id];
+      if (!text || !s.fields.some((f) => f.type !== "text" && (state.values[f.key] === null || state.values[f.key] === undefined))) continue;
+      const merged = await extractSection(s.id, text, s.fields, { templateId: template.template_id }).final;
+      extra.push(...applyExtraction(merged, { onlyEmpty: true }));
+      if (merged.engine !== "rules") entry.engine = merged.engine;
+    }
+    save();
+    if (extra.length) {
+      draw();
+      flash(extra);
+      toast(`+${extra.length} from AI, please check: ${extra.map((k) => FIELDS[k].label_en).join(", ")}`);
+    } else if (!first.length) {
+      toast(`Nothing filled from: “${transcript}”. Speak one thing at a time, or use "Speak this section".`);
     }
   }
 
@@ -1780,6 +1830,13 @@ async function renderVisit(id, day, { edit = false } = {}) {
       h("span", { class: "ta" }, `${DAY_LABEL_TA(day)} வருகை`),
       h("span", { class: "en" }, `${VISIT_EN(day)} visit · ${b.mother_name} · ${fmtDate(state.values.visit_date)}`),
       status ? chip(status) : null,
+    ),
+    h(
+      "button",
+      { type: "button", class: "mic speak-section speak-visit", onclick: openWholeVisit },
+      h("span", { class: "speak-dot" }, micIcon(22)),
+      h("span", { class: "speak-text" }, h("span", { class: "ta" }, "முழு வருகையையும் பேசுங்கள்"), h("span", { class: "en" }, "Speak the whole visit · fills every section")),
+      h("span", { class: "speak-wave", "aria-hidden": "true" }, h("i"), h("i"), h("i"), h("i"), h("i")),
     ),
     cardSummary(b, { collapsed: true }),
     previous
