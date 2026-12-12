@@ -9,8 +9,9 @@
 // It reads her words as Whisper wrote them, in English or Tamil: no translation step. In Tamil it
 // misreads some number words (BP, Hb, weight), so numbers from non-English text are dropped: the rules
 // read Tamil numbers instead.
-// The model is served from our own server (/models/asha/functiongemma-anc-ta-ONNX/, not in git) and
-// kept in the browser cache after the first download, so it works in airplane mode.
+// The model is hosted on Hugging Face (Sathasivam16/functiongemma-anc-ta-ONNX; a server copy under
+// /models/<id>/ is used first) and kept in the browser cache after the first download, so it works
+// in airplane mode.
 
 import { looksTanglish } from "./rules_parser.js";
 import { validateValue } from "./validation.js";
@@ -18,7 +19,7 @@ import { validateValue } from "./validation.js";
 // The weights are split in 3 files under 200 MB: Chromium will not keep one file over ~200 MB in
 // the Cache API, and then the model would not work offline (bench/README.md).
 export const FG_MODEL = {
-  id: "asha/functiongemma-anc-ta-ONNX", // run 2 (English + Tamil); a new id so browsers fetch it again
+  id: "Sathasivam16/functiongemma-anc-ta-ONNX", // run 2 (English + Tamil), on Hugging Face
   dtype: "q8", // file name only (model_quantized.onnx): weights are 16-bit, computed in 32-bit
   chunks: 3,
   files: ["onnx/model_quantized.onnx", "onnx/model_quantized.onnx_data", "onnx/model_quantized.onnx_data_1", "onnx/model_quantized.onnx_data_2"],
@@ -30,7 +31,8 @@ const LIB_URL = new URL("../vendor/transformers/transformers.min.js", import.met
 const ORT_PATH = new URL("../vendor/ort/", import.meta.url).href;
 const ON_KEY = "asha-kural-fg-on";
 const CACHE_NAME = "transformers-cache";
-const OLD_IDS = ["asha/functiongemma-anc-ONNX/"]; // run 1 (English only): removed from the cache once run 2 is in
+// Older copies (run 1, and run 2 before it moved to Hugging Face): removed from the cache once this one is in.
+const OLD_IDS = ["asha/functiongemma-anc-ONNX/", "asha/functiongemma-anc-ta-ONNX/"];
 
 // Extra words that name a field, for the guard only (not given to the rules parser): the model
 // reads "வயிறு ரொம்ப வலிக்குது" (stomach hurts a lot) as abdominal pain, but no cue word matches it.
@@ -140,14 +142,15 @@ export async function fgDownloaded() {
   }
 }
 
-/** Can this device get the model: already in the cache, or our server has it (it is not in git). */
+/** Can this device get the model: already in the cache, our server has a copy, or online (Hugging Face). */
 export async function fgAvailable() {
   if (await fgDownloaded()) return true;
   try {
-    return (await fetch(`/models/${FG_MODEL.id}/config.json`, { method: "HEAD", cache: "no-store" })).ok;
+    if ((await fetch(`/models/${FG_MODEL.id}/config.json`, { method: "HEAD", cache: "no-store" })).ok) return true;
   } catch {
-    return false;
+    /* offline */
   }
+  return navigator.onLine;
 }
 
 let toolsP = null;

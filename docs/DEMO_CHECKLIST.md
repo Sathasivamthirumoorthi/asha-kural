@@ -3,11 +3,10 @@
 Do this the day before, on Wi-Fi, in the same Chrome profile you will demo with.
 
 ## 1. Server with the models
-- The models are not in git. Copy into the same places on the demo laptop:
-  - `frontend/models/asha/whisper-tamil-small/` (293 MB, Tamil voice: config, tokenizer,
-    `onnx/encoder_model_quantized.onnx`, `onnx/decoder_model_merged_quantized.onnx`). Needed for good Tamil.
-  - `frontend/models/asha/functiongemma-anc-ONNX/` (570 MB, optional AI: config, tokenizer,
-    `onnx/model_quantized.onnx` + `_data`, `_data_1`, `_data_2`).
+- The models are on Hugging Face (Sathasivam16/whisper-tamil-small-ONNX, Sathasivam16/functiongemma-anc-ta-ONNX):
+  the app downloads them once on Wi-Fi, from the live link or a laptop.
+- Faster on the demo laptop: keep a copy in `frontend/models/Sathasivam16/whisper-tamil-small-ONNX/` and
+  `frontend/models/Sathasivam16/functiongemma-anc-ta-ONNX/` (not in git); the local server serves those first.
 - Run the app locally and open http://127.0.0.1:8000 (not `localhost`, see DEPLOY.md).
 
 ## 2. One-time downloads (Home → Offline voice)

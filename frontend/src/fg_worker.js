@@ -11,7 +11,7 @@ async function lib(libUrl, ortPath) {
   if (self.crossOriginIsolated) L.env.backends.onnx.wasm.numThreads = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
   L.env.localModelPath = "/models/";
   L.env.allowLocalModels = true;
-  L.env.allowRemoteModels = false; // our own fine-tuned model: only on our server
+  L.env.allowRemoteModels = true; // our server's copy first, else Hugging Face (Sathasivam16/functiongemma-anc-ta-ONNX)
   L.env.useBrowserCache = true;
   return L;
 }

@@ -8,9 +8,8 @@
 // - "tamil": whisper-small fine-tuned on Tamil by IIT Madras (vasista22/whisper-tamil-small,
 //   Apache-2.0), 8-bit on CPU/WASM (~293 MB). Best for Tamil speech on every device: on our
 //   168 synthetic clips the rules filled 66% of fields from its text vs 39% (small) and 44%
-//   (turbo, 20 clips). Tamil only, cannot translate. Served only by our own server
-//   (/models/asha/whisper-tamil-small/, not in git; bench/README.md, Voice), so it is offered
-//   only where the server has it or the phone already stored it.
+//   (turbo, 20 clips). Tamil only, cannot translate. Our 8-bit conversion is hosted on Hugging Face
+//   (Sathasivam16/whisper-tamil-small-ONNX); a server copy under /models/<id>/ is used first.
 // CPU models run in a worker (whisper_worker.js), on several cores when the page is
 // cross-origin isolated (server headers COOP/COEP).
 // The library and ONNX Runtime are served by our own server (frontend/vendor), and the model is
@@ -22,7 +21,7 @@ const ORT_PATH = new URL("../vendor/ort/", import.meta.url).href;
 
 export const MODELS = {
   tamil: {
-    id: "asha/whisper-tamil-small",
+    id: "Sathasivam16/whisper-tamil-small-ONNX",
     label: "Tamil Whisper small (IIT Madras)",
     device: "wasm",
     dtype: { encoder_model: "q8", decoder_model_merged: "q8" },
@@ -105,13 +104,13 @@ export async function deviceInfo() {
 }
 
 let tamilOnServer = null;
-/** The Tamil model is on this phone already, or our server has it (it is not on huggingface.co). */
+/** The Tamil model is on this phone already, our server has a copy, or it can come from Hugging Face. */
 export async function tamilAvailable() {
   if (await isDownloaded("tamil")) return true;
   tamilOnServer ??= fetch(`/models/${MODELS.tamil.id}/config.json`, { method: "HEAD", cache: "no-store" })
     .then((r) => r.ok)
     .catch(() => false);
-  return tamilOnServer;
+  return (await tamilOnServer) || navigator.onLine; // online: downloaded from huggingface.co
 }
 
 export function gpuFailed() {

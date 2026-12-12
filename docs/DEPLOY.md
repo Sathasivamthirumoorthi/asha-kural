@@ -27,8 +27,9 @@ Every push to `main` redeploys automatically.
   so the service stays awake. It uses ~1 GitHub Actions minute per run (private repo: 2,000 free/month).
 - The free disk is wiped on every restart, so **all data (visits, beneficiaries, PDFs) is in Postgres**.
 - The free database is **deleted 30 days after creation** (fine for the hackathon; export first if needed).
-- Offline voice models are **not** on Render: phones download Whisper from Hugging Face once
-  (Home → "Offline voice", on Wi-Fi).
+- Offline voice models are **not** on Render: phones download them from Hugging Face once
+  (Home → "Offline voice", on Wi-Fi), including the Tamil Whisper (Sathasivam16/whisper-tamil-small-ONNX)
+  and the offline AI (Sathasivam16/functiongemma-anc-ta-ONNX).
 
 ## Switching to Sarvam later
 

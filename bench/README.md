@@ -115,7 +115,8 @@ rules parser; score = fields filled right (`bench/voice_eval.mjs <clipsDir> --sp
   `optimum-cli export onnx --model <dir> --task automatic-speech-recognition-with-past <out>`, then
   onnxruntime `quantize_dynamic` (QInt8, MatMul + Gather, symmetric, `EnableSubgraph: True`, else the
   merged decoder stays 775 MB). generation_config.json from onnx-community/whisper-small (same vocabulary).
-  Encoder 98 MB + merged decoder 195 MB, in `frontend/models/asha/whisper-tamil-small/` (not in git).
+  Encoder 98 MB + merged decoder 195 MB, hosted at https://huggingface.co/Sathasivam16/whisper-tamil-small-ONNX
+  (a copy in `frontend/models/Sathasivam16/whisper-tamil-small-ONNX/`, not in git, is served first).
 - On the same 20 clips: Tamil small 63%, turbo 44%, small 30%. So `whisper.js` recommends "tamil" on every
   device where the server has it (or the phone already stored it); English voice mode uses a general model.
 - Whisper small/base `task: "translate"` gave nonsense English ("வயிறு வலி இல்ல" -> "There is no way to
