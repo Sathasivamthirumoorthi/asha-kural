@@ -53,4 +53,8 @@ from Tamil number words would reach the form. The rules parser is 100% on all th
 Worth trying later, with more time: more number-word rows (and pairs that differ by one number), training from
 scratch on all rows for 2 epochs, and real Whisper Tamil output instead of synthetic sentences.
 
-Not exported. Model files: `D:\asha-fgta\run2\{adapter,merged}` (outside the repo).
+## In the app (12 Dec 2026, on the user's request)
+Exported like run 1 (16-bit weights, 3 files under 190 MB, `frontend/models/asha/functiongemma-anc-ta-ONNX/`, not in git).
+The browser build gives the same scores as PyTorch (`results/onnx_run2_*`, no guard): English 86%, Tamil 80% (0 flips),
+mixed 90%, dialect lines 63%, dialect hold-out 56%; one more invented Tamil value (5 against 4), removed by the guard.
+The app sends her words to it as they are (no translation) and drops numbers it reads from Tamil text (the rules read them).
