@@ -41,3 +41,11 @@ test("an app update never deletes the downloaded voice model", () => {
   assert.match(activate, /startsWith\("asha-saathi-"\)/, "activate must only delete asha-saathi-* caches");
   assert.ok(src.includes("const CACHE = `asha-saathi-${VERSION}`"), "app cache name must start with asha-saathi-");
 });
+
+test("the voice engine (.wasm) is kept in its own cache that app updates never delete", () => {
+  const src = read("../sw.js");
+  assert.match(src, /const ENGINE_CACHE = "asha-engine-\d+"/);
+  assert.ok(src.includes('url.pathname.startsWith("/vendor/ort/")'), "ORT files must be served from ENGINE_CACHE");
+  assert.ok(!"asha-engine-1".startsWith("asha-saathi-"), "engine cache must not match the activate delete filter");
+  assert.match(src, /mode === "navigate" \? caches.match\("index.html"\)/, "only page navigations may fall back to index.html");
+});

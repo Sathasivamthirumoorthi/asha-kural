@@ -29,14 +29,14 @@ import { onSyncChange, syncNow } from "./sync.js";
 import { fieldsByKey, isVisible, skipReason, validateValues } from "./validation.js";
 import { createRecognizer, createRecorder, createSession, recordingSupported, speechSupported, transcribeOnServer } from "./voice.js";
 import { FG_MODEL, FG_TEMPLATE, fgAvailable, fgDownloaded, fgEnabled, fgFillSection, fgFits, loadFg, setFgEnabled, unloadFg } from "./fg_extract.js";
-import { BACKUP, ENGLISH_MODEL, MODELS, chosenModel, clearGpuFailure, deviceInfo, englishModel, isDownloaded, loadWhisper, preferredModel, setPreferredModel, toMono16k, transcribeOnDevice, voiceModelFor } from "./whisper.js";
+import { BACKUP, ENGLISH_MODEL, MODELS, chosenModel, clearGpuFailure, deviceInfo, englishModel, isDownloaded, loadWhisper, preferredModel, setPreferredModel, toMono16k, transcribeOnDevice, voiceModelFor, warmOfflineFiles } from "./whisper.js";
 
 const app = document.getElementById("app");
 // Speech errors that mean "use the keyboard mic instead" (offline, blocked or missing service).
 // Testing tools (reset demo data, speech test, voice details) are hidden from the ASHA.
 // Turn on: tap the version line in "More" 5 times, or open the app with ?tools=1.
 const TOOLS_KEY = "asha-saathi-tools";
-const APP_VERSION = "1.14.7";
+const APP_VERSION = "1.14.8";
 function toolsOn() {
   try {
     if (new URLSearchParams(location.search).get("tools") === "1") localStorage.setItem(TOOLS_KEY, "1");
@@ -2425,6 +2425,7 @@ const ON_DEVICE = { ready: false, model: null, always: false, english: false };
 const englishVoiceMissing = (lang) => lang === "en-IN" && Boolean(MODELS[ON_DEVICE.model]?.tamilOnly) && !ON_DEVICE.english;
 const ALWAYS_KEY = "asha-saathi-voice-always";
 
+let engineWarmed = false;
 async function refreshOnDevice() {
   try {
     ON_DEVICE.always = localStorage.getItem(ALWAYS_KEY) === "1";
@@ -2434,6 +2435,11 @@ async function refreshOnDevice() {
   ON_DEVICE.model = await chosenModel();
   ON_DEVICE.ready = await isDownloaded(ON_DEVICE.model);
   ON_DEVICE.english = Boolean(await englishModel());
+  // Offline voice is set up: make sure its engine file is stored for offline (once; then from storage).
+  if (ON_DEVICE.ready && navigator.onLine && !engineWarmed) {
+    engineWarmed = true;
+    warmOfflineFiles().then(() => crumb("voice engine stored for offline")).catch(() => {});
+  }
   return ON_DEVICE;
 }
 

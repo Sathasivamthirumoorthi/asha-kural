@@ -1,8 +1,13 @@
 // Service worker: cache the app shell, template, blank PDF and font so the app works offline.
 // Bump VERSION on every deploy (Phase 6: service worker versioning).
-const VERSION = "v1.14.7";
+const VERSION = "v1.14.8";
 const CACHE = `asha-saathi-${VERSION}`;
 const NETWORK_TIMEOUT_MS = 3000;
+// The offline voice / offline AI engine (ONNX Runtime .wasm, 27 MB): its own cache, kept across app
+// updates. In the app cache it was deleted by every update and only came back when the phone's own
+// voice ran online, which no longer happens (online uses the server): offline voice then broke.
+// Bump the number only when the files in vendor/ort change.
+const ENGINE_CACHE = "asha-engine-1";
 const SHELL = [
   "./",
   "index.html",
@@ -73,6 +78,20 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || url.pathname.startsWith("/api/")) return; // network only
   // AI model files: Transformers.js keeps its own copy (Cache API); do not store them twice.
   if (url.pathname.startsWith("/models/") || url.hostname.endsWith("huggingface.co") || url.hostname.endsWith("hf.co")) return;
+  // Voice engine: cache first from its own cache (fixed file names, kept across updates).
+  if (url.origin === location.origin && url.pathname.startsWith("/vendor/ort/")) {
+    e.respondWith(
+      (async () => {
+        const cache = await caches.open(ENGINE_CACHE);
+        const hit = await cache.match(e.request, { ignoreSearch: true });
+        if (hit) return hit;
+        const res = await fetch(e.request);
+        if (res.ok) await cache.put(e.request, res.clone());
+        return res;
+      })()
+    );
+    return;
+  }
   // Network first (so a redeploy shows at once), cache as the offline fallback.
   // A village network often "hangs" instead of failing: if the network has not answered within
   // NETWORK_TIMEOUT_MS and we have a cached copy, serve the copy (the network reply still updates the cache).
@@ -86,7 +105,8 @@ self.addEventListener("fetch", (e) => {
         }
         return res;
       });
-      const fallback = () => cached || caches.match("index.html");
+      // Only a page (navigation) falls back to the app's start page; never hand HTML to a script or .wasm.
+      const fallback = () => cached || (e.request.mode === "navigate" ? caches.match("index.html") : Response.error());
       if (!cached) return network.catch(fallback);
       const timeout = new Promise((resolve) => setTimeout(() => resolve(cached), NETWORK_TIMEOUT_MS));
       return Promise.race([network.catch(fallback), timeout]);

@@ -192,7 +192,7 @@ export async function isDownloaded(key) {
  * Make sure the runtime files are in the service worker's offline cache (the SW stores what it
  * fetches). The ONNX Runtime .wasm may first be fetched by a worker before the SW controls the page.
  */
-async function warmOfflineFiles() {
+export async function warmOfflineFiles() {
   const files = [LIB_URL, `${ORT_PATH}ort-wasm-simd-threaded.asyncify.mjs`, `${ORT_PATH}ort-wasm-simd-threaded.asyncify.wasm`];
   try {
     // `ready` never resolves when no service worker could register (insecure address, blocked):
