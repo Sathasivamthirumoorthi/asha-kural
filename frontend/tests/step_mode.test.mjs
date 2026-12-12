@@ -76,3 +76,23 @@ test("the mode is remembered; full form is the default", () => {
   assert.equal(visitMode(storage), "form");
   assert.equal(visitMode({ getItem: () => { throw new Error("blocked"); } }), "form");
 });
+
+test("after a newborn death the DPT 1 questions drop out too", () => {
+  const v = { ...blank(HBNC), dpt1_received: "yes" };
+  const alive = stepFields(HBNC, { ...v, baby_alive: "yes" }).map((f) => f.key);
+  const died = stepFields(HBNC, { ...v, baby_alive: "no" }).map((f) => f.key);
+  assert.ok(alive.includes("dpt1_received") && alive.includes("dpt1_age_days"));
+  assert.ok(!died.includes("dpt1_received"));
+  assert.ok(!died.includes("dpt1_age_days")); // even with a saved "yes" on its parent
+});
+
+test("baby moving is asked only from week 20 of pregnancy, and no alert before it", () => {
+  const v = { ...blank(ANC), baby_moving: "no" };
+  assert.ok(!stepFields(ANC, v, { week: 12 }).some((f) => f.key === "baby_moving"));
+  assert.ok(stepFields(ANC, v, { week: 20 }).some((f) => f.key === "baby_moving"));
+  assert.ok(stepFields(ANC, v).some((f) => f.key === "baby_moving")); // week unknown: still asked
+  const ids = (r) => r.matches.map((m) => m.id);
+  assert.ok(!ids(checkDanger(ANC, v, { visitDay: 1, week: 8 })).includes("anc_baby_not_moving"));
+  assert.ok(ids(checkDanger(ANC, v, { visitDay: 3, week: 30 })).includes("anc_baby_not_moving"));
+  assert.ok(!checkDanger(ANC, { ...v, baby_moving: null }, { visitDay: 1, week: 8 }).notChecked.some((n) => n.key === "baby_moving"));
+});

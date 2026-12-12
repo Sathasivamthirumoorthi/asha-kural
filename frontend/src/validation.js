@@ -53,8 +53,13 @@ export function fieldsByKey(template) {
   return Object.fromEntries(template.sections.flatMap((s) => s.fields.map((f) => [f.key, f])));
 }
 
-/** True when a field is visible given current values (template `hidden_unless` / `hidden_if`). */
-export function isVisible(field, values) {
+/**
+ * True when a field is visible given current values (template `hidden_unless` / `hidden_if`).
+ * ctx.week: completed weeks of pregnancy on the visit date (ANC). A field with `shown_from_week`
+ * hides before that week; when the week is not known the field shows.
+ */
+export function isVisible(field, values, ctx = {}) {
+  if (typeof field.shown_from_week === "number" && typeof ctx.week === "number" && ctx.week < field.shown_from_week) return false;
   if (field.hidden_if && Object.entries(field.hidden_if).some(([k, v]) => values[k] === v)) return false;
   if (!field.hidden_unless) return true;
   return Object.entries(field.hidden_unless).every(([k, v]) => values[k] === v);

@@ -1,0 +1,280 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Form decision trees</title>
+<meta name="claude:search" content="Rendered decision trees for two health-visit forms: a newborn home visit form and a pregnancy check-up form. Shows which questions appear or hide based on earlier answers, which answers raise refer or advise alerts, and how the visit schedule is set. Flowcharts with tables and a list of logic gaps found.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e8eaee);--mut:light-dark(#555b66,#a3a9b4);--red:light-dark(#c1121f,#ff6b74);--blue:light-dark(#0b4f8a,#7fb4ea);--line:light-dark(#dde0e6,#2a2f38);--card:light-dark(#f6f7f9,#161a21)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip}
+main,header>div{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:var(--blue);color:#fff} header>div{padding-block:36px 28px}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:600;margin:0 0 12px}
+header p{max-width:68ch;margin:0;font-size:17px;opacity:.92}
+h2{font-size:28px;line-height:1.15;margin:0 0 8px;font-weight:600}
+section{padding:36px 0;border-bottom:1px solid var(--line)} section>p{max-width:72ch;color:var(--mut);margin:0 0 16px}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
+.scroll{overflow-x:auto} nav .scroll{display:flex;gap:4px;max-width:1240px;margin:0 auto;padding:8px 16px}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:10px 12px;border-radius:6px} nav a:hover,nav a:focus-visible{background:var(--card);outline:2px solid var(--blue)}
+@media(max-width:900px){nav{position:static}}
+.kinds{list-style:none;padding:0;margin:24px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.kinds li{background:var(--card);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.kinds span{font-size:20px;color:var(--red);font-weight:600} .kinds small{color:var(--mut);font-size:13px}
+.rules{max-width:72ch;margin:20px 0 0}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.lg{font-size:13px;padding:4px 10px;border-radius:4px;border:1px solid;color:#10131a}
+.ctrl{background:#fde7b0;border-color:#9a6b00}.hide{background:#eceef2;border:1px dashed #8a8f99}.worker{background:#d7e6f7;border-color:#0b4f8a}.refer{background:#f7d4d7;border-color:#c1121f}.advise{background:#fdeccc;border-color:#b86e00}.watch{background:#e6dcf5;border-color:#6a3fb0}.err{background:#c1121f;border-color:#7a0b14;color:#fff}
+figure{margin:0;background:var(--card);border-radius:8px;padding:16px}
+.dia pre{margin:0;font:13px/1.3 ui-monospace,monospace;white-space:pre;color:var(--mut)}
+.dia svg{display:block;margin:0 auto;max-width:none}
+table{width:100%;border-collapse:collapse;margin-top:16px;font-size:15px} th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top} th{font-weight:600;color:var(--mut);font-size:14px}
+.tag{font-size:13px;padding:2px 8px;border-radius:4px;color:#fff;white-space:nowrap} .tag.bug{background:#c1121f} .tag.gap{background:#b86e00} .tag.logic{background:#6a3fb0} .tag.decide{background:#0b4f8a} .tag.note{background:#555b66} .tag.fixed{background:#2b7a3d}
+#status{color:var(--mut);font-size:14px;margin-top:12px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<header><div><h1>When each form field shows</h1>
+<p>Every condition in the two ASHA Kural forms: the newborn home visit (HBNC) and the pregnancy check-up (ANC). It covers which questions show or hide, what the app fills itself, which answers raise alerts, and how the card sets the visit schedule. Ten findings are listed at the end; two are fixed.</p></div></header>
+<nav><div class="scroll"><a href="#hbnc-visit">HBNC newborn visit: which questions show</a><a href="#hbnc-alerts">HBNC newborn visit: danger and advice alerts</a><a href="#hbnc-card">HBNC new-birth card (1a) and visit schedule</a><a href="#anc-visit">ANC pregnancy visit: which questions show</a><a href="#anc-alerts">ANC pregnancy visit: danger and advice alerts</a><a href="#anc-card">ANC pregnancy card and check-up schedule</a><a href="#gaps">Gaps found</a></div></nav>
+<main>
+<section id="overview"><h2>Five kinds of condition</h2>
+<ul class="kinds"><li><b>Show / hide</b><span>5 answers + week of pregnancy</span><small>hidden_if, hidden_unless, shown_from_week in the template; isVisible() in validation.js</small></li><li><b>Auto-filled</b><span>5 fields</span><small>breath count sets E7; visit date, ASHA name; EDD from LMP</small></li><li><b>Danger alerts</b><span>20 HBNC + 17 ANC rules</span><small>danger_rules in the template; danger_rules.js</small></li><li><b>Card rules</b><span>home birth, C-section, first pregnancy</span><small>beneficiary.js and anc.js</small></li><li><b>Schedule</b><span>visit days and status</span><small>schedule.js</small></li></ul>
+<p class="rules">An unanswered question counts as "not no", so the baby questions show until A1 is answered. Hidden answers stay in the draft (switching back restores them) but are dropped when the visit is confirmed. Worker-only fields are never filled by voice or AI.</p>
+<div class="legend"><span class="lg ctrl">Controls other fields</span><span class="lg hide">Hidden / skipped</span><span class="lg worker">Worker only</span><span class="lg refer">Refer</span><span class="lg advise">Advise / due</span><span class="lg watch">Visit daily</span><span class="lg err">Blocks saving</span></div>
+<div id="status">Drawing diagrams…</div></section>
+<section id="hbnc-visit"><h2>HBNC newborn visit: which questions show</h2><p>Is the baby alive? (A1) controls most of the form. A &quot;no&quot; brings up the death details and hides every baby question in A, C and E. The mother&#x27;s questions always show. Referral details and the DPT 1 age show only after a &quot;yes&quot;.</p><figure><div class="scroll dia"><pre class="mermaid">flowchart TD
+    START([&quot;HBNC home visit (Annexure 1c)&quot;]) --&gt; VD[&quot;visit_date · auto: today&quot;]
+    VD --&gt; A1{&quot;A1 baby_alive&lt;br/&gt;Is the baby alive?&quot;}
+    A1 -- &quot;no&quot; --&gt; DEATH[&quot;SHOWN: death details&lt;br/&gt;baby_death_date&lt;br/&gt;baby_death_time&lt;br/&gt;baby_death_place&quot;]
+    A1 -- &quot;no&quot; --&gt; SKIP[&quot;HIDDEN&lt;br/&gt;A4–A6 · all of C (C1–C7)&lt;br/&gt;all of E (E1–E8 + breath count)&lt;br/&gt;DPT 1 questions&quot;]
+    A1 -- &quot;yes, or not answered yet&quot; --&gt; BABY_A
+    DEATH --&gt; MOTHER
+    A1 -- &quot;any answer&quot; --&gt; MOTHER[&quot;Mother: always shown&lt;br/&gt;A2 mother_meals_per_day&lt;br/&gt;A3 mother_pads_per_day&lt;br/&gt;B1 mother_temp_f&lt;br/&gt;B2 mother_foul_discharge_fever&lt;br/&gt;B3 mother_abnormal_speech_fits&lt;br/&gt;B4 mother_low_milk&lt;br/&gt;B5 mother_breast_problem&quot;]
+    BABY_A[&quot;Baby care (A)&lt;br/&gt;A4 baby_kept_warm&lt;br/&gt;A5 baby_fed_properly&lt;br/&gt;A6 baby_cry_or_low_urine&quot;] --&gt; BABY_C[&quot;Baby exam (C)&lt;br/&gt;C1 baby_eyes_pus · C2 baby_weight_kg&lt;br/&gt;C3 baby_temp_f · C4 baby_jaundice&lt;br/&gt;C5 baby_bcg · C6 baby_opv · C7 baby_hepb&quot;]
+    BABY_C --&gt; SEPSIS[&quot;Sepsis signs (E)&lt;br/&gt;E1 limbs_limp · E2 feeding_less&lt;br/&gt;E3 cry_weak · E4 abdomen_vomit&lt;br/&gt;E5 cold_or_fever · E6 chest_indrawing&lt;br/&gt;E8 umbilical_pus&quot;]
+    SEPSIS --&gt; BR{&quot;breath_count_per_min&lt;br/&gt;taken? (60 s timer)&quot;}
+    BR -- &quot;count more than 60&quot; --&gt; E7Y[&quot;E7 sepsis_fast_breathing = yes&lt;br/&gt;(set by the app)&quot;]
+    BR -- &quot;count 60 or less&quot; --&gt; E7N[&quot;E7 sepsis_fast_breathing = no&lt;br/&gt;(set by the app)&quot;]
+    BR -- &quot;not taken&quot; --&gt; E7A[&quot;E7 answered by hand&quot;]
+    MOTHER --&gt; D1
+    E7Y --&gt; D1
+    E7N --&gt; D1
+    E7A --&gt; D1
+    D1{&quot;D1 baby_referred · worker only&quot;} -- &quot;yes&quot; --&gt; D1F[&quot;baby_referral_date&lt;br/&gt;baby_referral_reason&lt;br/&gt;baby_referral_place&quot;]
+    D1 -- &quot;no / blank&quot; --&gt; D2
+    D1F --&gt; D2{&quot;D2 mother_referred · worker only&quot;}
+    D2 -- &quot;yes&quot; --&gt; D2F[&quot;mother_referral_date&lt;br/&gt;mother_referral_reason&lt;br/&gt;mother_referral_place&quot;]
+    D2 -- &quot;no / blank&quot; --&gt; SIGN
+    D2F --&gt; SIGN[&quot;asha_name · auto&lt;br/&gt;facilitator_name · worker only&quot;]
+    SIGN --&gt; ALV{&quot;baby_alive = no?&quot;}
+    ALV -- &quot;yes: DPT skipped&quot; --&gt; NOTES
+    ALV -- &quot;no&quot; --&gt; DPT{&quot;dpt1_received&lt;br/&gt;DPT 1 given?&quot;}
+    DPT -- &quot;yes&quot; --&gt; DPTAGE[&quot;dpt1_age_days&quot;]
+    DPT -- &quot;no / blank&quot; --&gt; NOTES
+    DPTAGE --&gt; NOTES[&quot;worker_notes · worker only&quot;]
+    NOTES --&gt; FIN([&quot;Confirm: hidden answers are dropped&quot;])
+    class A1,D1,D2,DPT,BR,ALV ctrl
+    class SKIP hide
+    class D1F,D2F worker
+    classDef ctrl fill:#fde7b0,stroke:#9a6b00,color:#10131a
+    classDef hide fill:#eceef2,stroke:#8a8f99,stroke-dasharray:4 3,color:#3a3f48
+    classDef worker fill:#d7e6f7,stroke:#0b4f8a,color:#10131a
+    classDef refer fill:#f7d4d7,stroke:#c1121f,color:#10131a
+    classDef advise fill:#fdeccc,stroke:#b86e00,color:#10131a
+    classDef watch fill:#e6dcf5,stroke:#6a3fb0,color:#10131a
+    classDef ok fill:#d8efdc,stroke:#2b7a3d,color:#10131a
+    classDef err fill:#c1121f,stroke:#7a0b14,color:#ffffff</pre></div></figure><table class="stack"><thead><tr><th>Condition</th><th>Effect</th><th>Fields</th></tr></thead><tbody><tr><td>A1 baby_alive = no</td><td>shows</td><td>baby_death_date, baby_death_time, baby_death_place</td></tr><tr><td>A1 baby_alive = no</td><td>hides</td><td>A4, A5, A6 · C1–C7 · E1–E6, breath_count_per_min, E7, E8 · dpt1_received, dpt1_age_days (23 fields)</td></tr><tr><td>breath_count_per_min</td><td>sets</td><td>E7 sepsis_fast_breathing: yes if more than 60, else no</td></tr><tr><td>D1 baby_referred = yes</td><td>shows</td><td>baby_referral_date, _reason, _place</td></tr><tr><td>D2 mother_referred = yes</td><td>shows</td><td>mother_referral_date, _reason, _place</td></tr><tr><td>dpt1_received = yes (baby alive)</td><td>shows</td><td>dpt1_age_days</td></tr></tbody></table></section><section id="hbnc-alerts"><h2>HBNC newborn visit: danger and advice alerts</h2><p>Each answer is checked against the form&#x27;s own wording. A hidden question is skipped. An empty or &quot;don&#x27;t know&quot; answer is listed as not checked, never as safe. When several alerts fire, Refer is shown first.</p><figure><div class="scroll dia"><pre class="mermaid">flowchart LR
+    subgraph Mother
+    direction LR
+    m1[&quot;A2 meals per day&quot;] -- &quot;less than 4&quot; --&gt; m1o[&quot;Advise: full meals&quot;]
+    m2[&quot;A3 pads per day&quot;] -- &quot;more than 5&quot; --&gt; m2o[&quot;Refer mother&quot;]
+    m3[&quot;B1 mother temp&quot;] -- &quot;above 102 °F&quot; --&gt; m3o[&quot;Refer mother&quot;]
+    m4[&quot;B2 foul discharge + fever&quot;] -- &quot;yes&quot; --&gt; m4o[&quot;Refer mother&quot;]
+    m5[&quot;B3 abnormal speech / fits&quot;] -- &quot;yes&quot; --&gt; m5o[&quot;Refer mother&quot;]
+    m6[&quot;B4 low milk&quot;] -- &quot;yes&quot; --&gt; m6o[&quot;Advise: feed more, attachment&quot;]
+    m7[&quot;B5 breast problem&quot;] -- &quot;yes&quot; --&gt; m7o[&quot;Advise: breast care&quot;]
+    end
+
+    subgraph Baby
+    direction LR
+    b0[&quot;A1 baby alive&quot;] -- &quot;no&quot; --&gt; b0o[&quot;Record date, time, place of death&quot;]
+    b1[&quot;A4 kept warm&quot;] -- &quot;no&quot; --&gt; b1o[&quot;Advise&quot;]
+    b2[&quot;A5 fed properly&quot;] -- &quot;no&quot; --&gt; b2o[&quot;Advise&quot;]
+    b3[&quot;A6 crying / low urine&quot;] -- &quot;yes&quot; --&gt; b3o[&quot;Advise: feed every 2 h&quot;]
+    b4[&quot;C1 eyes pus&quot;] -- &quot;yes&quot; --&gt; b4o[&quot;Advise: see form p.20&quot;]
+    w[&quot;C2 weight&quot;] -- &quot;less than 2.5 kg&quot; --&gt; wo1[&quot;Advise: warmth, feeding&quot;]
+    w -- &quot;less than 1.8 kg&quot; --&gt; wo2[&quot;Refer to SNCU&quot;]
+    w -- &quot;not more than last visit&quot; --&gt; wo3[&quot;Refer to SNCU&quot;]
+    w -- &quot;no earlier weight&quot; --&gt; wo4[&quot;Weight gain NOT CHECKED&quot;]
+    t[&quot;C3 baby temp&quot;] -- &quot;less than 97 °F&quot; --&gt; to1[&quot;Advise: keep warm&quot;]
+    t -- &quot;less than 95.9 °F&quot; --&gt; to2[&quot;Advise: warm, pre-warmed bed&quot;]
+    t -- &quot;above 99 °F&quot; --&gt; to3[&quot;Refer to SNCU&quot;]
+    j[&quot;C4 jaundice = yes&quot;] --&gt; jd{&quot;Visit day 1, or yes on day-1 visit,&lt;br/&gt;or day after 14?&quot;}
+    jd -- &quot;yes&quot; --&gt; jo[&quot;Refer to SNCU&quot;]
+    jd -- &quot;no&quot; --&gt; jn[&quot;No alert&quot;]
+    s[&quot;E1–E8 sepsis signs&quot;] --&gt; sc{&quot;Count yes answers&lt;br/&gt;(E1–E3 only if new since last visit)&quot;}
+    sc -- &quot;2 or more&quot; --&gt; so2[&quot;Refer to SNCU now&quot;]
+    sc -- &quot;1&quot; --&gt; so1[&quot;Visit every day&quot;]
+    sc -- &quot;0&quot; --&gt; so0[&quot;No alert&quot;]
+    end
+    class jd,sc ctrl
+    class m2o,m3o,m4o,m5o,wo2,wo3,to3,jo,so2 refer
+    class m1o,m6o,m7o,b1o,b2o,b3o,b4o,wo1,to1,to2 advise
+    class so1 watch
+    class wo4,jn,so0,b0o hide
+    classDef ctrl fill:#fde7b0,stroke:#9a6b00,color:#10131a
+    classDef hide fill:#eceef2,stroke:#8a8f99,stroke-dasharray:4 3,color:#3a3f48
+    classDef worker fill:#d7e6f7,stroke:#0b4f8a,color:#10131a
+    classDef refer fill:#f7d4d7,stroke:#c1121f,color:#10131a
+    classDef advise fill:#fdeccc,stroke:#b86e00,color:#10131a
+    classDef watch fill:#e6dcf5,stroke:#6a3fb0,color:#10131a
+    classDef ok fill:#d8efdc,stroke:#2b7a3d,color:#10131a
+    classDef err fill:#c1121f,stroke:#7a0b14,color:#ffffff</pre></div></figure><table class="stack"><thead><tr><th>Condition</th><th>Effect</th><th>Fields</th></tr></thead><tbody><tr><td>Weight less than 1.8 kg</td><td>fires</td><td>both the 2.5 kg advice and the 1.8 kg referral</td></tr><tr><td>Temp less than 95.9 °F</td><td>fires</td><td>both cold advices</td></tr><tr><td>Sepsis E1–E3</td><td>counts</td><td>only if that sign was not yes on the previous visit</td></tr><tr><td>Weight gain</td><td>needs</td><td>a weight from an earlier visit</td></tr></tbody></table></section><section id="hbnc-card"><h2>HBNC new-birth card (1a) and visit schedule</h2><p>Place and mode of delivery on the card decide the visit days: 7 for a home birth, 6 for a facility birth, 5 after a C-section. These three fields and the delivery date lock once a visit is saved.</p><figure><div class="scroll dia"><pre class="mermaid">flowchart TD
+    C([&quot;New birth card (Annexure 1a)&quot;]) --&gt; DT{&quot;delivery_date&quot;}
+    DT -- &quot;in the future&quot; --&gt; E1[&quot;Error&quot;]
+    DT -- &quot;more than 48 days ago&quot; --&gt; E2[&quot;Error: HBNC visits are over&quot;]
+    DT -- &quot;OK&quot; --&gt; P{&quot;delivery_place&quot;}
+    P -- &quot;home&quot; --&gt; PH[&quot;Discharge dates disabled&lt;br/&gt;and cleared&quot;]
+    P -- &quot;public / private&quot; --&gt; PF[&quot;discharge_date_mother / _baby&lt;br/&gt;optional · not before delivery, not in future&quot;]
+    PH --&gt; M{&quot;delivery_mode&quot;}
+    PF --&gt; M
+    M -- &quot;C-section, place = home&quot; --&gt; E3[&quot;Error: a C-section&lt;br/&gt;is not done at home&quot;]
+    M -- &quot;C-section, facility&quot; --&gt; V5[&quot;5 visits: days 7, 14, 21, 28, 42&quot;]
+    M -- &quot;normal / assisted, facility&quot; --&gt; V6[&quot;6 visits: days 3, 7, 14, 21, 28, 42&quot;]
+    M -- &quot;normal / assisted, home&quot; --&gt; V7[&quot;7 visits: days 1, 3, 7, 14, 21, 28, 42&quot;]
+    V5 --&gt; ST
+    V6 --&gt; ST
+    V7 --&gt; ST
+    ST{&quot;For each visit day&quot;} -- &quot;visit saved&quot; --&gt; S1[&quot;Done&quot;]
+    ST -- &quot;day after today&quot; --&gt; S2[&quot;Upcoming&quot;]
+    ST -- &quot;day is today&quot; --&gt; S3[&quot;Due&quot;]
+    ST -- &quot;latest day reached,&lt;br/&gt;baby day 48 or less&quot; --&gt; S4[&quot;Overdue&quot;]
+    ST -- &quot;otherwise&quot; --&gt; S5[&quot;Missed&quot;]
+    LOCK[&quot;Once a visit is saved:&lt;br/&gt;delivery_date, place, mode locked&quot;]
+    V7 -.-&gt; LOCK
+    class DT,P,M,ST ctrl
+    class E1,E2,E3 err
+    class PH hide
+    class S1 ok
+    class S3 advise
+    class S4 refer
+    classDef ctrl fill:#fde7b0,stroke:#9a6b00,color:#10131a
+    classDef hide fill:#eceef2,stroke:#8a8f99,stroke-dasharray:4 3,color:#3a3f48
+    classDef worker fill:#d7e6f7,stroke:#0b4f8a,color:#10131a
+    classDef refer fill:#f7d4d7,stroke:#c1121f,color:#10131a
+    classDef advise fill:#fdeccc,stroke:#b86e00,color:#10131a
+    classDef watch fill:#e6dcf5,stroke:#6a3fb0,color:#10131a
+    classDef ok fill:#d8efdc,stroke:#2b7a3d,color:#10131a
+    classDef err fill:#c1121f,stroke:#7a0b14,color:#ffffff</pre></div></figure><table class="stack"><thead><tr><th>Condition</th><th>Effect</th><th>Fields</th></tr></thead><tbody><tr><td>delivery_place = home</td><td>clears</td><td>discharge_date_mother, discharge_date_baby</td></tr><tr><td>delivery_mode = c_section + place home</td><td>blocks</td><td>saving the card</td></tr><tr><td>still_birth</td><td>changes</td><td>nothing today (see gaps)</td></tr></tbody></table></section><section id="anc-visit"><h2>ANC pregnancy visit: which questions show</h2><p>Two things control other questions: Woman referred? (a &quot;yes&quot; brings up the referral date, reason and place) and the week of pregnancy on the visit date (Baby moving? is asked only from week 20). Every other question shows at every check-up.</p><figure><div class="scroll dia"><pre class="mermaid">flowchart TD
+    START([&quot;ANC home visit&quot;]) --&gt; VD[&quot;visit_date · auto: today&quot;]
+    VD --&gt; A[&quot;A. Ask the woman · always shown&lt;br/&gt;anc_checkup_done · ifa_daily · calcium_daily&lt;br/&gt;td_dose: none / Td1 / Td2 or booster&lt;br/&gt;meals_per_day&quot;]
+    A --&gt; WK{&quot;Week of pregnancy on visit date&lt;br/&gt;(from LMP on the card)&quot;}
+    WK -- &quot;20 or more, or LMP unknown&quot; --&gt; BM[&quot;baby_moving&quot;]
+    WK -- &quot;under 20&quot; --&gt; BMH[&quot;baby_moving hidden&lt;br/&gt;(no alert either)&quot;]
+    BM --&gt; B
+    BMH --&gt; B[&quot;B. Danger signs · always shown&lt;br/&gt;bleeding · headache_vision · fits&lt;br/&gt;swelling · fever · abdominal_pain&lt;br/&gt;leaking_water · breathless · very_pale&quot;]
+    B --&gt; C[&quot;C. From the MCP card · always shown, may stay empty&lt;br/&gt;weight_kg · bp_systolic · bp_diastolic · hb_g_dl&quot;]
+    C --&gt; D{&quot;woman_referred · worker only&quot;}
+    D -- &quot;yes&quot; --&gt; DF[&quot;referral_date&lt;br/&gt;referral_reason&lt;br/&gt;referral_place&quot;]
+    D -- &quot;no / blank&quot; --&gt; E
+    DF --&gt; E[&quot;E. Ready for the birth · always shown&lt;br/&gt;birth_place_planned: govt / private / not decided&lt;br/&gt;transport_ready · money_saved · benefit_registered&quot;]
+    E --&gt; SIGN[&quot;asha_name · auto&lt;br/&gt;worker_notes · worker only&quot;]
+    SIGN --&gt; FIN([&quot;Confirm&quot;])
+    class D,WK ctrl
+    class BMH hide
+    class DF worker
+    classDef ctrl fill:#fde7b0,stroke:#9a6b00,color:#10131a
+    classDef hide fill:#eceef2,stroke:#8a8f99,stroke-dasharray:4 3,color:#3a3f48
+    classDef worker fill:#d7e6f7,stroke:#0b4f8a,color:#10131a
+    classDef refer fill:#f7d4d7,stroke:#c1121f,color:#10131a
+    classDef advise fill:#fdeccc,stroke:#b86e00,color:#10131a
+    classDef watch fill:#e6dcf5,stroke:#6a3fb0,color:#10131a
+    classDef ok fill:#d8efdc,stroke:#2b7a3d,color:#10131a
+    classDef err fill:#c1121f,stroke:#7a0b14,color:#ffffff</pre></div></figure><table class="stack"><thead><tr><th>Condition</th><th>Effect</th><th>Fields</th></tr></thead><tbody><tr><td>week of pregnancy under 20</td><td>hides</td><td>baby_moving (field rule shown_from_week: 20)</td></tr><tr><td>woman_referred = yes</td><td>shows</td><td>referral_date, referral_reason, referral_place</td></tr></tbody></table></section><section id="anc-alerts"><h2>ANC pregnancy visit: danger and advice alerts</h2><p>Any danger sign answered yes means refer. The BP upper and lower rules show as one alert. Hb under 7 fires both the referral and the advice.</p><figure><div class="scroll dia"><pre class="mermaid">flowchart LR
+    subgraph DS[&quot;Danger signs&quot;]
+    direction LR
+    d1[&quot;bleeding&quot;] -- &quot;yes&quot; --&gt; r1[&quot;Refer&quot;]
+    d2[&quot;headache_vision&quot;] -- &quot;yes&quot; --&gt; r2[&quot;Refer&quot;]
+    d3[&quot;fits&quot;] -- &quot;yes&quot; --&gt; r3[&quot;Refer&quot;]
+    d4[&quot;swelling&quot;] -- &quot;yes&quot; --&gt; r4[&quot;Refer&quot;]
+    d5[&quot;fever&quot;] -- &quot;yes&quot; --&gt; r5[&quot;Refer&quot;]
+    d6[&quot;abdominal_pain&quot;] -- &quot;yes&quot; --&gt; r6[&quot;Refer&quot;]
+    d7[&quot;leaking_water&quot;] -- &quot;yes&quot; --&gt; r7[&quot;Refer&quot;]
+    d8[&quot;breathless&quot;] -- &quot;yes&quot; --&gt; r8[&quot;Refer&quot;]
+    d9[&quot;very_pale&quot;] -- &quot;yes&quot; --&gt; r9[&quot;Refer for Hb test&quot;]
+    d10[&quot;baby_moving (from week 20)&quot;] -- &quot;no&quot; --&gt; r10[&quot;Refer&quot;]
+    end
+    subgraph MCP[&quot;MCP card numbers&quot;]
+    direction LR
+    bp1[&quot;bp_systolic&quot;] -- &quot;140 or more&quot; --&gt; rbp[&quot;Refer to MO (one alert)&quot;]
+    bp2[&quot;bp_diastolic&quot;] -- &quot;90 or more&quot; --&gt; rbp
+    hb[&quot;hb_g_dl&quot;] -- &quot;below 7&quot; --&gt; rhb[&quot;Refer to MO&quot;]
+    hb -- &quot;below 11&quot; --&gt; ahb[&quot;Advise: IFA, recheck Hb&quot;]
+    end
+    subgraph CARE[&quot;Care&quot;]
+    direction LR
+    c1[&quot;ifa_daily&quot;] -- &quot;no&quot; --&gt; a1[&quot;Advise: 1 IFA a day&quot;]
+    c2[&quot;meals_per_day&quot;] -- &quot;less than 4&quot; --&gt; a2[&quot;Advise: extra meal&quot;]
+    c3[&quot;anc_checkup_done&quot;] -- &quot;no&quot; --&gt; a3[&quot;Advise: next VHSND&quot;]
+    c4[&quot;calcium_daily = no&lt;br/&gt;td_dose = none&quot;] --&gt; a4[&quot;No alert&quot;]
+    end
+    class r1,r2,r3,r4,r5,r6,r7,r8,r9,r10,rbp,rhb refer
+    class ahb,a1,a2,a3 advise
+    class a4 hide
+    classDef ctrl fill:#fde7b0,stroke:#9a6b00,color:#10131a
+    classDef hide fill:#eceef2,stroke:#8a8f99,stroke-dasharray:4 3,color:#3a3f48
+    classDef worker fill:#d7e6f7,stroke:#0b4f8a,color:#10131a
+    classDef refer fill:#f7d4d7,stroke:#c1121f,color:#10131a
+    classDef advise fill:#fdeccc,stroke:#b86e00,color:#10131a
+    classDef watch fill:#e6dcf5,stroke:#6a3fb0,color:#10131a
+    classDef ok fill:#d8efdc,stroke:#2b7a3d,color:#10131a
+    classDef err fill:#c1121f,stroke:#7a0b14,color:#ffffff</pre></div></figure><table class="stack"><thead><tr><th>Condition</th><th>Effect</th><th>Fields</th></tr></thead><tbody><tr><td>baby_moving = no</td><td>fires</td><td>a referral; the question is not asked before week 20</td></tr></tbody></table></section><section id="anc-card"><h2>ANC pregnancy card and check-up schedule</h2><p>The last period date (LMP) sets the week of pregnancy, the EDD and the four check-up windows. It locks once a check-up is saved. A first pregnancy hides the question about earlier problems.</p><figure><div class="scroll dia"><pre class="mermaid">flowchart TD
+    C([&quot;New pregnancy card&quot;]) --&gt; G{&quot;gravida&quot;}
+    G -- &quot;first (g1)&quot; --&gt; GH[&quot;past_problem hidden and cleared&quot;]
+    G -- &quot;second / third or more / blank&quot; --&gt; GS[&quot;past_problem asked&quot;]
+    GH --&gt; L
+    GS --&gt; L{&quot;lmp_date&quot;}
+    L -- &quot;empty&quot; --&gt; LE0[&quot;Error: required&quot;]
+    L -- &quot;in the future&quot; --&gt; LE1[&quot;Error&quot;]
+    L -- &quot;more than 42 weeks ago&quot; --&gt; LE2[&quot;Error: check the date&quot;]
+    L -- &quot;OK&quot; --&gt; EDD[&quot;EDD = LMP + 280 days&lt;br/&gt;week = full weeks since LMP&quot;]
+    EDD --&gt; W{&quot;Check-up windows&quot;}
+    W --&gt; W1[&quot;ANC 1: weeks 0–12&quot;]
+    W --&gt; W2[&quot;ANC 2: weeks 14–26&quot;]
+    W --&gt; W3[&quot;ANC 3: weeks 28–34&quot;]
+    W --&gt; W4[&quot;ANC 4: weeks 36–40&quot;]
+    W1 &amp; W2 &amp; W3 &amp; W4 --&gt; ST{&quot;For each check-up&quot;}
+    ST -- &quot;saved&quot; --&gt; S1[&quot;Done&quot;]
+    ST -- &quot;window not started&quot; --&gt; S2[&quot;Upcoming&quot;]
+    ST -- &quot;inside window&quot; --&gt; S3[&quot;Due&quot;]
+    ST -- &quot;latest window passed,&lt;br/&gt;week 42 or less&quot; --&gt; S4[&quot;Overdue&quot;]
+    ST -- &quot;otherwise&quot; --&gt; S5[&quot;Missed&quot;]
+    AGE[&quot;age_years: 14–50 if given&quot;]
+    C -.-&gt; AGE
+    class G,L,W,ST ctrl
+    class LE0,LE1,LE2 err
+    class GH hide
+    class S1 ok
+    class S3 advise
+    class S4 refer
+    classDef ctrl fill:#fde7b0,stroke:#9a6b00,color:#10131a
+    classDef hide fill:#eceef2,stroke:#8a8f99,stroke-dasharray:4 3,color:#3a3f48
+    classDef worker fill:#d7e6f7,stroke:#0b4f8a,color:#10131a
+    classDef refer fill:#f7d4d7,stroke:#c1121f,color:#10131a
+    classDef advise fill:#fdeccc,stroke:#b86e00,color:#10131a
+    classDef watch fill:#e6dcf5,stroke:#6a3fb0,color:#10131a
+    classDef ok fill:#d8efdc,stroke:#2b7a3d,color:#10131a
+    classDef err fill:#c1121f,stroke:#7a0b14,color:#ffffff</pre></div></figure><table class="stack"><thead><tr><th>Condition</th><th>Effect</th><th>Fields</th></tr></thead><tbody><tr><td>gravida = g1</td><td>hides + clears</td><td>past_problem</td></tr><tr><td>lmp_date</td><td>sets</td><td>EDD, week of pregnancy, check-up windows; locked after the first saved check-up</td></tr></tbody></table></section>
+<section id="gaps"><h2>Ten findings from tracing</h2><p>Two bugs are fixed in v1.13.2; the rest are open.</p>
+<table class="stack"><thead><tr><th>Form</th><th>Type</th><th>Finding</th></tr></thead><tbody><tr><td>HBNC</td><td><span class="tag fixed">Fixed</span></td><td><b>DPT 1 still asked after a newborn death</b><br>Fixed in v1.13.2: dpt1_received and dpt1_age_days now hide when baby_alive = no.</td></tr><tr><td>HBNC</td><td><span class="tag note">Note</span></td><td><b>A hidden parent does not hide its children</b><br>isVisible() looks only at the controlling answer. Any future child of a hidden question needs the same hidden_if as its parent, as dpt1_age_days now has.</td></tr><tr><td>HBNC</td><td><span class="tag gap">Gap</span></td><td><b>A death does not stop later visits</b><br>The schedule ignores baby_alive. After a &quot;no&quot; on day 3, days 7 to 42 still come up as due or overdue for the baby.</td></tr><tr><td>HBNC</td><td><span class="tag gap">Gap</span></td><td><b>Still birth on the card changes nothing</b><br>still_birth = yes still schedules every newborn visit, still asks breastfeeding and birth weight, and A1 is not pre-answered.</td></tr><tr><td>HBNC</td><td><span class="tag gap">Gap</span></td><td><b>Jaundice since day 1 cannot be seen for facility births</b><br>The referral needs a day-1 visit. Facility births start on day 3 and C-sections on day 7, so jaundice on days 3 to 14 never alerts for them.</td></tr><tr><td>HBNC</td><td><span class="tag decide">Decide</span></td><td><b>Baby referral (D1) still asked after a death</b><br>Maybe on purpose: the baby may have been referred before dying.</td></tr><tr><td>ANC</td><td><span class="tag fixed">Fixed</span></td><td><b>Baby not moving referred at any week</b><br>Fixed in v1.13.2: new field rule shown_from_week: 20. Before week 20 the question is hidden and gives no alert.</td></tr><tr><td>ANC</td><td><span class="tag decide">Decide</span></td><td><b>Birth readiness asked at every check-up</b><br>Section E matters most in the third trimester. shown_from_week can now do this if wanted.</td></tr><tr><td>ANC</td><td><span class="tag decide">Decide</span></td><td><b>No alert for calcium not taken or no Td</b><br>IFA has an advice rule, calcium_daily = no and td_dose = none have none.</td></tr><tr><td>Both</td><td><span class="tag note">Note</span></td><td><b>The server does not re-check these rules</b><br>Visibility and card rules run on the phone. The server accepts what it is sent; the phone drops hidden answers on confirm.</td></tr></tbody></table></section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script>{
+const st=document.getElementById('status');
+const root=document.documentElement.dataset.theme;
+const dark=root?root==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+try{
+mermaid.initialize({startOnLoad:false,securityLevel:'strict',theme:dark?'dark':'default',fontFamily:'Arial, Helvetica, sans-serif',flowchart:{useMaxWidth:false,htmlLabels:true,curve:'basis'}});
+document.fonts.ready.then(()=>mermaid.run({querySelector:'.mermaid'})).then(()=>{st.textContent='';}).catch(err=>{st.textContent='A diagram could not be drawn: '+err.message;});
+}catch(err){st.textContent='Diagrams could not load; the Mermaid source is shown instead.';}
+}</script>
+</body></html>

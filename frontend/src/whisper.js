@@ -5,6 +5,12 @@
 // - "small": whisper-small, 8-bit on CPU/WASM (~250 MB). Default on phones: phone GPUs can stop
 //   mid-run with the turbo model (seen on the S23), and small has much better Tamil than base.
 // - "base": whisper-base, 8-bit on CPU/WASM (~80 MB). Any phone; weaker Tamil.
+// - "tamil": whisper-small fine-tuned on Tamil by IIT Madras (vasista22/whisper-tamil-small,
+//   Apache-2.0), 8-bit on CPU/WASM (~293 MB). Best for Tamil speech on every device: on our
+//   168 synthetic clips the rules filled 66% of fields from its text vs 39% (small) and 44%
+//   (turbo, 20 clips). Tamil only, cannot translate. Served only by our own server
+//   (/models/asha/whisper-tamil-small/, not in git; bench/README.md, Voice), so it is offered
+//   only where the server has it or the phone already stored it.
 // CPU models run in a worker (whisper_worker.js), on several cores when the page is
 // cross-origin isolated (server headers COOP/COEP).
 // The library and ONNX Runtime are served by our own server (frontend/vendor), and the model is
@@ -15,6 +21,15 @@ const LIB_URL = new URL("../vendor/transformers/transformers.min.js", import.met
 const ORT_PATH = new URL("../vendor/ort/", import.meta.url).href;
 
 export const MODELS = {
+  tamil: {
+    id: "asha/whisper-tamil-small",
+    label: "Tamil Whisper small (IIT Madras)",
+    device: "wasm",
+    dtype: { encoder_model: "q8", decoder_model_merged: "q8" },
+    files: ["onnx/encoder_model_quantized.onnx", "onnx/decoder_model_merged_quantized.onnx"],
+    sizeMB: 293,
+    tamilOnly: true,
+  },
   turbo: {
     id: "onnx-community/whisper-large-v3-turbo",
     label: "Whisper large-v3-turbo (accurate)",
@@ -80,11 +95,23 @@ export async function deviceInfo() {
   // Turbo needs ~1.5 GB while running: a phone with less than 6 GB RAM would kill the tab.
   const enoughMemory = info.memoryGB == null || info.memoryGB >= 6;
   info.gpuFailed = gpuFailed();
+  info.tamil = await tamilAvailable();
   // Phones: CPU "small" (phone GPUs can stop mid-run). Computers with a good GPU: "turbo".
   const smallFits = info.memoryGB == null || info.memoryGB >= 4;
-  if (!mobile && info.webgpu && info.f16 && enoughMemory && !info.gpuFailed) info.recommended = "turbo";
+  if (info.tamil && smallFits) info.recommended = "tamil";
+  else if (!mobile && info.webgpu && info.f16 && enoughMemory && !info.gpuFailed) info.recommended = "turbo";
   else info.recommended = smallFits ? "small" : "base";
   return info;
+}
+
+let tamilOnServer = null;
+/** The Tamil model is on this phone already, or our server has it (it is not on huggingface.co). */
+export async function tamilAvailable() {
+  if (await isDownloaded("tamil")) return true;
+  tamilOnServer ??= fetch(`/models/${MODELS.tamil.id}/config.json`, { method: "HEAD", cache: "no-store" })
+    .then((r) => r.ok)
+    .catch(() => false);
+  return tamilOnServer;
 }
 
 export function gpuFailed() {
@@ -109,7 +136,7 @@ const isGpuError = (err) => /device is lost|devicelost|mapasync|gpubuffer|webgpu
 export function preferredModel() {
   try {
     const v = localStorage.getItem(PREF_KEY);
-    return v in MODELS ? v : null;
+    return v in MODELS ? v : null; // "tamil" chosen where the server lacks it: chosenModel() checks
   } catch {
     return null;
   }
@@ -125,7 +152,9 @@ export function setPreferredModel(v) {
 }
 
 export async function chosenModel() {
-  return preferredModel() ?? (await deviceInfo()).recommended;
+  const p = preferredModel();
+  if (p && (p !== "tamil" || (await tamilAvailable()))) return p;
+  return (await deviceInfo()).recommended;
 }
 
 /** True when the model's big files are already stored on this device (works offline). */
@@ -188,7 +217,7 @@ export async function toMono16k(data) {
 }
 
 // "translate" = English text out (for the FunctionGemma gap-filler). large-v3-turbo cannot translate.
-const taskFor = (key, task) => (task === "translate" && key !== "turbo" ? "translate" : "transcribe");
+const taskFor = (key, task) => (task === "translate" && key !== "turbo" && !MODELS[key].tamilOnly ? "translate" : "transcribe");
 
 async function run(key, audio16k, lang, task) {
   const asr = await loadWhisper(key);
@@ -203,7 +232,9 @@ async function run(key, audio16k, lang, task) {
  * the light backup model, and the phone remembers to use the backup from now on.
  */
 export async function transcribeOnDevice(audio16k, { lang = "ta-IN", model, task = "transcribe" } = {}) {
-  const key = model ?? (await chosenModel());
+  let key = model ?? (await chosenModel());
+  // English voice mode: the Tamil model writes English in Tamil letters; use a general model if stored.
+  if (MODELS[key].tamilOnly && lang !== "ta-IN") key = (await otherModel()) ?? key;
   if (MODELS[key].device === "wasm") return runInWorker(key, audio16k, lang, task);
   if (gpuBrokenHere) {
     // This page's runtime is broken since the GPU stopped: every clip goes to the worker.
@@ -233,8 +264,21 @@ export async function transcribeOnDevice(audio16k, { lang = "ta-IN", model, task
  * turbo (large-v3-turbo was not trained to translate), then the best CPU model here, or null.
  */
 export async function translateModel(used) {
-  if (used && used !== "turbo") return used;
+  if (used && used !== "turbo" && !MODELS[used]?.tamilOnly) return used;
   return backupModel();
+}
+
+/** The light model offered as the extra download for English voice when the main model is Tamil-only. */
+export const ENGLISH_MODEL = "base";
+
+/** A general (not Tamil-only) model already on this device, or null: what English voice uses offline. */
+export async function englishModel() {
+  return otherModel();
+}
+
+async function otherModel() {
+  for (const k of ["turbo", "small", "base"]) if (await isDownloaded(k)) return k;
+  return null;
 }
 
 /** The best CPU model already on this device (small before base), or null. */

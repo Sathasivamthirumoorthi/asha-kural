@@ -29,12 +29,12 @@ export function setVisitMode(mode, storage = globalThis.localStorage) {
  * the worker's own Section D / notes (those stay on the review screen, never asked of the mother).
  * The list changes with the answers (e.g. death details only when the baby is not alive).
  */
-export function stepFields(template, values) {
+export function stepFields(template, values, ctx = {}) {
   const out = [];
   for (const s of template.sections) {
     if (s.worker_only) continue;
     for (const f of s.fields) {
-      if (f.auto || f.worker_only || !isVisible(f, values)) continue;
+      if (f.auto || f.worker_only || !isVisible(f, values, ctx)) continue;
       out.push({ ...f, section_id: s.id, section_ta: s.title_ta, section_en: s.title_en });
     }
   }

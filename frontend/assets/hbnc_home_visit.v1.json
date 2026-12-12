@@ -1085,6 +1085,9 @@
           "type": "yes_no",
           "label_en": "Has the baby received the DPT 1 vaccination?",
           "label_ta": "குழந்தைக்கு DPT 1 தடுப்பூசி போடப்பட்டதா?",
+          "hidden_if": {
+            "baby_alive": "no"
+          },
           "voice_cues": [
             "dpt",
             "டிபிடி"
@@ -1097,6 +1100,9 @@
           "max": 365,
           "label_en": "Age of the baby (days) when DPT vaccination was done",
           "label_ta": "DPT போடப்பட்ட போது குழந்தையின் வயது (நாட்கள்)",
+          "hidden_if": {
+            "baby_alive": "no"
+          },
           "hidden_unless": {
             "dpt1_received": "yes"
           }

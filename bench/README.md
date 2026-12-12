@@ -96,3 +96,27 @@ Fixes: yes/no judged again without respect/call endings; more negative-verb endi
 the last word of a cue phrase can answer ("வயிறு வலிக்குது"); Tanglish yes/no/don't-know words and numbers
 (whole words only); Tanglish field words in the template. Tanglish is not sent to the offline AI (English only).
 Not real speech: Whisper may write dialect words differently.
+
+## Offline voice: which Whisper hears Tamil best (11 Dec 2026)
+
+Synthetic clips: 84 sentences (ANC, Kongu, Madurai, mixed Tamil-English) read by two edge-tts voices
+(ta-IN Pallavi / Valluvar) = 168 clips, split by sentence into a "tune" half (cue words and parser fixes
+were made only from its misses) and a held-out "test" half. Each Whisper's Tamil text goes through the
+rules parser; score = fields filled right (`bench/voice_eval.mjs <clipsDir> --split test`).
+
+| Whisper (on the device)                      | held-out fields right | wrong | notes |
+|----------------------------------------------|-----------------------|-------|-------|
+| small (onnx-community, q8), parser before    | 25%                   | 9     | "கைத்தல்" for காய்ச்சல், "தெளரல்" for திணறல் |
+| small, parser after fold/fuzzy/flip guard    | 41%                   | 8     | |
+| large-v3-turbo (q4f16, WebGPU), 20 clips     | 44% (all 20)          | 2     | 3 of 20 clips came out in Devanagari |
+| **Tamil small (IIT Madras), parser after**   | **72%**               | 2     | same size and speed as small; English words in Tamil letters |
+
+- Tamil small = `vasista22/whisper-tamil-small` (Apache-2.0; IIT Madras Speech Lab, Bhashini). Converted:
+  `optimum-cli export onnx --model <dir> --task automatic-speech-recognition-with-past <out>`, then
+  onnxruntime `quantize_dynamic` (QInt8, MatMul + Gather, symmetric, `EnableSubgraph: True`, else the
+  merged decoder stays 775 MB). generation_config.json from onnx-community/whisper-small (same vocabulary).
+  Encoder 98 MB + merged decoder 195 MB, in `frontend/models/asha/whisper-tamil-small/` (not in git).
+- On the same 20 clips: Tamil small 63%, turbo 44%, small 30%. So `whisper.js` recommends "tamil" on every
+  device where the server has it (or the phone already stored it); English voice mode uses a general model.
+- Whisper small/base `task: "translate"` gave nonsense English ("வயிறு வலி இல்ல" -> "There is no way to
+  escape"), so the offline translate step for the AI is off.

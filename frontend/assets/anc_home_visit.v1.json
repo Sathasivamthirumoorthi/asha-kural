@@ -227,7 +227,8 @@
             "checking",
             "checked",
             "vhsnd",
-            "checkup ponanga"
+            "checkup ponanga",
+            "செக்கப்பு"
           ]
         },
         {
@@ -243,7 +244,14 @@
             "ifa",
             "tablet",
             "irumbu",
-            "iron maathirai"
+            "iron maathirai",
+            "அயர்ன்",
+            "ஐயர்ன்",
+            "ஆயிரம் டேப்லெட்",
+            "ஆயிரம் டேப்ளட்",
+            "ஆயிரம் டேப்ளெட்",
+            "அயிரம் டேப்ளட்",
+            "அயர்ன் டேப்லெட்"
           ],
           "voice_weak_cues": [
             "மாத்திரை",
@@ -273,7 +281,10 @@
             "tetanus",
             "injection",
             "oosi",
-            "thadupoosi"
+            "thadupoosi",
+            "இன்ஜெக்ஷன்",
+            "இஞ்சக்ஷன்",
+            "டீடி"
           ],
           "options": [
             {
@@ -304,7 +315,10 @@
                 "first",
                 "1",
                 "onnu",
-                "mudhal"
+                "mudhal",
+                "ஃபர்ஸ்ட்",
+                "பர்ஸ்ட்",
+                "ஃபஸ்ட்"
               ]
             },
             {
@@ -321,7 +335,8 @@
                 "2",
                 "both",
                 "rendu",
-                "rendum"
+                "rendum",
+                "செகண்ட்"
               ]
             }
           ]
@@ -347,12 +362,15 @@
             "velai",
             "saapadu",
             "saapaadu",
-            "neram"
+            "neram",
+            "டைம்ஸ்",
+            "மீல்ஸ்"
           ]
         },
         {
           "key": "baby_moving",
           "type": "yes_no",
+          "shown_from_week": 20,
           "label_en": "Baby moving as usual? (after 5 months)",
           "label_ta": "குழந்தை வழக்கம் போல் அசைகிறதா? (5 மாதத்திற்கு பிறகு)",
           "voice_cues": [
@@ -373,7 +391,10 @@
             "asaiyudhu",
             "udaikkuthu",
             "udhaikkuthu",
-            "kuzhandhai asaivu"
+            "kuzhandhai asaivu",
+            "மூவ்மென்ட்",
+            "மூவ்மெண்ட்",
+            "மூவிங்"
           ]
         }
       ]
@@ -398,7 +419,9 @@
             "raththam",
             "ratha pokku",
             "rathappokku",
-            "ரத்தப் போக்கு"
+            "ரத்தப் போக்கு",
+            "ப்ளீடிங்",
+            "பிளீடிங்"
           ],
           "voice_normal_means": "no"
         },
@@ -423,7 +446,12 @@
             "thalavali",
             "mangala",
             "தல வலி",
-            "தலவலி"
+            "தலவலி",
+            "ஹெட்டேக்",
+            "ஹெடேக்",
+            "விஷன்",
+            "ஹெவி ஹெட்",
+            "ஹெட் பெயின்"
           ],
           "voice_normal_means": "no"
         },
@@ -443,7 +471,10 @@
             "fainting",
             "valippu",
             "mayakkam",
-            "janni"
+            "janni",
+            "ஃபிட்ஸ்",
+            "பிட்ஸ்",
+            "ஃபெயின்ட்"
           ],
           "voice_normal_means": "no"
         },
@@ -459,7 +490,10 @@
             "swollen",
             "veekkam",
             "veengi",
-            "veengirukku"
+            "veengirukku",
+            "ஸ்வெல்லிங்",
+            "ஸ்வெலிங்",
+            "ஸ்வெல்"
           ],
           "voice_normal_means": "no"
         },
@@ -477,7 +511,10 @@
             "kaachal",
             "kaaichal",
             "juram",
-            "jvaram"
+            "jvaram",
+            "ஃபீவர்",
+            "பீவர்",
+            "டெம்பரேச்சர்"
           ],
           "voice_normal_means": "no"
         },
@@ -506,7 +543,10 @@
             "vayiru",
             "வயித்து வலி",
             "வவுத்து வலி",
-            "வவுறு வலி"
+            "வவுறு வலி",
+            "ஸ்டமக்",
+            "வயிறு வழி",
+            "வயித்து வழி"
           ],
           "voice_normal_means": "no"
         },
@@ -525,7 +565,9 @@
             "panikudam",
             "panikkudam",
             "thanni",
-            "leak"
+            "leak",
+            "வாட்டர்",
+            "லீக்"
           ],
           "voice_normal_means": "no"
         },
@@ -545,7 +587,9 @@
             "moochu",
             "moochu vaanguthu",
             "moochu thinaral",
-            "sorvu"
+            "sorvu",
+            "ப்ரீத்லெஸ்",
+            "பிரீதிங்"
           ],
           "voice_normal_means": "no"
         },
@@ -567,7 +611,8 @@
             "white",
             "veluppu",
             "veluthu",
-            "ratha sogai"
+            "ratha sogai",
+            "அனீமியா"
           ],
           "voice_normal_means": "no"
         }
@@ -593,7 +638,8 @@
             "வெயிட்",
             "weight",
             "weighs",
-            "edai"
+            "edai",
+            "வெய்ட்"
           ]
         },
         {
@@ -611,7 +657,9 @@
             "இரத்த அழுத்தம்",
             "bp",
             "blood pressure",
-            "pressure"
+            "pressure",
+            "பீபி",
+            "பிரஷர்"
           ]
         },
         {
@@ -648,7 +696,11 @@
             "haemoglobin",
             "hemoglobin",
             "blood level",
-            "hb level"
+            "hb level",
+            "ஹீமோ குளோபின்",
+            "கீமோ குளோபின்",
+            "குளோபின்",
+            "ஹீமோ"
           ]
         }
       ]
@@ -717,7 +769,8 @@
             "டெலிவரி",
             "delivery",
             "birth",
-            "prasavam"
+            "prasavam",
+            "டெலிவெரி"
           ],
           "options": [
             {
@@ -734,7 +787,8 @@
                 "phc",
                 "govt",
                 "arasu",
-                "gh hospital"
+                "gh hospital",
+                "கவர்ன்மென்ட்"
               ]
             },
             {
@@ -745,7 +799,8 @@
                 "தனியார்",
                 "பிரைவேட்",
                 "private",
-                "nursing home"
+                "nursing home",
+                "ப்ரைவேட்"
               ]
             },
             {
@@ -795,7 +850,10 @@
             "save",
             "panam",
             "kaasu",
-            "kasu"
+            "kasu",
+            "சேவிங்ஸ்",
+            "மணி சேவ்",
+            "சேவ்"
           ]
         },
         {
@@ -814,7 +872,10 @@
             "registration",
             "register",
             "enrolled",
-            "thittam"
+            "thittam",
+            "ஸ்கீம்",
+            "ரெஜிஸ்டர்",
+            "ரிஜிஸ்டர்"
           ]
         }
       ]

@@ -27,14 +27,14 @@ import { onSyncChange, syncNow } from "./sync.js";
 import { fieldsByKey, isVisible, validateValues } from "./validation.js";
 import { createRecognizer, createRecorder, createSession, recordingSupported, speechSupported, transcribeOnServer } from "./voice.js";
 import { FG_MODEL, FG_TEMPLATE, fgAvailable, fgDownloaded, fgEnabled, fgFillSection, loadFg, setFgEnabled } from "./fg_extract.js";
-import { BACKUP, MODELS, chosenModel, clearGpuFailure, deviceInfo, isDownloaded, loadWhisper, preferredModel, setPreferredModel, toMono16k, transcribeOnDevice } from "./whisper.js";
+import { BACKUP, ENGLISH_MODEL, MODELS, chosenModel, clearGpuFailure, deviceInfo, englishModel, isDownloaded, loadWhisper, preferredModel, setPreferredModel, toMono16k, transcribeOnDevice } from "./whisper.js";
 
 const app = document.getElementById("app");
 // Speech errors that mean "use the keyboard mic instead" (offline, blocked or missing service).
 // Testing tools (reset demo data, speech test, voice details) are hidden from the ASHA.
 // Turn on: tap the version line in "More" 5 times, or open the app with ?tools=1.
 const TOOLS_KEY = "asha-saathi-tools";
-const APP_VERSION = "1.12.3";
+const APP_VERSION = "1.13.2";
 function toolsOn() {
   try {
     if (new URLSearchParams(location.search).get("tools") === "1") localStorage.setItem(TOOLS_KEY, "1");
@@ -232,7 +232,7 @@ async function renderHome() {
       { class: "card more" },
       h("div", { class: "more-title" }, "More · மேலும்"),
       h("button", { class: "install-app", hidden: !installPrompt, onclick: installApp }, "📲 Install app · செயலியாக நிறுவு"),
-      h("a", { href: "#/voice-setup", class: "more-row" }, h("span", {}, "🎤 Offline voice"), h("span", { class: "muted small" }, ON_DEVICE.ready ? "Ready ✓" : "Not set up")),
+      h("a", { href: "#/voice-setup", class: "more-row" }, h("span", {}, "🎤 Offline voice"), h("span", { class: "muted small" }, !ON_DEVICE.ready ? "Not set up" : englishVoiceMissing(voiceLang()) ? "Tamil ready · English: not set up" : "Ready ✓")),
       accountRow(),
       toolsOn() ? h("div", { class: "more-title tools-title" }, "Testing tools") : null,
       toolsOn() ? h("button", { class: "more-row", type: "button", onclick: resetDemo }, h("span", {}, "↺ Reset demo data"), h("span", { class: "muted small" }, "this phone")) : null,
@@ -659,7 +659,9 @@ function openVoicePanel({ title, subtitle, example = null, onTranscript }) {
 
   // Engine 0: Whisper on this phone (offline; model downloaded in "Offline voice").
   // Engine 1: server speech-to-text (Groq Whisper now, Sarvam later): record a clip, upload, show text.
-  const onDevice = ON_DEVICE.ready && recordingSupported() && (!navigator.onLine || ON_DEVICE.always);
+  // English mode with only the Tamil model: it would write English in Tamil letters, so not offline.
+  const noEnglish = englishVoiceMissing(lang);
+  const onDevice = ON_DEVICE.ready && !noEnglish && recordingSupported() && (!navigator.onLine || ON_DEVICE.always);
   const useServer = !onDevice && Boolean(SERVER_STT) && navigator.onLine && recordingSupported();
   const useRecorder = onDevice || useServer;
   let asr = onDevice ? `whisper-on-device:${ON_DEVICE.model}` : useServer ? `${SERVER_STT.provider}:${SERVER_STT.model}` : `web-speech:${lang}`;
@@ -843,6 +845,8 @@ function openVoicePanel({ title, subtitle, example = null, onTranscript }) {
     onTranscript(transcript, { lang, asr });
   };
   if (useRecorder) startRecording();
+  else if (!navigator.onLine && noEnglish && ON_DEVICE.ready)
+    keyboardMode(h("span", {}, "Offline English voice needs this download; you can type meanwhile. On Wi-Fi: ", h("a", { href: "#/voice-setup", onclick: () => close() }, "Offline voice → English voice (80 MB)"), "."));
   else if (!navigator.onLine) keyboardMode("");
   else if (!speechSupported()) keyboardMode("This browser has no speech recognition.");
   else {
@@ -1377,6 +1381,10 @@ async function renderVisit(id, day, { edit = false } = {}) {
     fieldStatus: { ...(draft?.field_status ?? {}) },
     snippets: { ...(draft?.snippets ?? {}) },
     capture: [...(draft?.capture ?? [])], // one entry per voice capture: transcript, engine, model
+    // Visit context for isVisible: weeks of pregnancy on the visit date (ANC `shown_from_week`).
+    get ctx() {
+      return isAnc(b) && b.lmp_date ? { week: pregnancyWeek(b.lmp_date, this.values.visit_date ?? today) } : {};
+    },
   };
   state.values.visit_date ??= today;
   state.values.asha_name ??= b.asha_name ?? null;
@@ -1489,12 +1497,12 @@ async function renderVisit(id, day, { edit = false } = {}) {
 
   // ---- danger signs (plain code, form wording) ----
   const previousVisits = [...latest.values()].filter((v) => v.visit_day < day).sort((a, b) => a.visit_day - b.visit_day);
-  const danger = () => checkDanger(template, state.values, { visitDay: day, previousVisits });
+  const danger = () => checkDanger(template, state.values, { visitDay: day, previousVisits, week: state.ctx.week });
   const dangerEl = h("div", {});
   const updateDanger = () => dangerEl.replaceChildren(renderDangerPanel(danger(), { compact: true }));
 
   function updateProgress() {
-    const visible = Object.values(FIELDS).filter((f) => !f.auto && isVisible(f, state.values));
+    const visible = Object.values(FIELDS).filter((f) => !f.auto && isVisible(f, state.values, state.ctx));
     const filled = visible.filter((f) => state.values[f.key] !== null && state.values[f.key] !== undefined).length;
     progress.textContent = `${filled} of ${visible.length} filled`;
     updateDanger();
@@ -1506,7 +1514,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
     const y = window.scrollY;
     sectionsEl.replaceChildren(
       ...template.sections
-        .filter((s) => s.fields.some((f) => !f.auto && isVisible(f, state.values)))
+        .filter((s) => s.fields.some((f) => !f.auto && isVisible(f, state.values, state.ctx)))
         .map((s) => renderSection(s, state, onChange, { ...voice, ...extras })),
     );
     updateProgress();
@@ -1514,7 +1522,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
   }
 
   // Values that are saved: hidden fields dropped (e.g. death details when the baby is alive).
-  const visibleValues = () => Object.fromEntries(Object.entries(state.values).filter(([k]) => isVisible(FIELDS[k], state.values)));
+  const visibleValues = () => Object.fromEntries(Object.entries(state.values).filter(([k]) => isVisible(FIELDS[k], state.values, state.ctx)));
 
   // ---- review: follow-ups, danger signs, Section D, counselling, answers, confirm ----
   state.counselling = new Set(draft?.counselling_given ?? []);
@@ -1523,7 +1531,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
     const values = visibleValues();
     const errors = validateValues(Object.fromEntries(Object.entries(values).filter(([, v]) => v !== null)), FIELDS);
     const result = danger();
-    const empty = Object.values(FIELDS).filter((f) => !f.worker_only && !f.auto && isVisible(f, state.values) && state.values[f.key] === null);
+    const empty = Object.values(FIELDS).filter((f) => !f.worker_only && !f.auto && isVisible(f, state.values, state.ctx) && state.values[f.key] === null);
     const sectionD = template.sections.find((s) => s.referral) ?? template.sections.find((s) => s.id === "D");
     const reviewChange = (k, v, o) => {
       onChange(k, v, o);
@@ -1590,7 +1598,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
       { class: "card" },
       h("h3", {}, h("span", { class: "ta" }, "பதில்கள்"), h("span", { class: "en" }, "Answers (tap to change)")),
       template.sections.map((s) => {
-        const rows = s.fields.filter((f) => !f.auto && isVisible(f, values) && values[f.key] !== null && values[f.key] !== undefined);
+        const rows = s.fields.filter((f) => !f.auto && isVisible(f, values, state.ctx) && values[f.key] !== null && values[f.key] !== undefined);
         if (!rows.length) return null;
         return h(
           "div",
@@ -1682,7 +1690,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
   }
 
   function showSteps() {
-    const steps = stepFields(template, state.values);
+    const steps = stepFields(template, state.values, state.ctx);
     if (!steps.length) return showReview();
     const i = stepIndex(steps, state.values, stepKey);
     const f = steps[i];
@@ -1690,7 +1698,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
     const last = i === steps.length - 1;
     // Move from this question; the list is read again because answers can add or remove questions.
     const move = (delta) => {
-      const now = stepFields(template, state.values);
+      const now = stepFields(template, state.values, state.ctx);
       const at = now.findIndex((x) => x.key === f.key);
       const to = (at < 0 ? i : at) + delta;
       if (to >= now.length) return showReview();
@@ -1743,7 +1751,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
   }
 
   function backToForm(key) {
-    if (mode === "steps" && (!key || stepFields(template, state.values).some((f) => f.key === key))) {
+    if (mode === "steps" && (!key || stepFields(template, state.values, state.ctx).some((f) => f.key === key))) {
       if (key) stepKey = key;
       return showSteps();
     }
@@ -2291,7 +2299,10 @@ async function renderAnm() {
 // ---------- Offline voice (Whisper on the phone) ----------
 
 // ready: model downloaded on this device; always: use it even when online (else only offline).
-const ON_DEVICE = { ready: false, model: null, always: false };
+// english: a general model is stored too (needed for English voice when the main model is Tamil-only)
+const ON_DEVICE = { ready: false, model: null, always: false, english: false };
+/** Offline English voice is missing: the main model is Tamil-only and no general model is stored. */
+const englishVoiceMissing = (lang) => lang === "en-IN" && Boolean(MODELS[ON_DEVICE.model]?.tamilOnly) && !ON_DEVICE.english;
 const ALWAYS_KEY = "asha-saathi-voice-always";
 
 async function refreshOnDevice() {
@@ -2302,6 +2313,7 @@ async function refreshOnDevice() {
   }
   ON_DEVICE.model = await chosenModel();
   ON_DEVICE.ready = await isDownloaded(ON_DEVICE.model);
+  ON_DEVICE.english = Boolean(await englishModel());
   return ON_DEVICE;
 }
 
@@ -2318,7 +2330,9 @@ async function renderVoiceSetup() {
     "select",
     { "aria-label": "Model" },
     h("option", { value: "" }, `Automatic (${MODELS[dev.recommended].label})`),
-    Object.entries(MODELS).map(([k, mm]) => h("option", { value: k, selected: preferredModel() === k }, `${mm.label} · ${mm.sizeMB} MB`)),
+    Object.entries(MODELS)
+      .filter(([k]) => k !== "tamil" || dev.tamil) // only where our server has it (not on huggingface.co)
+      .map(([k, mm]) => h("option", { value: k, selected: preferredModel() === k }, `${mm.label} · ${mm.sizeMB} MB`)),
   );
   choice.addEventListener("change", () => {
     setPreferredModel(choice.value || null);
@@ -2461,6 +2475,7 @@ async function renderVoiceSetup() {
     h("a", { href: "#/", class: "back" }, "← Visits"),
     h("h2", { class: "screen-title" }, h("span", { class: "ta" }, "இணையம் இல்லாமல் குரல்"), h("span", { class: "en" }, "Voice without internet")),
     panel,
+    englishVoiceCard(),
     check,
     await fgCard(),
     h("p", { class: "muted small" }, "What you say stays on this phone in this mode."),
@@ -2481,6 +2496,48 @@ async function renderVoiceSetup() {
           ON_DEVICE.ready ? null : h("p", {}, testBtn),
         )
       : null,
+  );
+}
+
+/** English mode with the Tamil-only model: offer the light general model for English voice offline. */
+function englishVoiceCard() {
+  if (voiceLang() !== "en-IN" || !MODELS[ON_DEVICE.model]?.tamilOnly) return null;
+  const size = MODELS[ENGLISH_MODEL].sizeMB;
+  if (ON_DEVICE.english) return h("div", { class: "card" }, h("div", {}, "✓ English voice without internet: ready"));
+  const status = h("div", { class: "muted small" });
+  const bar = h("progress", { max: 100, value: 0, hidden: true });
+  const btn = h("button", {
+    type: "button",
+    disabled: !navigator.onLine,
+    onclick: async () => {
+      btn.disabled = true;
+      bar.hidden = false;
+      status.textContent = "Downloading…";
+      const seen = {};
+      try {
+        await loadWhisper(ENGLISH_MODEL, (p) => {
+          if (p.file && p.total) seen[p.file] = [p.loaded ?? 0, p.total];
+          const v = Object.values(seen);
+          const done = v.reduce((a, [l]) => a + l, 0), total = v.reduce((a, [, t]) => a + t, 0);
+          if (total) bar.value = Math.round((100 * done) / total);
+        });
+        await refreshOnDevice();
+        toast("English voice ready offline");
+        route();
+      } catch (err) {
+        btn.disabled = false;
+        bar.hidden = true;
+        status.textContent = `Download stopped. Try again on Wi-Fi.${toolsOn() ? ` (${err.message})` : ""}`;
+      }
+    },
+  }, navigator.onLine ? `⬇ English voice without internet: download ${size} MB` : `⬇ English voice (${size} MB, needs internet)`);
+  return h(
+    "div",
+    { class: "card" },
+    h("p", {}, "The main voice model is for Tamil. To speak English without internet, download the English voice once."),
+    btn,
+    bar,
+    status,
   );
 }
 
