@@ -34,7 +34,7 @@ const app = document.getElementById("app");
 // Testing tools (reset demo data, speech test, voice details) are hidden from the ASHA.
 // Turn on: tap the version line in "More" 5 times, or open the app with ?tools=1.
 const TOOLS_KEY = "asha-saathi-tools";
-const APP_VERSION = "1.13.5";
+const APP_VERSION = "1.13.6";
 function toolsOn() {
   try {
     if (new URLSearchParams(location.search).get("tools") === "1") localStorage.setItem(TOOLS_KEY, "1");
@@ -1341,7 +1341,7 @@ function renderLockedVisit(b, day, visit) {
   const rows = template.sections.flatMap((s) =>
     s.fields
       .filter((f) => isVisible(f, visit.values) && visit.values[f.key] !== null && visit.values[f.key] !== undefined)
-      .map((f) => h("div", { class: "kv" }, h("span", {}, f.label_ta, h("span", { class: "en" }, f.label_en)), h("strong", {}, fmtAnswer(f, visit.values[f.key])))),
+      .map((f) => h("div", { class: "kv" }, h("span", {}, h("span", { class: "ta" }, f.label_ta), h("span", { class: "en" }, f.label_en)), h("strong", {}, fmtAnswer(f, visit.values[f.key])))),
   );
   const matches = visit.danger_matches ?? [];
   show(
@@ -1619,7 +1619,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
             h(
               "a",
               { href: "#", class: `kv ${String(state.fieldStatus[f.key] ?? "").endsWith("check") ? "check" : ""}`, onclick: (e) => { e.preventDefault(); backToForm(f.key); } },
-              h("span", {}, f.label_ta, h("span", { class: "en" }, f.label_en)),
+              h("span", {}, h("span", { class: "ta" }, f.label_ta), h("span", { class: "en" }, f.label_en)),
               h("strong", {}, fmtAnswer(f, values[f.key]), String(state.fieldStatus[f.key] ?? "").endsWith("check") ? " ⚠" : ""),
             ),
           ),

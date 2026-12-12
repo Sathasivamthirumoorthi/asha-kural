@@ -53,6 +53,8 @@ test("pregnancy record: a check-up before week 20 is made with N/A for baby move
   const visits = [{ visit_day: 1, confirmed_at: "2026-12-12T10:00:00Z", values: { visit_date: "2026-12-12", bleeding: "no" } }];
   const bytes = await makeRecordPdf({ PDFLib, template: ANC, beneficiary: b, cardFields: ANC_CARD, visits, columns: [1, 2, 3, 4] });
   assert.ok(bytes.length > 1000);
+  const doc = await PDFLib.PDFDocument.load(bytes);
+  assert.equal(doc.getTitle(), "Pregnancy (ANC) home visit record: Deepa (synthetic)"); // tab title, not the blob id
 });
 
 test("a death is carried to later visits; a still birth starts every visit with the baby not alive", () => {

@@ -31,6 +31,9 @@ function latestByDay(visits) {
 export async function makeRecordPdf({ PDFLib, template, beneficiary, cardFields, visits, columns, textImage = null, generatedAt = new Date() }) {
   const { PDFDocument, StandardFonts, rgb } = PDFLib;
   const doc = await PDFDocument.create();
+  // Shown as the tab title when the PDF opens in the browser (else the blob id shows).
+  doc.setTitle(`${template.record_title ?? "Visit record"}: ${beneficiary.mother_name} (synthetic)`);
+  doc.setProducer("ASHA Kural prototype");
   const page = doc.addPage([595, 842]); // A4 portrait
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
