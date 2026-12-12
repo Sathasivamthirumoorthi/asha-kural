@@ -24,7 +24,8 @@ async function lib(libUrl, ortPath) {
 
 function load(msg) {
   const { id, libUrl, ortPath, modelId, dtype } = msg;
-  pipes[modelId] ??= (async () => {
+  const key = `${modelId}:${JSON.stringify(dtype)}`; // same repo, 8-bit and 4-bit files
+  pipes[key] ??= (async () => {
     const T = await lib(libUrl, ortPath);
     return T.pipeline("automatic-speech-recognition", modelId, {
       device: "wasm",
@@ -32,8 +33,8 @@ function load(msg) {
       progress_callback: (p) => self.postMessage({ id, progress: { status: p.status, file: p.file, progress: p.progress, loaded: p.loaded, total: p.total } }),
     });
   })();
-  pipes[modelId].catch(() => delete pipes[modelId]); // allow a retry
-  return pipes[modelId];
+  pipes[key].catch(() => delete pipes[key]); // allow a retry
+  return pipes[key];
 }
 
 self.onmessage = async (e) => {

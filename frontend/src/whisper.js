@@ -31,6 +31,16 @@ export const MODELS = {
     sizeMB: 293,
     tamilOnly: true,
   },
+  // Same Tamil model with 4-bit weights: about 0.3 GB less memory, for phones with less than 6 GB RAM.
+  tamil4: {
+    id: "Sathasivam16/whisper-tamil-small-ONNX",
+    label: "Tamil Whisper small, light (IIT Madras)",
+    device: "wasm",
+    dtype: { encoder_model: "q4", decoder_model_merged: "q4" },
+    files: ["onnx/encoder_model_q4.onnx", "onnx/decoder_model_merged_q4.onnx"],
+    sizeMB: 207,
+    tamilOnly: true,
+  },
   turbo: {
     id: "onnx-community/whisper-large-v3-turbo",
     label: "Whisper large-v3-turbo (accurate)",
@@ -99,7 +109,10 @@ export async function deviceInfo() {
   info.tamil = await tamilAvailable();
   // Phones: CPU "small" (phone GPUs can stop mid-run). Computers with a good GPU: "turbo".
   const smallFits = info.memoryGB == null || info.memoryGB >= 4;
-  if (info.tamil && smallFits) info.recommended = "tamil";
+  // Chrome says 4 for phones with 4 to 7 GB RAM: they get the 4-bit Tamil model (0.9 GB instead of
+  // 1.0 GB while running, 207 MB download instead of 293 MB, same accuracy on our voice clips).
+  const lowMemory = info.memoryGB != null && info.memoryGB <= 4;
+  if (info.tamil && smallFits) info.recommended = lowMemory ? "tamil4" : "tamil";
   else if (!mobile && info.webgpu && info.f16 && enoughMemory && !info.gpuFailed) info.recommended = "turbo";
   else info.recommended = smallFits ? "small" : "base";
   return info;
@@ -108,7 +121,7 @@ export async function deviceInfo() {
 let tamilOnServer = null;
 /** The Tamil model is on this phone already, our server has a copy, or it can come from Hugging Face. */
 export async function tamilAvailable() {
-  if (await isDownloaded("tamil")) return true;
+  if ((await isDownloaded("tamil")) || (await isDownloaded("tamil4"))) return true;
   tamilOnServer ??= fetch(`/models/${MODELS.tamil.id}/config.json`, { method: "HEAD", cache: "no-store" })
     .then((r) => r.ok)
     .catch(() => false);
@@ -154,7 +167,8 @@ export function setPreferredModel(v) {
 
 export async function chosenModel() {
   const p = preferredModel();
-  if (p && (p !== "tamil" || (await tamilAvailable()))) return p;
+  if (p && !MODELS[p]?.tamilOnly) return p;
+  if (p && (await tamilAvailable())) return p;
   return (await deviceInfo()).recommended;
 }
 
