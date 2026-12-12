@@ -2,7 +2,7 @@
 // Manual entry for every field type. Voice (Phase 2) writes into the same state.
 //
 // state = { values: {key: value|null|"unknown"}, fieldStatus: {key: "manual"|"voice"|"derived"|...} }
-import { isVisible, validateValue } from "./validation.js";
+import { isVisible, skipNotes, validateValue } from "./validation.js";
 
 /** Tiny element helper. Children may be strings (set as text, never HTML). */
 export function h(tag, attrs = {}, ...children) {
@@ -172,13 +172,18 @@ export function renderField(field, state, onChange, voice) {
     h("div", { class: "error", "aria-live": "polite" }, err ?? ""),
     fromVoice && v !== null
       ? h("div", { class: "status" }, micIcon(13), status.endsWith("check") ? " check this · சரிபார்க்கவும்" : " from voice", snippet ? ` “${snippet}”` : "")
-      : status === "derived" ? h("div", { class: "status" }, "from breath count") : null,
+      : status === "derived" ? h("div", { class: "status" }, "from breath count")
+      : status === "carried" && v !== null ? h("div", { class: "status" }, "from the card or an earlier visit · முந்தைய பதிவிலிருந்து") : null,
   );
 }
 
-/** voice = { onSpeakSection(section), onSpeakField(field) } or undefined. */
-export function renderSection(section, state, onChange, voice) {
+/**
+ * voice = { onSpeakSection(section), onSpeakField(field) } or undefined.
+ * fields = key -> field, to name the question that made others not applicable (skip notes).
+ */
+export function renderSection(section, state, onChange, voice, fields = {}) {
   const visible = section.fields.filter((f) => isVisible(f, state.values, state.ctx) && !f.auto);
+  const skipped = skipNotes(section.fields, state.values, state.ctx, fields);
   const filled = visible.filter((f) => state.values[f.key] !== null && state.values[f.key] !== undefined).length;
   return h(
     "section",
@@ -200,6 +205,7 @@ export function renderSection(section, state, onChange, voice) {
         )
       : null,
     section.note_en ? h("p", { class: "note" }, section.note_en) : null,
+    skipped.map((n) => h("p", { class: "note skipped", role: "note" }, h("span", { class: "ta" }, n.ta), h("span", { class: "en" }, n.en))),
     visible.map((f) => renderField(f, state, onChange, voice)),
   );
 }

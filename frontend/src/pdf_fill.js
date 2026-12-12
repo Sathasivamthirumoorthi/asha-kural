@@ -2,7 +2,8 @@
 //
 // - Positions come from template.pdf_layout (measured from the vector form by scripts/measure_layout.py).
 // - A visit on day N goes into the day-N column; earlier visits of the same baby fill their columns
-//   too, so one PDF shows the whole series. Yes/No = "Y"/"N", don't know = "?", not asked = blank.
+//   too, so one PDF shows the whole series. Yes/No = "Y"/"N", don't know = "?", not asked = blank,
+//   not applicable (baby questions after a death) = "N/A".
 // - Text is shrunk to fit its cell, never overflowing.
 // - pdf-lib cannot shape Tamil (vowel signs would print in the wrong order), so any non-Latin text is
 //   drawn by the browser (canvas, correct shaping) and placed as an image: `textImage` hook.
@@ -12,6 +13,9 @@
 //
 // Works in the browser (window.PDFLib from vendor/pdf-lib.min.js) and in Node (tests, sample script).
 
+import { skipReason } from "./validation.js";
+
+const NA = "N/A"; // printed for a question that does not apply (e.g. baby questions after a death)
 const LATIN = /^[\x20-\x7E°·]*$/; // printable with the PDF standard font (WinAnsi)
 const OUTPUT_PAGES = [1, 2, 3, 4, 5, 6, 7];
 const INK = [0.05, 0.15, 0.55]; // blue pen
@@ -50,12 +54,17 @@ export function rowLines(template, rowId, values, { detail = null } = {}) {
       if (!rows.includes(rowId)) continue;
       if (detail === true && f.type === "yes_no") continue;
       if (detail === false && f.type !== "yes_no") continue;
+      // Not applicable (baby questions after a death): "N/A", so blank still means "not asked".
+      if (skipReason(f, values)) {
+        if (!lines.includes(NA)) lines.push(NA);
+        continue;
+      }
       const t = detail === true && f.type === "date" ? ddmmyyyy(values[f.key]) : cellText(f, values[f.key]);
       if (t) lines.push(t);
     }
   }
   // E7 is yes/no on the form; add the counted breaths under it (app addition).
-  if (rowId === "E7" && typeof values.breath_count_per_min === "number") lines.push(`${values.breath_count_per_min}/min`);
+  if (rowId === "E7" && typeof values.breath_count_per_min === "number" && !lines.includes(NA)) lines.push(`${values.breath_count_per_min}/min`);
   return lines;
 }
 
@@ -176,7 +185,11 @@ export async function fillVisitPdf({ PDFLib, template, beneficiary, visits, blan
   const signPage = pageOf(layout.sign_block.page);
   for (const [key, rect] of Object.entries(layout.sign_block.boxes)) {
     const v = lastSaid(key);
-    if (v === undefined) continue;
+    if (v === undefined) {
+      const last = ordered.at(-1)?.values;
+      if (last && fields[key] && skipReason(fields[key], last)) await drawLines(signPage, rect, [NA], { max: 7, useBold: false });
+      continue;
+    }
     await drawLines(signPage, rect, [fields[key].type === "yes_no" ? cellText(fields[key], v) : String(v)], { max: 7, useBold: false });
   }
 

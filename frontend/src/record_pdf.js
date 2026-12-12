@@ -1,10 +1,12 @@
 // Visit record PDF for a form that has no official printed blank (the ANC home visit).
 //
 // One A4 page: the card (who she is), then a table with one column per check-up (ANC 1-4) and one
-// row per question, like a paper register. Yes/No = "Y"/"N", don't know = "?", not asked = blank.
+// row per question, like a paper register. Yes/No = "Y"/"N", don't know = "?", not asked = blank, not applicable = "N/A".
 // Tamil text (names, villages) is drawn by the browser and placed as an image (`textImage`), as in
 // pdf_fill.js. Works in the browser and in Node (tests pass textImage = null).
 import { cellText } from "./pdf_fill.js";
+import { pregnancyWeek } from "./schedule.js";
+import { skipReason } from "./validation.js";
 
 const LATIN = /^[\x20-\x7E°·]*$/;
 const INK = [0.05, 0.15, 0.55];
@@ -97,8 +99,14 @@ export async function makeRecordPdf({ PDFLib, template, beneficiary, cardFields,
     for (const f of fields) {
       await text(f.label_en, 44, y, { size: 7, c: [0.15, 0.15, 0.15], maxW: labelW - 8 });
       for (const [i, n] of columns.entries()) {
-        const v = byDay.get(n)?.values?.[f.key];
-        const t = f.type === "choice" ? f.options.find((o) => o.value === v)?.label_en ?? cellText(f, v) : cellText(f, v);
+        const visit = byDay.get(n);
+        const v = visit?.values?.[f.key];
+        let t = f.type === "choice" ? f.options.find((o) => o.value === v)?.label_en ?? cellText(f, v) : cellText(f, v);
+        // Not applicable at that check-up (baby movement before week 20): "N/A", so blank means "not asked".
+        if (visit && !t) {
+          const week = beneficiary.lmp_date && visit.values?.visit_date ? pregnancyWeek(beneficiary.lmp_date, visit.values.visit_date) : undefined;
+          if (skipReason(f, visit.values ?? {}, { week })) t = "N/A";
+        }
         await text(t, 40 + labelW + i * colW + 3, y, { size: 7.5, maxW: colW - 4 });
       }
       line(y - 3);

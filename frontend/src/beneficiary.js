@@ -173,3 +173,18 @@ export function blankCard(profile = {}, today) {
     ...Object.fromEntries(PROFILE_FIELDS.map((k) => [k, profile[k] ?? ""])),
   };
 }
+
+/**
+ * Answers a newborn visit starts with when the baby is known to have died: a still birth on the card,
+ * or "baby not alive" at an earlier visit. The form then skips the baby questions (only the mother is
+ * examined), instead of asking again. Death details come from that earlier visit (still birth: the
+ * delivery date). Returns {key: value} or null.
+ */
+export function carriedDeath(b, earlierVisits = []) {
+  if (b?.still_birth === true) return { baby_alive: "no", baby_death_date: b.delivery_date ?? null };
+  const died = [...earlierVisits].sort((x, y) => x.visit_day - y.visit_day).find((v) => v.values?.baby_alive === "no");
+  if (!died) return null;
+  const out = { baby_alive: "no" };
+  for (const k of ["baby_death_date", "baby_death_time", "baby_death_place"]) out[k] = died.values[k] ?? null;
+  return out;
+}

@@ -8,7 +8,7 @@
 //   #/anm                   supervisor (ANM) screen: the home screen of an ANM login
 // Before any screen: the login (auth.js). Each person's records are in their own store on the phone.
 import { extractCard } from "./card_voice.js";
-import { ANNEX_1A, DISCHARGE_ROW, PROFILE_FIELDS, SCHEDULE_FIELDS, blankCard, cardAnswer, cardRecord, cleanCard, validateCard } from "./beneficiary.js";
+import { ANNEX_1A, DISCHARGE_ROW, PROFILE_FIELDS, SCHEDULE_FIELDS, blankCard, cardAnswer, cardRecord, carriedDeath, cleanCard, validateCard } from "./beneficiary.js";
 import { extractField, extractSection } from "./extract_client.js";
 import { numbersIn, parseSection } from "./rules_parser.js";
 import { checkDanger } from "./danger_rules.js";
@@ -24,7 +24,7 @@ import { L, LANGS, applyLang, currentLang, setUiLang, uiLang } from "./i18n.js";
 import * as store from "./store.js";
 import { authHeaders, cleanPhone, currentUser, knownAccounts, login, logout } from "./auth.js";
 import { onSyncChange, syncNow } from "./sync.js";
-import { fieldsByKey, isVisible, validateValues } from "./validation.js";
+import { fieldsByKey, isVisible, skipReason, validateValues } from "./validation.js";
 import { createRecognizer, createRecorder, createSession, recordingSupported, speechSupported, transcribeOnServer } from "./voice.js";
 import { FG_MODEL, FG_TEMPLATE, fgAvailable, fgDownloaded, fgEnabled, fgFillSection, loadFg, setFgEnabled } from "./fg_extract.js";
 import { BACKUP, ENGLISH_MODEL, MODELS, chosenModel, clearGpuFailure, deviceInfo, englishModel, isDownloaded, loadWhisper, preferredModel, setPreferredModel, toMono16k, transcribeOnDevice } from "./whisper.js";
@@ -34,7 +34,7 @@ const app = document.getElementById("app");
 // Testing tools (reset demo data, speech test, voice details) are hidden from the ASHA.
 // Turn on: tap the version line in "More" 5 times, or open the app with ?tools=1.
 const TOOLS_KEY = "asha-saathi-tools";
-const APP_VERSION = "1.13.2";
+const APP_VERSION = "1.13.4";
 function toolsOn() {
   try {
     if (new URLSearchParams(location.search).get("tools") === "1") localStorage.setItem(TOOLS_KEY, "1");
@@ -1388,6 +1388,16 @@ async function renderVisit(id, day, { edit = false } = {}) {
   };
   state.values.visit_date ??= today;
   state.values.asha_name ??= b.asha_name ?? null;
+  // A still birth on the card, or a death at an earlier visit, is not asked again: the baby questions
+  // start skipped and only the mother is examined. The worker can still change the answer.
+  if (!isAnc(b)) {
+    const carried = carriedDeath(b, [...latest.values()].filter((v) => v.visit_day < day));
+    for (const [k, v] of Object.entries(carried ?? {})) {
+      if (v === null || (state.values[k] !== null && state.values[k] !== undefined)) continue;
+      state.values[k] = v;
+      state.fieldStatus[k] = "carried";
+    }
+  }
 
   const sectionsEl = h("div", {});
   const progress = h("span", { class: "muted" });
@@ -1514,8 +1524,9 @@ async function renderVisit(id, day, { edit = false } = {}) {
     const y = window.scrollY;
     sectionsEl.replaceChildren(
       ...template.sections
-        .filter((s) => s.fields.some((f) => !f.auto && isVisible(f, state.values, state.ctx)))
-        .map((s) => renderSection(s, state, onChange, { ...voice, ...extras })),
+        // A section whose questions were all skipped stays, to say why (e.g. C and E after a death).
+        .filter((s) => s.fields.some((f) => !f.auto && (isVisible(f, state.values, state.ctx) || skipReason(f, state.values, state.ctx))))
+        .map((s) => renderSection(s, state, onChange, { ...voice, ...extras }, FIELDS)),
     );
     updateProgress();
     window.scrollTo(0, y);

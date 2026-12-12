@@ -25,7 +25,8 @@ test("cell text: Y / N / ? / blank, units, dates", () => {
 test("rows: shared rows, E7 breath count, referral details split out", () => {
   const v = { baby_alive: "no", baby_death_date: "2026-11-22", baby_death_place: "Home", breath_count_per_min: 66, sepsis_fast_breathing: "yes", baby_referred: "yes", baby_referral_reason: "Low weight", baby_referral_place: "SNCU", visit_date: "2026-11-28" };
   assert.deepEqual(rowLines(template, "A1", v), ["N", "22/11", "Home"]);
-  assert.deepEqual(rowLines(template, "E7", v), ["Y", "66/min"]);
+  assert.deepEqual(rowLines(template, "E7", { ...v, baby_alive: "yes" }), ["Y", "66/min"]);
+  assert.deepEqual(rowLines(template, "E7", v), ["N/A"]); // baby not alive: not applicable
   assert.deepEqual(rowLines(template, "D1", v, { detail: false }), ["Y"]);
   assert.deepEqual(rowLines(template, "D1", v, { detail: true }), ["Low weight", "SNCU"]);
   assert.deepEqual(rowLines(template, "date", v), ["28/11"]);

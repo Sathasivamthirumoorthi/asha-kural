@@ -45,6 +45,8 @@ pre, .transcript { white-space: pre-wrap; word-break: break-word; font-size: 14p
 .form-section h2 .count { margin-left: auto; font-size: 13px; color: var(--muted); font-weight: 400; }
 .form-section.worker-only { border-color: #c9b98a; background: #fffdf6; }
 .note { font-size: 13px; color: var(--muted); margin: 0 0 6px; }
+.note.skipped { border-left: 3px solid var(--amber); padding: 6px 10px; margin: 4px 0 10px; color: inherit; }
+.note.skipped .en { font-size: 12px; }
 .field { padding: 10px 0; border-top: 1px solid var(--line); }
 .field .label { margin-bottom: 6px; }
 .field .label .ta { font-weight: 600; }
