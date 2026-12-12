@@ -29,14 +29,14 @@ import { onSyncChange, syncNow } from "./sync.js";
 import { fieldsByKey, isVisible, skipReason, validateValues } from "./validation.js";
 import { createRecognizer, createRecorder, createSession, recordingSupported, speechSupported, transcribeOnServer } from "./voice.js";
 import { FG_MODEL, FG_TEMPLATE, fgAvailable, fgDownloaded, fgEnabled, fgFillSection, fgFits, loadFg, setFgEnabled, unloadFg } from "./fg_extract.js";
-import { BACKUP, ENGLISH_MODEL, MODELS, chosenModel, clearGpuFailure, deviceInfo, englishModel, isDownloaded, loadWhisper, preferredModel, setPreferredModel, toMono16k, transcribeOnDevice } from "./whisper.js";
+import { BACKUP, ENGLISH_MODEL, MODELS, chosenModel, clearGpuFailure, deviceInfo, englishModel, isDownloaded, loadWhisper, preferredModel, setPreferredModel, toMono16k, transcribeOnDevice, voiceModelFor } from "./whisper.js";
 
 const app = document.getElementById("app");
 // Speech errors that mean "use the keyboard mic instead" (offline, blocked or missing service).
 // Testing tools (reset demo data, speech test, voice details) are hidden from the ASHA.
 // Turn on: tap the version line in "More" 5 times, or open the app with ?tools=1.
 const TOOLS_KEY = "asha-saathi-tools";
-const APP_VERSION = "1.14.6";
+const APP_VERSION = "1.14.7";
 function toolsOn() {
   try {
     if (new URLSearchParams(location.search).get("tools") === "1") localStorage.setItem(TOOLS_KEY, "1");
@@ -685,14 +685,19 @@ function openVoicePanel({ title, subtitle, example = null, onTranscript }) {
   // Engine 1: server speech-to-text (Groq Whisper now, Sarvam later): record a clip, upload, show text.
   // English mode with only the Tamil model: it would write English in Tamil letters, so not offline.
   const noEnglish = englishVoiceMissing(lang);
-  const onDevice = ON_DEVICE.ready && !noEnglish && recordingSupported() && (!navigator.onLine || ON_DEVICE.always);
+  // Online always uses the server; "always on-device" is a testing-tools switch only (a setting left
+  // on from a test made a phone run the model online and crash).
+  const onDevice = ON_DEVICE.ready && !noEnglish && recordingSupported() && (!navigator.onLine || (ON_DEVICE.always && toolsOn()));
   const useServer = !onDevice && Boolean(SERVER_STT) && navigator.onLine && recordingSupported();
   const useRecorder = onDevice || useServer;
   let asr = onDevice ? `whisper-on-device:${ON_DEVICE.model}` : useServer ? `${SERVER_STT.provider}:${SERVER_STT.model}` : `web-speech:${lang}`;
   crumb("voice panel open", `${asr} · ${lang}`);
   if (onDevice) {
-    crumb("voice model loading", ON_DEVICE.model);
-    loadWhisper(ON_DEVICE.model).then(() => crumb("voice model loaded", ON_DEVICE.model)).catch((e) => crumb("voice model failed", e.message)); // warm up while she speaks
+    // Warm up, while she speaks, the model that will really write it down (English mode may use another).
+    voiceModelFor(lang, ON_DEVICE.model).then((k) => {
+      crumb("voice model loading", k);
+      return loadWhisper(k).then(() => crumb("voice model loaded", k));
+    }).catch((e) => crumb("voice model failed", e.message));
   }
   const fmtSecs = (s) => `0:${String(s).padStart(2, "0")}`;
   const makeRecorder = () =>

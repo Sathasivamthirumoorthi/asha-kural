@@ -251,10 +251,15 @@ async function run(key, audio16k, lang, task) {
  * If the phone's GPU stops (WebGPU "Device is lost"), the same clip is done again on the CPU with
  * the light backup model, and the phone remembers to use the backup from now on.
  */
-export async function transcribeOnDevice(audio16k, { lang = "ta-IN", model, task = "transcribe" } = {}) {
-  let key = model ?? (await chosenModel());
+/** The model that will really write down this language: English mode with a Tamil-only model uses a general one. */
+export async function voiceModelFor(lang, model) {
+  const key = model ?? (await chosenModel());
   // English voice mode: the Tamil model writes English in Tamil letters; use a general model if stored.
-  if (MODELS[key].tamilOnly && lang !== "ta-IN") key = (await otherModel()) ?? key;
+  return MODELS[key].tamilOnly && lang !== "ta-IN" ? ((await otherModel()) ?? key) : key;
+}
+
+export async function transcribeOnDevice(audio16k, { lang = "ta-IN", model, task = "transcribe" } = {}) {
+  const key = await voiceModelFor(lang, model);
   unloadFg(); // the offline AI and the voice model do not fit in a phone tab together
   if (MODELS[key].device === "wasm") return runInWorker(key, audio16k, lang, task);
   if (gpuBrokenHere) {
@@ -298,7 +303,9 @@ export async function englishModel() {
 }
 
 async function otherModel() {
-  for (const k of ["turbo", "small", "base"]) if (await isDownloaded(k)) return k;
+  // Never turbo on a phone: it runs on the GPU in the page, which crashes phone Chrome.
+  const mobile = navigator.userAgentData?.mobile ?? /Android|iPhone|iPad/i.test(navigator.userAgent);
+  for (const k of mobile ? ["small", "base"] : ["turbo", "small", "base"]) if (await isDownloaded(k)) return k;
   return null;
 }
 

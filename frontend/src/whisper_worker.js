@@ -25,6 +25,13 @@ async function lib(libUrl, ortPath) {
 function load(msg) {
   const { id, libUrl, ortPath, modelId, dtype } = msg;
   const key = `${modelId}:${JSON.stringify(dtype)}`; // same repo, 8-bit and 4-bit files
+  // One voice model in memory at a time: two (e.g. Tamil + English) crash a phone tab.
+  for (const k of Object.keys(pipes)) {
+    if (k === key) continue;
+    const old = pipes[k];
+    delete pipes[k];
+    old.then((p) => p.dispose?.()).catch(() => {});
+  }
   pipes[key] ??= (async () => {
     const T = await lib(libUrl, ortPath);
     return T.pipeline("automatic-speech-recognition", modelId, {
