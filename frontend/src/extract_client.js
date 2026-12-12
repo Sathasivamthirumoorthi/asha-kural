@@ -1,15 +1,16 @@
-// Extraction engine switch (AUTO):
+// Extraction engine switch (net_mode.js: Auto / Online / Offline):
 //   1. The rule parser runs at once on the phone (works offline). Its numbers are trusted most:
 //      small LLMs get Tamil number words wrong (docs/ANALYSIS.md, Phase 0 test).
-//   2. When online, /api/extract (Ollama) runs too; its answers only fill the gaps the rules left.
-//   3. Offline, pregnancy (ANC) form, offline AI switched on: FunctionGemma on the phone fills the
-//      gaps from her words in English or Tamil (fg_extract.js). Online nothing changes: the server
-//      fills them as before.
+//   2. Server first (useCloud): /api/extract (Groq) runs too; its answers only fill the gaps the rules left.
+//   3. Phone (switch on Offline, no network, or Auto resting after a server failure), pregnancy (ANC)
+//      form, offline AI switched on: FunctionGemma on the phone fills the gaps from her words in English
+//      or Tamil (fg_extract.js). Also used when the server call fails and the offline AI is ready.
 // Per-field recording uses the rule parser only.
 import { FG_TEMPLATE, fgEnabled, fgFillSection } from "./fg_extract.js";
 import { parseField, parseSection } from "./rules_parser.js";
 import { unloadWhisper } from "./whisper.js";
 import { crumb } from "./crumbs.js";
+import { cloudFailed, cloudRecovered, useCloud } from "./net_mode.js";
 
 
 /**
@@ -63,28 +64,32 @@ async function callServer(section, transcript, timeoutMs, templateId) {
 export function extractSection(sectionId, transcript, fields, { timeoutMs = 20000, templateId = null } = {}) {
   const usable = fields.filter((f) => !f.worker_only && !f.auto);
   const rules = parseSection(transcript, usable);
-  const final = (async () => {
-    const offline = typeof navigator !== "undefined" && !navigator.onLine;
-    if (offline && templateId === FG_TEMPLATE && fgEnabled()) {
-      const gaps = usable.some((f) => f.type !== "text" && rules.values[f.key] === null);
-      if (!gaps) return { ...mergeResults(rules, null, usable), fallback: "offline" };
-      try {
-        unloadWhisper(); // free the voice model first: both together crash a phone tab
-        crumb("offline AI: running", sectionId);
-        const fg = await fgFillSection(sectionId, transcript, usable);
-        crumb("offline AI: done", sectionId);
-        if (fg) return { ...mergeResults(rules, fg, usable), engine: "rules+functiongemma", model: "functiongemma-270m-anc-ta", fg_seconds: fg.seconds, fg_dropped: fg.dropped };
-        return { ...mergeResults(rules, null, usable), fallback: "offline; functiongemma: section not covered" };
-      } catch (err) {
-        return { ...mergeResults(rules, null, usable), fallback: `offline; functiongemma: ${err.message}` };
-      }
+  const fgReady = templateId === FG_TEMPLATE && fgEnabled();
+  // FunctionGemma on the phone fills the gaps; `why` says why the server was not used.
+  const onPhone = async (why) => {
+    const gaps = usable.some((f) => f.type !== "text" && rules.values[f.key] === null);
+    if (!gaps) return { ...mergeResults(rules, null, usable), fallback: why };
+    try {
+      unloadWhisper(); // free the voice model first: both together crash a phone tab
+      crumb("offline AI: running", `${sectionId} · ${why}`);
+      const fg = await fgFillSection(sectionId, transcript, usable);
+      crumb("offline AI: done", sectionId);
+      if (fg) return { ...mergeResults(rules, fg, usable), engine: "rules+functiongemma", model: "functiongemma-270m-anc-ta", fg_seconds: fg.seconds, fg_dropped: fg.dropped, ...(why === "offline" ? {} : { fallback: why }) };
+      return { ...mergeResults(rules, null, usable), fallback: `${why}; functiongemma: section not covered` };
+    } catch (err) {
+      return { ...mergeResults(rules, null, usable), fallback: `${why}; functiongemma: ${err.message}` };
     }
-    if (typeof navigator !== "undefined" && !navigator.onLine) return { ...mergeResults(rules, null, usable), fallback: "offline" };
+  };
+  const final = (async () => {
+    if (!useCloud()) return fgReady ? onPhone("offline") : { ...mergeResults(rules, null, usable), fallback: "offline" };
     try {
       const llm = await callServer(sectionId, transcript, timeoutMs, templateId);
+      cloudRecovered();
       return { ...mergeResults(rules, llm, usable), model: llm.model };
     } catch (err) {
-      return { ...mergeResults(rules, null, usable), fallback: err.name === "AbortError" ? "timeout" : err.message };
+      cloudFailed(err); // Auto: the next sections go to the phone for a short while
+      const why = err.name === "AbortError" ? "timeout" : err.message;
+      return fgReady ? onPhone(why) : { ...mergeResults(rules, null, usable), fallback: why };
     }
   })();
   return { rules: mergeResults(rules, null, usable), final };

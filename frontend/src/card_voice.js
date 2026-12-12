@@ -5,6 +5,7 @@
 // fills only the gaps, and text (names) prefers the LLM. Every LLM answer is marked "check this".
 // Field list, cue words and option words: template `card_voice` (shared with the server).
 import { mergeResults } from "./extract_client.js";
+import { cloudFailed, cloudRecovered, useCloud } from "./net_mode.js";
 import { norm, tokenize } from "./rules_parser.js";
 import { addDays } from "./schedule.js";
 
@@ -311,11 +312,13 @@ async function callServer(transcript, today, timeoutMs, templateId) {
 export function extractCard(transcript, fields, today, { timeoutMs = 20000, templateId = null } = {}) {
   const rules = parseCard(transcript, fields, today);
   const final = (async () => {
-    if (typeof navigator !== "undefined" && !navigator.onLine) return { ...toCard(mergeResults(rules, null, fields), today), fallback: "offline" };
+    if (!useCloud()) return { ...toCard(mergeResults(rules, null, fields), today), fallback: "offline" };
     try {
       const llm = await callServer(transcript, today, timeoutMs, templateId);
+      cloudRecovered();
       return { ...toCard(mergeResults(rules, llm, fields), today), model: llm.model };
     } catch (err) {
+      cloudFailed(err);
       return { ...toCard(mergeResults(rules, null, fields), today), fallback: err.name === "AbortError" ? "timeout" : err.message };
     }
   })();

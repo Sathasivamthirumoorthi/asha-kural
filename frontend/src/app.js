@@ -29,6 +29,7 @@ import { onSyncChange, syncNow } from "./sync.js";
 import { fieldsByKey, isVisible, skipReason, validateValues } from "./validation.js";
 import { createRecognizer, createRecorder, createSession, recordingSupported, speechSupported, transcribeOnServer } from "./voice.js";
 import { FG_MODEL, FG_TEMPLATE, fgAvailable, fgDownloaded, fgEnabled, fgFillSection, fgFits, loadFg, setFgEnabled, unloadFg } from "./fg_extract.js";
+import { NET_MODES, cloudAllowed, cloudFailed, cloudRecovered, cloudResting, netMode, onNetModeChange, setNetMode, useCloud } from "./net_mode.js";
 import { BACKUP, ENGLISH_MODEL, MODELS, chosenModel, clearGpuFailure, deviceInfo, englishModel, isDownloaded, loadWhisper, preferredModel, setPreferredModel, toMono16k, transcribeOnDevice, voiceModelFor, warmOfflineFiles } from "./whisper.js";
 
 const app = document.getElementById("app");
@@ -36,7 +37,7 @@ const app = document.getElementById("app");
 // Testing tools (reset demo data, speech test, voice details) are hidden from the ASHA.
 // Turn on: tap the version line in "More" 5 times, or open the app with ?tools=1.
 const TOOLS_KEY = "asha-saathi-tools";
-const APP_VERSION = "1.14.10";
+const APP_VERSION = "1.14.13";
 function toolsOn() {
   try {
     if (new URLSearchParams(location.search).get("tools") === "1") localStorage.setItem(TOOLS_KEY, "1");
@@ -685,10 +686,12 @@ function openVoicePanel({ title, subtitle, example = null, onTranscript }) {
   // Engine 1: server speech-to-text (Groq Whisper now, Sarvam later): record a clip, upload, show text.
   // English mode with only the Tamil model: it would write English in Tamil letters, so not offline.
   const noEnglish = englishVoiceMissing(lang);
-  // Online always uses the server; "always on-device" is a testing-tools switch only (a setting left
-  // on from a test made a phone run the model online and crash).
-  const onDevice = ON_DEVICE.ready && !noEnglish && recordingSupported() && (!navigator.onLine || (ON_DEVICE.always && toolsOn()));
-  const useServer = !onDevice && Boolean(SERVER_STT) && navigator.onLine && recordingSupported();
+  // The AI switch (net_mode.js) decides: server first when useCloud() (Auto with internet, or Online),
+  // else the phone. "Always on-device" is a testing-tools switch only (a setting left on from a test
+  // made a phone run the model online and crash). The server is still the last resort when the phone
+  // has no voice model, unless the switch is on Offline.
+  const onDevice = ON_DEVICE.ready && !noEnglish && recordingSupported() && (!useCloud() || (ON_DEVICE.always && toolsOn()));
+  const useServer = !onDevice && Boolean(SERVER_STT) && cloudAllowed() && recordingSupported();
   const useRecorder = onDevice || useServer;
   let asr = onDevice ? `whisper-on-device:${ON_DEVICE.model}` : useServer ? `${SERVER_STT.provider}:${SERVER_STT.model}` : `web-speech:${lang}`;
   crumb("voice panel open", `${asr} · ${lang}`);
@@ -739,9 +742,11 @@ function openVoicePanel({ title, subtitle, example = null, onTranscript }) {
             try {
               crumb("server voice: sending");
               text = await transcribeOnServer(blob, { lang });
+              cloudRecovered();
               crumb("server voice: done", `${text?.length ?? 0} letters`);
             } catch (err) {
               crumb("server voice failed", err.message);
+              cloudFailed(err); // Auto: the next clips go to the phone for a short while
               // Server busy, rate-limited or asleep: use the same clip on the phone if the model is here.
               if (!ON_DEVICE.ready) throw err;
               statusEl.textContent = "Server slow · writing it down on this phone instead…";
@@ -839,7 +844,7 @@ function openVoicePanel({ title, subtitle, example = null, onTranscript }) {
       h("div", { class: "kb-keys", "data-keep-lang": "" }, L("அ  ஆ  இ  ஈ  உ  ஊ  எ", "q  w  e  r  t  y  u")),
     );
     statusEl.replaceChildren(...[
-      h("strong", {}, navigator.onLine ? "🎤 விசைப்பலகை மைக் மூலம் பேசுங்கள் · Speak using the keyboard mic" : "📴 இணையம் இல்லை · No internet: speak using the keyboard mic"),
+      h("strong", {}, cloudAllowed() ? "🎤 விசைப்பலகை மைக் மூலம் பேசுங்கள் · Speak using the keyboard mic" : "📴 இணையம் இல்லை · No internet: speak using the keyboard mic"),
       h(
         "ol",
         { class: "kb-steps" },
@@ -891,9 +896,9 @@ function openVoicePanel({ title, subtitle, example = null, onTranscript }) {
     onTranscript(transcript, { lang, asr });
   };
   if (useRecorder) startRecording();
-  else if (!navigator.onLine && noEnglish && ON_DEVICE.ready)
+  else if (!cloudAllowed() && noEnglish && ON_DEVICE.ready)
     keyboardMode(h("span", {}, "Offline English voice needs this download; you can type meanwhile. On Wi-Fi: ", h("a", { href: "#/voice-setup", onclick: () => close() }, "Offline voice → English voice (80 MB)"), "."));
-  else if (!navigator.onLine) keyboardMode("");
+  else if (!cloudAllowed()) keyboardMode(navigator.onLine ? "AI switch is on Offline: no internet is used for voice. Change it with the Online/Offline button at the top." : "");
   else if (!speechSupported()) keyboardMode("This browser has no speech recognition.");
   else {
     panel.classList.add("no-meter"); // the phone's own speech engine holds the mic: animated bars instead
@@ -2801,17 +2806,80 @@ async function route() {
   }
 }
 
+// Header badge = the AI switch (net_mode.js). It shows where voice and form filling run now.
+const NET_LABEL = {
+  auto: { ta: "தானாக", en: "Auto", hint: "Internet AI when there is internet; the phone's own AI when there is not, or when the internet is too slow." },
+  online: { ta: "இணையம்", en: "Online", hint: "Always the internet AI (best quality). The phone's AI only if the internet fails." },
+  offline: { ta: "போனில் மட்டும்", en: "Offline", hint: "Only the phone's own AI, even with internet. Sending visits to your ANM still uses internet." },
+};
 function showNet() {
   const el = document.getElementById("net");
-  el.textContent = navigator.onLine ? "Online" : "Offline";
-  el.className = navigator.onLine ? "" : "offline";
+  if (!el) return;
+  const mode = netMode();
+  const cloud = useCloud();
+  const text = !navigator.onLine ? "Offline" : mode === "offline" ? "📴 Offline mode" : cloudResting() ? "Online · slow, using phone" : mode === "online" ? "Online only" : "Online";
+  el.textContent = `${text} ▾`;
+  el.className = cloud ? "" : "offline";
+  el.title = `AI: ${NET_LABEL[mode].en}. Tap to change.`;
+}
+
+function openNetSheet() {
+  document.querySelector(".net-sheet")?.remove();
+  document.querySelector(".net-backdrop")?.remove();
+  const close = () => {
+    sheet.remove();
+    backdrop.remove();
+  };
+  const backdrop = h("div", { class: "voice-backdrop net-backdrop", onclick: close });
+  const current = netMode();
+  const option = (mode) =>
+    h(
+      "button",
+      {
+        type: "button",
+        class: `net-option${mode === current ? " on" : ""}`,
+        "aria-pressed": String(mode === current),
+        onclick: () => {
+          setNetMode(mode);
+          crumb("AI switch", mode);
+          toast(`AI: ${NET_LABEL[mode].en}`);
+          close();
+        },
+      },
+      h("strong", {}, `${mode === current ? "✓ " : ""}${NET_LABEL[mode].en} · ${NET_LABEL[mode].ta}`),
+      h("span", { class: "small muted" }, NET_LABEL[mode].hint),
+    );
+  const where = !navigator.onLine
+    ? "No internet now: voice and form filling run on this phone."
+    : useCloud()
+      ? "Now: voice and form filling use the internet AI."
+      : cloudResting()
+        ? "Now: the internet was slow, so this phone's AI is used for a couple of minutes."
+        : "Now: voice and form filling run on this phone.";
+  const phoneVoice = ON_DEVICE.ready
+    ? null
+    : h("p", { class: "small" }, "💡 This phone has no offline voice yet: offline, she speaks with the keyboard mic. ", h("a", { href: "#/voice-setup", onclick: close }, "Set up offline voice"), ".");
+  const sheet = h(
+    "div",
+    { class: "voice-panel net-sheet", role: "dialog", "aria-label": "Where the AI runs" },
+    h("div", { class: "voice-title" }, h("span", { class: "ta" }, "AI எங்கே இயங்கும்"), h("span", { class: "en" }, "Where the AI runs")),
+    h("p", { class: "small muted" }, where),
+    NET_MODES.map(option),
+    phoneVoice,
+    h("button", { type: "button", class: "secondary", onclick: close }, "Close"),
+  );
+  document.body.append(backdrop, sheet);
 }
 
 async function main() {
   startCrumbs(APP_VERSION);
   applyLang(); // before the first screen, so English mode never flashes Tamil
   addEventListener("online", showNet);
+  addEventListener("online", cloudRecovered); // the network is back: try the server again at once
   addEventListener("online", reloadServerConfig);
+  onNetModeChange(showNet);
+  setInterval(showNet, 30000); // Auto's short rest on the phone ends by itself
+  document.getElementById("net")?.addEventListener("click", () => openNetSheet());
   reloadServerConfig();
   addEventListener("offline", showNet);
   showNet();

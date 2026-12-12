@@ -8,7 +8,7 @@ body { margin: 0; font: 16px/1.45 system-ui, "Noto Sans Tamil", sans-serif; back
 a { color: var(--accent); }
 header { position: sticky; top: 0; z-index: 5; background: var(--accent); color: #fff; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; }
 header .brand { color: #fff; font-weight: 600; text-decoration: none; }
-#net { font-size: 13px; padding: 2px 8px; border-radius: 10px; background: rgba(255,255,255,.2); }
+#net { font: inherit; font-size: 13px; padding: 2px 8px; border: 0; border-radius: 10px; background: rgba(255,255,255,.2); color: #fff; cursor: pointer; }
 #net.offline { background: #f0b429; color: #1d2a24; }
 main { padding: 12px 16px 96px; max-width: 680px; margin: 0 auto; }
 footer { text-align: center; padding: 0 16px 90px; }
@@ -393,3 +393,8 @@ html[data-lang="en"] .step-card h2.step-q .en { font-size: 26px; color: var(--fg
 /* Whole-visit voice: the big mic at the top of the visit */
 .speak-section.speak-visit { padding: 14px 16px; margin: 8px 0 12px; font-size: 1.05rem; box-shadow: 0 4px 14px rgba(0,0,0,.12); }
 .problem-log { white-space: pre-wrap; max-height: 320px; overflow: auto; font-size: .78rem; }
+
+/* AI switch sheet (header badge) */
+.net-sheet .net-option { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left; margin: 0 0 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--fg); font: inherit; cursor: pointer; }
+.net-sheet .net-option.on { border-color: var(--accent); background: var(--accent-soft); }
+.net-sheet .net-option .small { font-weight: 400; }

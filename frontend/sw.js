@@ -1,6 +1,6 @@
 // Service worker: cache the app shell, template, blank PDF and font so the app works offline.
 // Bump VERSION on every deploy (Phase 6: service worker versioning).
-const VERSION = "v1.14.10";
+const VERSION = "v1.14.13";
 const CACHE = `asha-saathi-${VERSION}`;
 const NETWORK_TIMEOUT_MS = 3000;
 // The offline voice / offline AI engine (ONNX Runtime .wasm, 27 MB): its own cache, kept across app
@@ -29,6 +29,7 @@ const SHELL = [
   "src/form_renderer.js",
   "src/voice.js",
   "src/extract_client.js",
+  "src/net_mode.js",
   "src/rules_parser.js",
   "src/whole_visit.js",
   "src/crumbs.js",
