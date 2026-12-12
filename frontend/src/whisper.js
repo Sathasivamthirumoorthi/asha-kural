@@ -16,6 +16,8 @@
 // stored in the browser's Cache API after the first download, so it all works in airplane mode.
 // Model files come from our server (/models/, if present) or else from huggingface.co.
 
+import { unloadFg } from "./fg_extract.js";
+
 const LIB_URL = new URL("../vendor/transformers/transformers.min.js", import.meta.url).href;
 const ORT_PATH = new URL("../vendor/ort/", import.meta.url).href;
 
@@ -234,6 +236,7 @@ export async function transcribeOnDevice(audio16k, { lang = "ta-IN", model, task
   let key = model ?? (await chosenModel());
   // English voice mode: the Tamil model writes English in Tamil letters; use a general model if stored.
   if (MODELS[key].tamilOnly && lang !== "ta-IN") key = (await otherModel()) ?? key;
+  unloadFg(); // the offline AI and the voice model do not fit in a phone tab together
   if (MODELS[key].device === "wasm") return runInWorker(key, audio16k, lang, task);
   if (gpuBrokenHere) {
     // This page's runtime is broken since the GPU stopped: every clip goes to the worker.
@@ -310,6 +313,19 @@ function cpuWorker() {
     worker = null;
   };
   return worker;
+}
+
+/**
+ * Free the voice model's memory (ends the worker; the files stay stored, the next clip reloads them).
+ * Called before the offline AI loads: a phone tab cannot hold both, Chrome kills it ("Aw, Snap!").
+ */
+export function unloadWhisper() {
+  if (!worker) return;
+  worker.terminate();
+  for (const p of waiting.values()) p.reject(new Error("voice model unloaded"));
+  waiting.clear();
+  worker = null;
+  for (const k of Object.keys(workerLoads)) delete workerLoads[k];
 }
 
 function ask(msg, onProgress) {

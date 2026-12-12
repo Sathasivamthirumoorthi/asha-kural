@@ -177,6 +177,14 @@ function fgWorker() {
   };
   return worker;
 }
+/** Free the offline AI's memory (ends the worker; the files stay stored). See whisper.js unloadWhisper. */
+export function unloadFg() {
+  if (!worker) return;
+  worker.terminate();
+  for (const p of waiting.values()) p.reject(new Error("offline AI unloaded"));
+  waiting.clear();
+  worker = null;
+}
 function ask(msg, onProgress) {
   return new Promise((resolve, reject) => {
     const id = ++seq;
