@@ -180,6 +180,23 @@ export function blankCard(profile = {}, today) {
  * examined), instead of asking again. Death details come from that earlier visit (still birth: the
  * delivery date). Returns {key: value} or null.
  */
+/**
+ * Answers that do not go back once given (vaccines, scheme registered, birth plan...), marked
+ * `carry_forward` in the template: taken from the newest earlier visit that has a real answer.
+ * Never carries a blank, "unknown", "no" or "none": those are asked again (and null is never "no").
+ */
+export function carriedAnswers(fields, earlierVisits = []) {
+  const newestFirst = [...earlierVisits].sort((x, y) => y.visit_day - x.visit_day);
+  const out = {};
+  for (const f of fields) {
+    if (!f.carry_forward) continue;
+    const v = newestFirst.map((visit) => visit.values?.[f.key]).find((x) => x !== null && x !== undefined && x !== "");
+    if (v === undefined || v === "unknown" || v === "no" || v === "none") continue;
+    out[f.key] = v;
+  }
+  return out;
+}
+
 export function carriedDeath(b, earlierVisits = []) {
   if (b?.still_birth === true) return { baby_alive: "no", baby_death_date: b.delivery_date ?? null };
   const died = [...earlierVisits].sort((x, y) => x.visit_day - y.visit_day).find((v) => v.values?.baby_alive === "no");

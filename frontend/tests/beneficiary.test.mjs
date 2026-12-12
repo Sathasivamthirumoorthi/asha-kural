@@ -1,7 +1,8 @@
 // Run: node --test "frontend/tests/*.test.mjs"
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { blankCard, cardRecord, cleanCard, validateCard } from "../src/beneficiary.js";
+import { blankCard, cardRecord, carriedAnswers, cleanCard, validateCard } from "../src/beneficiary.js";
+import { readFileSync } from "node:fs";
 import { actionableVisit } from "../src/schedule.js";
 
 const TODAY = "2026-11-29";
@@ -110,4 +111,19 @@ test("demo data reloads itself only when the phone has nothing the worker made",
   assert.equal(demoOnly({ beneficiaries: [{ ...demo, updated_at: "2026-11-29T09:00:00Z" }] }), false);
   assert.equal(demoOnly({ beneficiaries: [demo], visits: [{ capture: { source: "voice" } }] }), false);
   assert.equal(demoOnly({ beneficiaries: [demo], drafts: [{}] }), false);
+});
+
+test("carry forward: given vaccines and plans come from the newest earlier visit; blanks, no, none and unknown never", () => {
+  const tpl = (f) => JSON.parse(readFileSync(new URL(`../assets/${f}`, import.meta.url), "utf8"));
+  const hbnc = tpl("hbnc_home_visit.v1.json").sections.flatMap((s) => s.fields);
+  const visits = [
+    { visit_day: 3, values: { baby_bcg: "yes", baby_opv: "no", baby_hepb: "unknown", facilitator_name: "Kala", baby_temp_f: 98.6, dpt1_received: null } },
+    { visit_day: 7, values: { baby_bcg: null, baby_opv: "yes", baby_hepb: null, baby_jaundice: "yes" } },
+  ];
+  assert.deepEqual(carriedAnswers(hbnc, visits), { baby_bcg: "yes", baby_opv: "yes", facilitator_name: "Kala" });
+  // Danger signs and measurements are never carried.
+  for (const f of hbnc.filter((f) => f.carry_forward)) assert.ok(!/temp|weight|jaundice|sepsis|breath|referr/.test(f.key), f.key);
+  const anc = tpl("anc_home_visit.v1.json").sections.flatMap((s) => s.fields);
+  assert.deepEqual(carriedAnswers(anc, [{ visit_day: 1, values: { td_dose: "none", benefit_registered: "yes", bleeding: "yes", birth_place_planned: "public" } }]), { benefit_registered: "yes", birth_place_planned: "public" });
+  assert.deepEqual(carriedAnswers(anc, []), {});
 });

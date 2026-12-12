@@ -8,7 +8,7 @@
 //   #/anm                   supervisor (ANM) screen: the home screen of an ANM login
 // Before any screen: the login (auth.js). Each person's records are in their own store on the phone.
 import { extractCard } from "./card_voice.js";
-import { ANNEX_1A, DISCHARGE_ROW, PROFILE_FIELDS, SCHEDULE_FIELDS, blankCard, cardAnswer, cardRecord, carriedDeath, cleanCard, validateCard } from "./beneficiary.js";
+import { ANNEX_1A, DISCHARGE_ROW, PROFILE_FIELDS, SCHEDULE_FIELDS, blankCard, cardAnswer, cardRecord, carriedAnswers, carriedDeath, cleanCard, validateCard } from "./beneficiary.js";
 import { extractField, extractSection } from "./extract_client.js";
 import { numbersIn, parseSection } from "./rules_parser.js";
 import { parseVisit } from "./whole_visit.js";
@@ -36,7 +36,7 @@ const app = document.getElementById("app");
 // Testing tools (reset demo data, speech test, voice details) are hidden from the ASHA.
 // Turn on: tap the version line in "More" 5 times, or open the app with ?tools=1.
 const TOOLS_KEY = "asha-saathi-tools";
-const APP_VERSION = "1.14.8";
+const APP_VERSION = "1.14.9";
 function toolsOn() {
   try {
     if (new URLSearchParams(location.search).get("tools") === "1") localStorage.setItem(TOOLS_KEY, "1");
@@ -1436,6 +1436,13 @@ async function renderVisit(id, day, { edit = false } = {}) {
   state.values.asha_name ??= b.asha_name ?? null;
   // A still birth on the card, or a death at an earlier visit, is not asked again: the baby questions
   // start skipped and only the mother is examined. The worker can still change the answer.
+  // Answers that do not go back (vaccines given, scheme registered, birth plan): from her last visit,
+  // shown as "from an earlier visit" so she checks them; one tap changes them.
+  for (const [k, v] of Object.entries(carriedAnswers(Object.values(FIELDS), [...latest.values()].filter((x) => x.visit_day < day)))) {
+    if (state.values[k] !== null && state.values[k] !== undefined) continue;
+    state.values[k] = v;
+    state.fieldStatus[k] = "carried";
+  }
   if (!isAnc(b)) {
     const carried = carriedDeath(b, [...latest.values()].filter((v) => v.visit_day < day));
     for (const [k, v] of Object.entries(carried ?? {})) {

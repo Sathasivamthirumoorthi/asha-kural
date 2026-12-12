@@ -269,7 +269,7 @@
           ]
         },
         {
-          "key": "td_dose",
+          "key": "td_dose", "carry_forward": true,
           "type": "choice",
           "label_en": "TT / Td injection received so far",
           "label_ta": "இதுவரை போட்ட TT / Td ஊசி",
@@ -760,7 +760,7 @@
       "title_ta": "உ. பிரசவத்திற்கு தயார்",
       "fields": [
         {
-          "key": "birth_place_planned",
+          "key": "birth_place_planned", "carry_forward": true,
           "type": "choice",
           "label_en": "Where will she give birth?",
           "label_ta": "எங்கு பிரசவம் பார்க்க திட்டம்?",
@@ -822,7 +822,7 @@
           "voice_options_alone": true
         },
         {
-          "key": "transport_ready",
+          "key": "transport_ready", "carry_forward": true,
           "type": "yes_no",
           "label_en": "Knows the ambulance number (108 / 102) and how she will reach the hospital?",
           "label_ta": "ஆம்புலன்ஸ் எண் (108 / 102) தெரியுமா, மருத்துவமனைக்கு எப்படி போவது என்று திட்டம் உள்ளதா?",
@@ -837,7 +837,7 @@
           ]
         },
         {
-          "key": "money_saved",
+          "key": "money_saved", "carry_forward": true,
           "type": "yes_no",
           "label_en": "Money kept aside for the birth?",
           "label_ta": "பிரசவத்திற்கு பணம் சேமித்து வைத்துள்ளாரா?",
@@ -857,7 +857,7 @@
           ]
         },
         {
-          "key": "benefit_registered",
+          "key": "benefit_registered", "carry_forward": true,
           "type": "yes_no",
           "label_en": "Registered for the maternity benefit scheme (JSY / PMMVY / state scheme)?",
           "label_ta": "மகப்பேறு உதவித் திட்டத்தில் பதிவு செய்தாரா (JSY / PMMVY / மாநிலத் திட்டம்)?",

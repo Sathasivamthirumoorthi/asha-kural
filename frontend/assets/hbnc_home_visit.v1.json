@@ -735,7 +735,7 @@
           }
         },
         {
-          "key": "baby_bcg",
+          "key": "baby_bcg", "carry_forward": true,
           "type": "yes_no",
           "label_en": "Has the baby received BCG?",
           "label_ta": "குழந்தைக்கு BCG போடப்பட்டதா?",
@@ -751,7 +751,7 @@
           }
         },
         {
-          "key": "baby_opv",
+          "key": "baby_opv", "carry_forward": true,
           "type": "yes_no",
           "label_en": "Has the baby received OPV?",
           "label_ta": "குழந்தைக்கு OPV (போலியோ சொட்டு) கொடுக்கப்பட்டதா?",
@@ -769,7 +769,7 @@
           }
         },
         {
-          "key": "baby_hepb",
+          "key": "baby_hepb", "carry_forward": true,
           "type": "yes_no",
           "label_en": "Has the baby received Hep B (0)?",
           "label_ta": "குழந்தைக்கு Hep B (0) போடப்பட்டதா?",
@@ -1072,7 +1072,7 @@
           "auto": "worker_name"
         },
         {
-          "key": "facilitator_name",
+          "key": "facilitator_name", "carry_forward": true,
           "type": "text",
           "max_len": 60,
           "worker_only": true,
@@ -1080,7 +1080,7 @@
           "label_ta": "ஆஷா ஒருங்கிணைப்பாளர் / ANM பெயர்"
         },
         {
-          "key": "dpt1_received",
+          "key": "dpt1_received", "carry_forward": true,
           "type": "yes_no",
           "label_en": "Has the baby received the DPT 1 vaccination?",
           "label_ta": "குழந்தைக்கு DPT 1 தடுப்பூசி போடப்பட்டதா?",
@@ -1093,7 +1093,7 @@
           ]
         },
         {
-          "key": "dpt1_age_days",
+          "key": "dpt1_age_days", "carry_forward": true,
           "type": "integer",
           "min": 0,
           "max": 365,
