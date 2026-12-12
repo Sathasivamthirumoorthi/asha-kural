@@ -112,7 +112,10 @@ export async function deviceInfo() {
   // Chrome says 4 for phones with 4 to 7 GB RAM: they get the 4-bit Tamil model (0.9 GB instead of
   // 1.0 GB while running, 207 MB download instead of 293 MB, same accuracy on our voice clips).
   const lowMemory = info.memoryGB != null && info.memoryGB <= 4;
-  if (info.tamil && smallFits) info.recommended = lowMemory ? "tamil4" : "tamil";
+  // A Tamil model already on the phone always wins: offline there is no way to fetch the other one.
+  const [has8, has4] = [await isDownloaded("tamil"), await isDownloaded("tamil4")];
+  const tamilKey = has4 && (lowMemory || !has8) ? "tamil4" : has8 ? "tamil" : lowMemory ? "tamil4" : "tamil";
+  if (info.tamil && smallFits) info.recommended = tamilKey;
   else if (!mobile && info.webgpu && info.f16 && enoughMemory && !info.gpuFailed) info.recommended = "turbo";
   else info.recommended = smallFits ? "small" : "base";
   return info;
