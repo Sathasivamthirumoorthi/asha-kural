@@ -115,7 +115,19 @@ export function readOutput(text, fields, transcript) {
 
 // ---------------------------------------------------------------- browser side
 
+/**
+ * Does this device have the memory? The model needs about 3.6 GB while it runs in the browser
+ * (16-bit weights computed in 32-bit; measured on a laptop). A phone with less kills the tab
+ * (Chrome "Aw, Snap!"). navigator.deviceMemory says 8 for 8 GB or more; phones without it (iPhone) no.
+ */
+export function fgFits() {
+  const gb = globalThis.navigator?.deviceMemory;
+  if (gb == null) return !(globalThis.navigator?.userAgentData?.mobile ?? /Android|iPhone|iPad/i.test(globalThis.navigator?.userAgent ?? ""));
+  return gb >= 8;
+}
+
 export function fgEnabled() {
+  if (!fgFits()) return false;
   try {
     return localStorage.getItem(ON_KEY) === "1";
   } catch {

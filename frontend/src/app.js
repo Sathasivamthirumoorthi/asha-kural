@@ -27,7 +27,7 @@ import { authHeaders, cleanPhone, currentUser, knownAccounts, login, logout } fr
 import { onSyncChange, syncNow } from "./sync.js";
 import { fieldsByKey, isVisible, skipReason, validateValues } from "./validation.js";
 import { createRecognizer, createRecorder, createSession, recordingSupported, speechSupported, transcribeOnServer } from "./voice.js";
-import { FG_MODEL, FG_TEMPLATE, fgAvailable, fgDownloaded, fgEnabled, fgFillSection, loadFg, setFgEnabled } from "./fg_extract.js";
+import { FG_MODEL, FG_TEMPLATE, fgAvailable, fgDownloaded, fgEnabled, fgFillSection, fgFits, loadFg, setFgEnabled, unloadFg } from "./fg_extract.js";
 import { BACKUP, ENGLISH_MODEL, MODELS, chosenModel, clearGpuFailure, deviceInfo, englishModel, isDownloaded, loadWhisper, preferredModel, setPreferredModel, toMono16k, transcribeOnDevice } from "./whisper.js";
 
 const app = document.getElementById("app");
@@ -35,7 +35,7 @@ const app = document.getElementById("app");
 // Testing tools (reset demo data, speech test, voice details) are hidden from the ASHA.
 // Turn on: tap the version line in "More" 5 times, or open the app with ?tools=1.
 const TOOLS_KEY = "asha-saathi-tools";
-const APP_VERSION = "1.14.1";
+const APP_VERSION = "1.14.2";
 function toolsOn() {
   try {
     if (new URLSearchParams(location.search).get("tools") === "1") localStorage.setItem(TOOLS_KEY, "1");
@@ -1488,6 +1488,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
     flash(first);
     toast(first.length ? `Filled ${first.length}: ${first.map(fmtValue).join(", ")}` : "Checking with the AI model…");
     const merged = await final;
+    unloadFg(); // free its ~3.5 GB at once; it reloads from storage next time
     entry.engine = merged.engine;
     entry.model = merged.model ?? null;
     entry.fallback = merged.fallback ?? null;
@@ -1542,6 +1543,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
       extra.push(...applyExtraction(merged, { onlyEmpty: true }));
       if (merged.engine !== "rules") entry.engine = merged.engine;
     }
+    unloadFg(); // free the offline AI's memory once every section is done
     save();
     if (extra.length) {
       draw();
@@ -2613,6 +2615,13 @@ function englishVoiceCard() {
 
 async function fgCard() {
   if (!(await fgAvailable())) return null; // the server has no model (e.g. the live site): no card
+  if (!fgFits())
+    return h(
+      "details",
+      { class: "card" },
+      h("summary", {}, h("strong", {}, "Offline AI · pregnancy form"), " · ", h("span", { class: "muted" }, "needs 8 GB RAM")),
+      h("p", { class: "muted small" }, `It needs about 3.5 GB of memory while it runs; this phone has ${navigator.deviceMemory ? `${navigator.deviceMemory} GB` : "too little"} RAM, and Chrome would close the app. Offline voice and the rules still fill the form; online, the server AI fills the gaps.`),
+    );
   const ready = await fgDownloaded();
   const status = h("div", { class: "muted small" });
   const bar = h("progress", { max: 100, value: 0, hidden: true });
