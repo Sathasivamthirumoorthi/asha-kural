@@ -113,8 +113,9 @@ export function demoOnly({ beneficiaries = [], visits = [], drafts = [] }) {
  * True when the demo data is from an earlier day (or an older demo set) and the phone holds only demo data.
  * Then it is safe to load the demo again for today (this wipes the phone).
  */
-// Bump when the demo data gains something new (2: pregnant women for the ANC form).
-export const SEED_VERSION = 3;
+// Bump when the demo data gains something new (2: pregnant women for the ANC form; 4: vaccines and
+// birth plans in the demo history, so carry-forward shows).
+export const SEED_VERSION = 4;
 
 export async function onlyDemoData() {
   const seeded = (await get("meta", "seeded_on"))?.value;
