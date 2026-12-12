@@ -7,7 +7,7 @@ Rendered version: the artifact page. Sources: `frontend/assets/hbnc_home_visit.v
 | Kind | Where | Count |
 |---|---|---|
 | Show / hide | hidden_if, hidden_unless, shown_from_week in the template; isVisible() in validation.js | 5 answers + week of pregnancy |
-| Auto-filled | breath count sets E7; visit date, ASHA name; EDD from LMP | 5 fields |
+| Auto-filled | breath count sets E7; visit date, ASHA name; EDD from LMP; a death carried from the card or an earlier visit | 6 fields |
 | Danger alerts | danger_rules in the template; danger_rules.js | 20 HBNC + 17 ANC rules |
 | Card rules | beneficiary.js and anc.js | home birth, C-section, first pregnancy |
 | Schedule | schedule.js | visit days and status |
@@ -21,9 +21,12 @@ Is the baby alive? (A1) controls most of the form. A "no" brings up the death de
 ```mermaid
 flowchart TD
     START(["HBNC home visit (Annexure 1c)"]) --> VD["visit_date · auto: today"]
-    VD --> A1{"A1 baby_alive<br/>Is the baby alive?"}
+    VD --> CAR{"Still birth on the card, or baby<br/>not alive at an earlier visit?"}
+    CAR -- "yes" --> PRE["baby_alive starts as No<br/>(+ death details), marked<br/>'from the card or an earlier visit'"]
+    CAR -- "no" --> A1
+    PRE --> A1{"A1 baby_alive<br/>Is the baby alive?"}
     A1 -- "no" --> DEATH["SHOWN: death details<br/>baby_death_date<br/>baby_death_time<br/>baby_death_place"]
-    A1 -- "no" --> SKIP["HIDDEN<br/>A4–A6 · all of C (C1–C7)<br/>all of E (E1–E8 + breath count)<br/>DPT 1 questions"]
+    A1 -- "no" --> SKIP["HIDDEN, with a note per section:<br/>'N questions skipped: Is the baby alive? is No'<br/>PDF prints N/A in these rows<br/>A4–A6 · all of C (C1–C7)<br/>all of E (E1–E8 + breath count)<br/>DPT 1 questions"]
     A1 -- "yes, or not answered yet" --> BABY_A
     DEATH --> MOTHER
     A1 -- "any answer" --> MOTHER["Mother: always shown<br/>A2 mother_meals_per_day<br/>A3 mother_pads_per_day<br/>B1 mother_temp_f<br/>B2 mother_foul_discharge_fever<br/>B3 mother_abnormal_speech_fits<br/>B4 mother_low_milk<br/>B5 mother_breast_problem"]
@@ -50,7 +53,7 @@ flowchart TD
     DPT -- "no / blank" --> NOTES
     DPTAGE --> NOTES["worker_notes · worker only"]
     NOTES --> FIN(["Confirm: hidden answers are dropped"])
-    class A1,D1,D2,DPT,BR,ALV ctrl
+    class A1,D1,D2,DPT,BR,ALV,CAR ctrl
     class SKIP hide
     class D1F,D2F worker
 
@@ -162,8 +165,10 @@ flowchart TD
     ST -- "latest day reached,<br/>baby day 48 or less" --> S4["Overdue"]
     ST -- "otherwise" --> S5["Missed"]
     LOCK["Once a visit is saved:<br/>delivery_date, place, mode locked"]
+    SB{"still_birth"} -- "yes" --> SBV["Visits stay (mother care);<br/>each starts with baby_alive = No"]
+    C -.-> SB
     V7 -.-> LOCK
-    class DT,P,M,ST ctrl
+    class DT,P,M,ST,SB ctrl
     class E1,E2,E3 err
     class PH hide
     class S1 ok
@@ -184,7 +189,7 @@ flowchart TD
 |---|---|---|
 | delivery_place = home | clears | discharge_date_mother, discharge_date_baby |
 | delivery_mode = c_section + place home | blocks | saving the card |
-| still_birth | changes | nothing today (see gaps) |
+| still_birth = yes | starts every visit with | baby_alive = No and death date = delivery date: mother-only visits |
 
 ## ANC pregnancy visit: which questions show
 
@@ -196,7 +201,7 @@ flowchart TD
     VD --> A["A. Ask the woman · always shown<br/>anc_checkup_done · ifa_daily · calcium_daily<br/>td_dose: none / Td1 / Td2 or booster<br/>meals_per_day"]
     A --> WK{"Week of pregnancy on visit date<br/>(from LMP on the card)"}
     WK -- "20 or more, or LMP unknown" --> BM["baby_moving"]
-    WK -- "under 20" --> BMH["baby_moving hidden<br/>(no alert either)"]
+    WK -- "under 20" --> BMH["baby_moving hidden, no alert<br/>note: asked from week 20<br/>PDF record prints N/A"]
     BM --> B
     BMH --> B["B. Danger signs · always shown<br/>bleeding · headache_vision · fits<br/>swelling · fever · abdominal_pain<br/>leaking_water · breathless · very_pale"]
     B --> C["C. From the MCP card · always shown, may stay empty<br/>weight_kg · bp_systolic · bp_diastolic · hb_g_dl"]
@@ -326,17 +331,18 @@ flowchart TD
 | gravida = g1 | hides + clears | past_problem |
 | lmp_date | sets | EDD, week of pregnancy, check-up windows; locked after the first saved check-up |
 
-## Findings (two fixed in v1.13.2)
+## Findings (five fixed in v1.13.2 and v1.13.4)
 
 | Form | Type | Finding | Detail |
 |---|---|---|---|
 | HBNC | Fixed | DPT 1 still asked after a newborn death | Fixed in v1.13.2: dpt1_received and dpt1_age_days now hide when baby_alive = no. |
 | HBNC | Note | A hidden parent does not hide its children | isVisible() looks only at the controlling answer. Any future child of a hidden question needs the same hidden_if as its parent, as dpt1_age_days now has. |
-| HBNC | Gap | A death does not stop later visits | The schedule ignores baby_alive. After a "no" on day 3, days 7 to 42 still come up as due or overdue for the baby. |
-| HBNC | Gap | Still birth on the card changes nothing | still_birth = yes still schedules every newborn visit, still asks breastfeeding and birth weight, and A1 is not pre-answered. |
+| HBNC | Fixed | A death was asked again at every later visit | Fixed in v1.13.4: later visits start with baby_alive = No and the death details, so only the mother is examined. The visits stay: the mother still needs them. |
+| HBNC | Fixed | Still birth on the card changed nothing | Fixed in v1.13.4: every visit starts with baby_alive = No (death date = delivery date). The card still asks breastfeeding and birth weight. |
 | HBNC | Gap | Jaundice since day 1 cannot be seen for facility births | The referral needs a day-1 visit. Facility births start on day 3 and C-sections on day 7, so jaundice on days 3 to 14 never alerts for them. |
 | HBNC | Decide | Baby referral (D1) still asked after a death | Maybe on purpose: the baby may have been referred before dying. |
 | ANC | Fixed | Baby not moving referred at any week | Fixed in v1.13.2: new field rule shown_from_week: 20. Before week 20 the question is hidden and gives no alert. |
 | ANC | Decide | Birth readiness asked at every check-up | Section E matters most in the third trimester. shown_from_week can now do this if wanted. |
 | ANC | Decide | No alert for calcium not taken or no Td | IFA has an advice rule, calcium_daily = no and td_dose = none have none. |
+| Both | Fixed | Skipped questions gave no reason, blank on paper | Fixed in v1.13.4: each section says why its questions were skipped; PDFs print N/A, so blank still means not asked. |
 | Both | Note | The server does not re-check these rules | Visibility and card rules run on the phone. The server accepts what it is sent; the phone drops hidden answers on confirm. |
