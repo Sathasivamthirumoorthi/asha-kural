@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PHC Register (demo consumer)</title>
+  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+  <style>
+    :root { --bg: #f4f6f8; --fg: #1d2530; --muted: #5d6b7a; --line: #d8dee5; --card: #fff; --blue: #24527a; --ok: #2f6b4f; --ok-soft: #e3efe8; --bad: #a3332b; --bad-soft: #fbe9e7; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.45 system-ui, sans-serif; background: var(--bg); color: var(--fg); }
+    header { background: var(--blue); color: #fff; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    header h1 { font-size: 18px; margin: 0; }
+    header .sub { font-size: 13px; opacity: .85; }
+    .banner { background: #fff6d6; color: #6b4e00; padding: 6px 20px; font-size: 13px; border-bottom: 1px solid #ecd98f; }
+    main { padding: 16px 20px 40px; max-width: 1280px; margin: 0 auto; }
+    .status { font-size: 13px; display: flex; align-items: center; gap: 8px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #aab4bf; display: inline-block; }
+    .dot.live { background: #5fd08a; }
+    .dot.err { background: #f0b429; }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 6px 0 18px; }
+    .tile { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+    .tile .n { font-size: 28px; font-weight: 650; font-variant-numeric: tabular-nums; }
+    .tile .l { font-size: 13px; color: var(--muted); }
+    .tile.bump { animation: bump 1.2s ease-out; }
+    @keyframes bump { 0% { background: #dff3e6; } 100% { background: var(--card); } }
+    h2 { font-size: 15px; margin: 18px 0 8px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    h2 .muted { font-weight: 400; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .tablewrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+    table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+    th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    th { background: #eef2f6; font-weight: 600; position: sticky; top: 0; }
+    td.blank { color: #b4bcc5; }
+    tr.new { animation: flash 2.5s ease-out; }
+    tr.new.rejected { animation-name: flashbad; }
+    @keyframes flash { 0% { background: #c9ecd5; } 100% { background: transparent; } }
+    @keyframes flashbad { 0% { background: #f6c9c3; } 100% { background: transparent; } }
+    .pill { font-size: 12px; padding: 2px 8px; border-radius: 10px; display: inline-block; }
+    .pill.accepted { background: var(--ok-soft); color: var(--ok); }
+    .pill.rejected { background: var(--bad-soft); color: var(--bad); }
+    .pill.upd { background: #e6edf6; color: var(--blue); margin-left: 4px; }
+    .auto { font-size: 12px; color: var(--ok); }
+    button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 7px; border: 1px solid #fff; background: transparent; color: #fff; cursor: pointer; }
+    .empty { padding: 28px; text-align: center; color: var(--muted); }
+    form.key { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; max-width: 460px; margin: 30px auto; }
+    form.key input { font: inherit; width: 100%; padding: 8px; margin: 8px 0 12px; border: 1px solid var(--line); border-radius: 6px; }
+    form.key button { background: var(--blue); border-color: var(--blue); }
+    .rules { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>PHC Register · Kilnallur PHC</h1>
+      <div class="sub">Fills itself from the ASHA Kural Visit Feed. Nobody types here.</div>
+    </div>
+    <div class="status"><span id="dot" class="dot"></span><span id="state">Starting…</span>
+      <button id="reset" type="button" title="Empty this register and read the feed again from the start">Reload register</button></div>
+  </header>
+  <div class="banner">Demo consumer, not a government system. Synthetic data. PICME, RCH or a merged state app would read the same feed with their own key.</div>
+  <main id="main"></main>
+  <script type="module" src="consumer.js"></script>
+</body>
+</html>

@@ -353,6 +353,9 @@ a.speak-section.new-birth { text-decoration: none; padding: 12px 14px; margin: 4
 .asha-todo { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
 .claim { border-top: 1px solid var(--line); padding-top: 8px; }
 .proof { margin-top: 4px; }
+.partner { display: block; margin-top: 4px; padding: 4px 8px; border-radius: 6px; font-size: 13px; }
+.partner.accepted { background: var(--accent-soft); color: var(--accent); }
+.partner.rejected { background: var(--warn-soft); color: var(--warn); }
 .proof.ok { color: var(--accent); }
 .proof.no-place { color: var(--muted); }
 @media (max-width: 480px) { .anm-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

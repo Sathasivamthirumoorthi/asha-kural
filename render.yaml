@@ -48,6 +48,9 @@ services:
       # ANM view PIN
       - key: DEMO_ANM_PIN
         sync: false
+      # Visit Feed key for the demo PHC Register (/consumer/). Empty = feed off.
+      - key: DEMO_CONSUMER_KEY
+        sync: false
       - key: EMERGENCY_NUMBER
         value: "108"
       - key: RATE_LIMIT_PER_MIN

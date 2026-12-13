@@ -108,6 +108,7 @@ export function syncNow({ makePdf } = {}) {
         }
       }
       if (!result.failed) lastSyncAt = new Date().toISOString();
+      await refreshPartnerStatus().catch(() => {});
       return result;
     } finally {
       running = null;
@@ -115,4 +116,29 @@ export function syncNow({ makePdf } = {}) {
     }
   })();
   return running;
+}
+
+// ---------------------------------------------------------------- Visit Feed answers
+// Other systems (e.g. the PHC Register) read her synced visits from the Visit Feed and answer
+// accepted / rejected + reason. Saved on each visit as `partner_status` so the saved-visit line can
+// show it, also offline later. Never blocks anything: failures are ignored.
+
+/** GET /api/visits/status and store any changed answer. Returns how many visits changed. */
+export async function refreshPartnerStatus() {
+  if (typeof navigator !== "undefined" && !navigator.onLine) return 0;
+  const r = await fetch("/api/visits/status", { headers: authHeaders() });
+  if (!r.ok) return 0;
+  const answers = await r.json();
+  let changed = 0;
+  for (const a of answers) {
+    const v = await store.get("visits", a.visit_id);
+    if (!v) continue;
+    const before = v.partner_status ?? {};
+    const prev = before[a.consumer];
+    if (prev && prev.status === a.status && prev.reason === a.reason) continue;
+    await store.put("visits", { ...v, partner_status: { ...before, [a.consumer]: { status: a.status, reason: a.reason, at: a.at } } });
+    changed++;
+  }
+  if (changed) await notify();
+  return changed;
 }

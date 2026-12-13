@@ -211,6 +211,7 @@ def reset_scope(scope: list[str]) -> None:
     """Demo reset by an ANM: delete her ASHAs' synced data and PDFs (synthetic data only)."""
     where, params = _in(scope)
     with connect() as conn:
+        conn.execute(f"DELETE FROM feed_acks WHERE visit_id IN (SELECT id FROM visits WHERE {where})", params)
         conn.execute(f"DELETE FROM visit_pdfs WHERE id IN (SELECT id FROM visits WHERE {where})", params)
         conn.execute(f"DELETE FROM visits WHERE {where}", params)
         conn.execute(f"DELETE FROM beneficiaries WHERE {where}", params)
@@ -219,6 +220,8 @@ def reset_scope(scope: list[str]) -> None:
 def reset_all() -> None:
     """Delete all synced data and PDFs (tests)."""
     with connect() as conn:
+        conn.execute("DELETE FROM feed_acks")
+        conn.execute("DELETE FROM feed_reads")
         conn.execute("DELETE FROM visit_pdfs")
         conn.execute("DELETE FROM visits")
         conn.execute("DELETE FROM beneficiaries")

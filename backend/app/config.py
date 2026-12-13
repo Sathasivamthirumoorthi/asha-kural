@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     # Demo logins (synthetic accounts, see auth.py). Empty = those accounts cannot log in.
     demo_anm_pin: str = ""
     demo_asha_pin: str = "1111"
+    # Visit Feed (feed.py): key of the demo consumer (PHC Register). Empty = feed off.
+    demo_consumer_key: str = ""
     # Signs login tokens. Empty = a random secret kept in the database.
     auth_secret: str = ""
     max_transcript_chars: int = 2000

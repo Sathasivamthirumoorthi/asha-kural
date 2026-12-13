@@ -45,6 +45,20 @@ TABLES = [
         salt      TEXT NOT NULL,
         pin_hash  TEXT NOT NULL               -- pbkdf2; empty = login off
     )""",
+    # Visit Feed (feed.py): each other system's answer per visit, and a log of every feed read.
+    """CREATE TABLE IF NOT EXISTS feed_acks (
+        visit_id     TEXT NOT NULL REFERENCES visits(id),
+        consumer_id  TEXT NOT NULL,
+        status       TEXT NOT NULL,           -- accepted | rejected
+        reason       TEXT,                    -- short, shown to the ASHA
+        at           TEXT NOT NULL,
+        PRIMARY KEY (visit_id, consumer_id)
+    )""",
+    """CREATE TABLE IF NOT EXISTS feed_reads (
+        consumer_id  TEXT NOT NULL,
+        at           TEXT NOT NULL,
+        visit_count  INTEGER NOT NULL
+    )""",
     """CREATE TABLE IF NOT EXISTS app_meta (
         key    TEXT PRIMARY KEY,
         value  TEXT NOT NULL

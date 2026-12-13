@@ -25,7 +25,7 @@ import { audioFor, autoAdvance, pickVoice, setVisitMode, spokenQuestion, stepDan
 import { L, LANGS, applyLang, currentLang, setUiLang, uiLang } from "./i18n.js";
 import * as store from "./store.js";
 import { authHeaders, cleanPhone, currentUser, knownAccounts, login, logout } from "./auth.js";
-import { onSyncChange, syncNow } from "./sync.js";
+import { onSyncChange, refreshPartnerStatus, syncNow } from "./sync.js";
 import { fieldsByKey, isVisible, skipReason, validateValues } from "./validation.js";
 import { createRecognizer, createRecorder, createSession, recordingSupported, speechSupported, transcribeOnServer } from "./voice.js";
 import { FG_MODEL, FG_TEMPLATE, fgAvailable, fgDownloaded, fgEnabled, fgFillSection, fgFits, loadFg, setFgEnabled, unloadFg } from "./fg_extract.js";
@@ -37,7 +37,7 @@ const app = document.getElementById("app");
 // Testing tools (reset demo data, speech test, voice details) are hidden from the ASHA.
 // Turn on: tap the version line in "More" 5 times, or open the app with ?tools=1.
 const TOOLS_KEY = "asha-saathi-tools";
-const APP_VERSION = "1.14.14";
+const APP_VERSION = "1.15.0";
 function toolsOn() {
   try {
     if (new URLSearchParams(location.search).get("tools") === "1") localStorage.setItem(TOOLS_KEY, "1");
@@ -2255,8 +2255,9 @@ function syncLine(key, storeName = "visits") {
     const mine = ++seq;
     const v = await store.get(storeName, key);
     if (mine !== seq) return; // a newer refresh started: never show an older state
+    el.replaceChildren();
     if (!v) el.textContent = "";
-    else if (v.sync_status === "synced") el.textContent = "✓ Sent to your supervisor";
+    else if (v.sync_status === "synced") el.append("✓ Sent to your supervisor", ...partnerLines(v));
     else if (v.sync_status === "rejected") el.textContent = `⚠ This could not be sent. Tell your supervisor.${toolsOn() ? ` (${v.sync_error ?? ""})` : ""}`;
     else if (!navigator.onLine) el.textContent = "Saved on this phone · will send when there is internet";
     else if (SYNC_STATE.running) el.textContent = "↻ Saved on this phone · sending…";
@@ -2265,6 +2266,19 @@ function syncLine(key, storeName = "visits") {
   el.addEventListener("syncchange", refresh);
   refresh();
   return el;
+}
+
+/** What other systems answered for this visit (Visit Feed, e.g. the PHC Register). */
+function partnerLines(v) {
+  return Object.entries(v.partner_status ?? {}).map(([system, a]) =>
+    h(
+      "div",
+      { class: `partner ${a.status}` },
+      a.status === "accepted"
+        ? `✓ ${system}: ${L("ஏற்கப்பட்டது", "accepted")}`
+        : [`✗ ${system}: ${L("திருப்பி அனுப்பப்பட்டது", "sent back")} · ${a.reason ?? ""}`, h("div", { class: "small" }, L("இந்த வருகையைத் திருத்தி மீண்டும் சேமிக்கவும்", "Correct this visit and save it again"))],
+    ),
+  );
 }
 
 // ---------- ANM view (supervisor login) ----------
@@ -2960,6 +2974,10 @@ async function main() {
   if (!uiLang()) openLangPicker({ firstRun: true }); // ask once; 🌐 in the header changes it later
   else if (!useCloud()) promptOfflineDownload(); // opened offline or in offline mode: is offline voice here?
   if (user?.role === "asha") runSync(); // on open: upload anything saved while offline
+  // Visit Feed answers (PHC Register etc.): check every 10 s while a visit's send line is on screen.
+  setInterval(() => {
+    if (user?.role === "asha" && navigator.onLine && !document.hidden && document.querySelector("[data-sync-status]")) refreshPartnerStatus().catch(() => {});
+  }, 10000);
   // On a flaky network the "online" event may never fire: retry every 3 minutes while anything waits.
   setInterval(() => {
     if (navigator.onLine && (SYNC_STATE.pending > 0 || SYNC_STATE.lastError)) runSync();

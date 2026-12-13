@@ -15,7 +15,7 @@ import httpx
 from fastapi import FastAPI, File, Form, Header, HTTPException, Request, Response, UploadFile
 from fastapi.staticfiles import StaticFiles
 
-from . import auth, extraction, llm, records, stt
+from . import auth, extraction, feed, llm, records, stt
 from .config import get_settings
 from .db import init_db
 from .models import Beneficiary, ExtractRequest, ExtractResponse
@@ -219,6 +219,37 @@ async def verify_visit(visit_id: str, authorization: str | None = Header(default
         return records.verify(visit_id, f"ANM {user['name']}", scope)
     except records.SyncError as e:
         raise sync_error(e) from None
+
+
+# ---------------------------------------------------------------- Visit Feed (feed.py)
+FEED_PER_MIN = 120  # a consumer polling every 3 s = 20 a minute, plus its answers
+
+
+@app.get("/api/feed/visits")
+async def feed_visits(request: Request, since: str | None = None, limit: int = 50, x_consumer_key: str | None = Header(default=None)):
+    """Visits synced after `since` (the `next` of the last answer), for another system to read."""
+    rate_limit(request, "feed", FEED_PER_MIN)
+    try:
+        return feed.changes(feed.consumer_for(x_consumer_key), since, limit)
+    except records.SyncError as e:
+        raise sync_error(e) from None
+
+
+@app.post("/api/feed/acks")
+async def feed_ack(body: dict, request: Request, x_consumer_key: str | None = Header(default=None)):
+    """That system's answer for one visit: {visit_id, status: accepted|rejected, reason}."""
+    rate_limit(request, "feed", FEED_PER_MIN)
+    try:
+        return feed.ack(feed.consumer_for(x_consumer_key), str(body.get("visit_id") or ""), str(body.get("status") or ""), body.get("reason"))
+    except records.SyncError as e:
+        raise sync_error(e) from None
+
+
+@app.get("/api/visits/status")
+async def visit_statuses(authorization: str | None = Header(default=None)):
+    """For the ASHA's phone: what other systems answered for her visits."""
+    user = current_user(authorization, "asha")
+    return feed.statuses(user["sub"])
 
 
 @app.post("/api/demo/reset")
