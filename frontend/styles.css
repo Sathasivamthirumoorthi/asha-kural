@@ -340,7 +340,7 @@ a.speak-section.new-birth { text-decoration: none; padding: 12px 14px; margin: 4
 .login-form button[type="submit"] { min-height: 52px; font-size: 18px; }
 .login-form .error:empty { display: none; }
 .login-known, .login-demo { display: flex; flex-direction: column; gap: 8px; }
-.login-chip { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 10px 12px;
+.login-chip { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 10px 12px;
   background: var(--card, #fff); color: inherit; border: 1px solid var(--line); border-radius: 12px; text-align: left; font: inherit; }
 
 /* Supervisor dashboard: one card per ASHA; proof of visit line */

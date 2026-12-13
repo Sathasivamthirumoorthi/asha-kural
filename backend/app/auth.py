@@ -150,5 +150,6 @@ def ashas_of(anm_id: str) -> list[dict]:
 
 
 def demo_accounts() -> list[dict]:
-    """Shown on the login screen (demo only): name, role, area, phone. Never the PIN."""
-    return [{k: u[k] for k in ("name", "role", "phone", "area")} for u in DEMO_USERS if _pin_for(u["role"])]
+    """Shown on the login screen (demo only): name, role, area, phone and the demo PIN, so judges
+    and mentors can log in. Synthetic people only."""
+    return [{**{k: u[k] for k in ("name", "role", "phone", "area")}, "pin": _pin_for(u["role"])} for u in DEMO_USERS if _pin_for(u["role"])]

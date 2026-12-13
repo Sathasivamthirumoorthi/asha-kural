@@ -38,7 +38,7 @@ const app = document.getElementById("app");
 // Testing tools (reset demo data, speech test, voice details) are hidden from the ASHA.
 // Turn on: tap the version line in "More" 5 times, or open the app with ?tools=1.
 const TOOLS_KEY = "asha-saathi-tools";
-const APP_VERSION = "1.15.2";
+const APP_VERSION = "1.15.3";
 function toolsOn() {
   try {
     if (new URLSearchParams(location.search).get("tools") === "1") localStorage.setItem(TOOLS_KEY, "1");
@@ -301,10 +301,10 @@ function renderLogin(message = "") {
   const pin = h("input", { type: "password", inputmode: "numeric", autocomplete: "current-password", maxlength: "4", "aria-label": "PIN" });
   const error = h("p", { class: "error", role: "alert" }, message);
   const btn = h("button", { type: "submit" }, L("உள்நுழை", "Log in"));
-  const pick = (number) => {
+  const pick = (number, demoPin = "") => {
     phone.value = number;
-    pin.value = "";
-    pin.focus();
+    pin.value = demoPin;
+    (demoPin ? btn : pin).focus();
   };
   const go = async (e) => {
     e?.preventDefault();
@@ -322,15 +322,25 @@ function renderLogin(message = "") {
     }
   };
   const chip = (a, note) =>
-    h("button", { type: "button", class: "login-chip", onclick: () => pick(a.phone) }, h("strong", {}, a.name), h("span", { class: "muted small" }, `${a.role === "anm" ? "ANM" : "ASHA"} · ${note ?? a.area ?? ""}`));
+    h(
+      "button",
+      { type: "button", class: "login-chip", onclick: () => pick(a.phone, a.pin) },
+      h("strong", {}, a.name),
+      h("span", { class: "muted small" }, `${a.role === "anm" ? "ANM" : "ASHA"} · ${note ?? a.area ?? ""}`),
+      a.pin ? h("span", { class: "small" }, `📱 ${a.phone} · PIN ${a.pin}`) : null,
+    );
   const known = knownAccounts();
   const demoBox = h("div", { class: "login-demo" });
   if (navigator.onLine) {
     fetch("/api/demo/accounts")
       .then((r) => (r.ok ? r.json() : []))
       .then((list) => {
-        const others = list.filter((a) => !known.some((k) => k.phone === a.phone));
-        if (others.length) demoBox.replaceChildren(h("div", { class: "muted small" }, L("டெமோ கணக்குகள் (மாதிரி)", "Demo accounts (synthetic)")), ...others.map((a) => chip(a)));
+        // Demo login: every synthetic account with its PIN (ASHA and ANM), tap to fill both.
+        if (list.length)
+          demoBox.replaceChildren(
+            h("div", { class: "muted small" }, L("டெமோ கணக்குகள் (மாதிரி) · தட்டினால் எண்ணும் PIN-உம் நிரம்பும்", "Demo logins (synthetic) · tap to fill number and PIN")),
+            ...list.map((a) => chip(a)),
+          );
       })
       .catch(() => {});
   }

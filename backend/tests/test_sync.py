@@ -136,7 +136,7 @@ def test_login_returns_user_and_rejects_forged_tokens(client):
     assert client.post("/api/beneficiaries", json=beneficiary(), headers={"Authorization": f"Bearer {forged}"}).status_code == 401
     assert client.post("/api/beneficiaries", json=beneficiary(), headers={"Authorization": ""}).status_code == 401
     accounts = client.get("/api/demo/accounts").json()
-    assert {a["phone"] for a in accounts} >= {"9000000001", "9000000100"} and all("pin" not in a for a in accounts)
+    assert {a["phone"] for a in accounts} >= {"9000000001", "9000000100"} and all(a["pin"] == ("1234" if a["role"] == "anm" else "1111") for a in accounts)
 
 
 def test_each_anm_sees_only_her_ashas(client):

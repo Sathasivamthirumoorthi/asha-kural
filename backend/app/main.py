@@ -68,7 +68,7 @@ async def login(body: dict, request: Request):
 
 @app.get("/api/demo/accounts")
 async def demo_accounts():
-    """Demo login helper: the synthetic accounts (never their PINs)."""
+    """Demo login helper: the synthetic accounts with their demo PINs."""
     return auth.demo_accounts()
 
 
