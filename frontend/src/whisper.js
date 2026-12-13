@@ -223,14 +223,15 @@ export function loadWhisper(key, onProgress = () => {}) {
   return pipelines[key];
 }
 
-/** Decode a recorded Blob / ArrayBuffer to 16 kHz mono Float32Array (what Whisper expects), max 30 s. */
+/** Decode a recorded Blob / ArrayBuffer to 16 kHz mono Float32Array (what Whisper expects), max 60 s (read in 30 s chunks). */
+const MAX_CLIP_SECONDS = 60;
 export async function toMono16k(data) {
   const buf = data instanceof Blob ? await data.arrayBuffer() : data;
   const ctx = new AudioContext({ sampleRate: 16000 });
   try {
     const audio = await ctx.decodeAudioData(buf.slice(0));
     const ch = audio.getChannelData(0);
-    return ch.length > 16000 * 30 ? ch.slice(0, 16000 * 30) : ch;
+    return ch.length > 16000 * MAX_CLIP_SECONDS ? ch.slice(0, 16000 * MAX_CLIP_SECONDS) : ch;
   } finally {
     ctx.close();
   }

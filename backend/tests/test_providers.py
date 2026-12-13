@@ -111,3 +111,10 @@ def test_transcribe_errors(client, env, monkeypatch):
     monkeypatch.setattr(httpx.AsyncClient, "post", down)
     assert client.post("/api/transcribe", files={"file": ("a.webm", b"x", "audio/webm")}).status_code == 503
     assert stt.enabled()
+
+
+def test_recording_limit_60s_for_groq_capped_for_sarvam(env):
+    env(stt_provider="groq", stt_api_key="k")
+    assert stt.max_seconds() == 60
+    env(stt_provider="sarvam", stt_api_key="k")
+    assert stt.max_seconds() == 28  # Sarvam's REST limit is 30 s

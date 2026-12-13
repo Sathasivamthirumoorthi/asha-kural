@@ -21,6 +21,15 @@ def enabled() -> bool:
     return s.stt_provider in DEFAULT_MODELS and bool(s.stt_api_key)
 
 
+SARVAM_MAX_SECONDS = 28  # Sarvam's REST endpoint takes at most 30 s of audio
+
+
+def max_seconds() -> int:
+    """How long the phone may record one clip for this provider."""
+    s = get_settings()
+    return min(s.stt_max_seconds, SARVAM_MAX_SECONDS) if s.stt_provider == "sarvam" else s.stt_max_seconds
+
+
 def model_name() -> str:
     s = get_settings()
     return s.stt_model or DEFAULT_MODELS.get(s.stt_provider, "")

@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     stt_model: str = ""  # default per provider: groq whisper-large-v3, sarvam saaras:v4
     stt_language: str = "ta-IN"  # "auto" = let the provider detect (better for English / code-mixed speech)
     stt_timeout_seconds: float = 30
-    stt_max_seconds: int = 28  # the phone stops recording here (Sarvam REST limit is 30 s)
+    stt_max_seconds: int = 60  # the phone stops recording here (Groq: 60 s; Sarvam is capped at 28, its REST limit is 30 s)
 
     # Demo logins (synthetic accounts, see auth.py). Empty = those accounts cannot log in.
     demo_anm_pin: str = ""

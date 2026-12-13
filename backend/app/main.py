@@ -88,7 +88,7 @@ async def health():
         "template": f"{t['template_id']}.v{t['version']}",
         "llm": {"provider": s.llm_provider, "model": s.llm_model, "reachable": await llm.ping()},
         # The phone records audio for the server only when this is enabled; else it uses its own speech.
-        "stt": {"provider": s.stt_provider if stt.enabled() else "browser", "model": stt.model_name() if stt.enabled() else None, "language": s.stt_language, "max_seconds": s.stt_max_seconds},
+        "stt": {"provider": s.stt_provider if stt.enabled() else "browser", "model": stt.model_name() if stt.enabled() else None, "language": s.stt_language, "max_seconds": stt.max_seconds()},
         "emergency_number": s.emergency_number,
     }
 

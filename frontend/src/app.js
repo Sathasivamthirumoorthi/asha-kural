@@ -38,7 +38,7 @@ const app = document.getElementById("app");
 // Testing tools (reset demo data, speech test, voice details) are hidden from the ASHA.
 // Turn on: tap the version line in "More" 5 times, or open the app with ?tools=1.
 const TOOLS_KEY = "asha-saathi-tools";
-const APP_VERSION = "1.15.1";
+const APP_VERSION = "1.15.2";
 function toolsOn() {
   try {
     if (new URLSearchParams(location.search).get("tools") === "1") localStorage.setItem(TOOLS_KEY, "1");
@@ -703,10 +703,10 @@ function openVoicePanel({ title, subtitle, example = null, onTranscript }) {
       return loadWhisper(k).then(() => crumb("voice model loaded", k));
     }).catch((e) => crumb("voice model failed", e.message));
   }
-  const fmtSecs = (s) => `0:${String(s).padStart(2, "0")}`;
+  const fmtSecs = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   const makeRecorder = () =>
     createRecorder({
-      maxSeconds: SERVER_STT?.max_seconds ?? 28,
+      maxSeconds: SERVER_STT?.max_seconds ?? 60,
       onStart: (stream) => {
         crumb("recording started");
         setState("listen", `பேசுங்கள் · Listening (${LANG_NAME[lang] ?? lang})… tap the mic when done`);
@@ -714,7 +714,7 @@ function openVoicePanel({ title, subtitle, example = null, onTranscript }) {
         startMeter(stream);
       },
       onTick: (s) => {
-        timerEl.textContent = `${fmtSecs(s)} / ${fmtSecs(SERVER_STT?.max_seconds ?? 28)}`;
+        timerEl.textContent = `${fmtSecs(s)} / ${fmtSecs(SERVER_STT?.max_seconds ?? 60)}`;
       },
       onError: (msg) => {
         crumb("recording error", msg);

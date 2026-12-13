@@ -138,7 +138,7 @@ export function recordingSupported() {
  * onTick(seconds), onStop(blob), onError(message, code).
  */
 /** onStart(stream): recording has begun (the page draws a live waveform from the stream). */
-export function createRecorder({ maxSeconds = 28, onTick, onStop, onError, onStart } = {}) {
+export function createRecorder({ maxSeconds = 60, onTick, onStop, onError, onStart } = {}) {
   let rec = null;
   let stream = null;
   let timer = null;
