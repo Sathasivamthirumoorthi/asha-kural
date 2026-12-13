@@ -37,7 +37,7 @@ const app = document.getElementById("app");
 // Testing tools (reset demo data, speech test, voice details) are hidden from the ASHA.
 // Turn on: tap the version line in "More" 5 times, or open the app with ?tools=1.
 const TOOLS_KEY = "asha-saathi-tools";
-const APP_VERSION = "1.14.13";
+const APP_VERSION = "1.14.14";
 function toolsOn() {
   try {
     if (new URLSearchParams(location.search).get("tools") === "1") localStorage.setItem(TOOLS_KEY, "1");
@@ -898,7 +898,7 @@ function openVoicePanel({ title, subtitle, example = null, onTranscript }) {
   if (useRecorder) startRecording();
   else if (!cloudAllowed() && noEnglish && ON_DEVICE.ready)
     keyboardMode(h("span", {}, "Offline English voice needs this download; you can type meanwhile. On Wi-Fi: ", h("a", { href: "#/voice-setup", onclick: () => close() }, "Offline voice → English voice (80 MB)"), "."));
-  else if (!cloudAllowed()) keyboardMode(navigator.onLine ? "AI switch is on Offline: no internet is used for voice. Change it with the Online/Offline button at the top." : "");
+  else if (!cloudAllowed()) keyboardMode(navigator.onLine ? "You're in offline mode: voice works on this phone only. Change it with the Online/Offline button at the top." : "");
   else if (!speechSupported()) keyboardMode("This browser has no speech recognition.");
   else {
     panel.classList.add("no-meter"); // the phone's own speech engine holds the mic: animated bars instead
@@ -2806,11 +2806,11 @@ async function route() {
   }
 }
 
-// Header badge = the AI switch (net_mode.js). It shows where voice and form filling run now.
+// Header badge = the online / offline mode switch (net_mode.js). It shows where voice and form filling run now.
 const NET_LABEL = {
-  auto: { ta: "தானாக", en: "Auto", hint: "Internet AI when there is internet; the phone's own AI when there is not, or when the internet is too slow." },
-  online: { ta: "இணையம்", en: "Online", hint: "Always the internet AI (best quality). The phone's AI only if the internet fails." },
-  offline: { ta: "போனில் மட்டும்", en: "Offline", hint: "Only the phone's own AI, even with internet. Sending visits to your ANM still uses internet." },
+  auto: { ta: "தானாக", en: "Auto", toast: "Auto mode", hint: "Uses the internet when there is internet; works on this phone when there is not, or when the internet is too slow." },
+  online: { ta: "ஆன்லைன்", en: "Online", toast: "You're in online mode", hint: "Always uses the internet (best quality). Works on this phone only if the internet fails." },
+  offline: { ta: "ஆஃப்லைன்", en: "Offline", toast: "You're in offline mode", hint: "Works on this phone only, even with internet. Sending visits to your ANM still uses internet." },
 };
 function showNet() {
   const el = document.getElementById("net");
@@ -2820,7 +2820,7 @@ function showNet() {
   const text = !navigator.onLine ? "Offline" : mode === "offline" ? "📴 Offline mode" : cloudResting() ? "Online · slow, using phone" : mode === "online" ? "Online only" : "Online";
   el.textContent = `${text} ▾`;
   el.className = cloud ? "" : "offline";
-  el.title = `AI: ${NET_LABEL[mode].en}. Tap to change.`;
+  el.title = `${NET_LABEL[mode].en} mode. Tap to change.`;
 }
 
 function openNetSheet() {
@@ -2841,32 +2841,74 @@ function openNetSheet() {
         "aria-pressed": String(mode === current),
         onclick: () => {
           setNetMode(mode);
-          crumb("AI switch", mode);
-          toast(`AI: ${NET_LABEL[mode].en}`);
+          crumb("mode switch", mode);
+          toast(NET_LABEL[mode].toast);
           close();
+          if (mode === "offline") promptOfflineDownload({ force: true });
         },
       },
       h("strong", {}, `${mode === current ? "✓ " : ""}${NET_LABEL[mode].en} · ${NET_LABEL[mode].ta}`),
       h("span", { class: "small muted" }, NET_LABEL[mode].hint),
     );
   const where = !navigator.onLine
-    ? "No internet now: voice and form filling run on this phone."
+    ? "Now: no internet, so you're in offline mode. Voice and form filling work on this phone."
     : useCloud()
-      ? "Now: voice and form filling use the internet AI."
+      ? "Now: you're online. Voice and form filling use the internet."
       : cloudResting()
-        ? "Now: the internet was slow, so this phone's AI is used for a couple of minutes."
-        : "Now: voice and form filling run on this phone.";
+        ? "Now: the internet is slow, so this phone does the work for a couple of minutes."
+        : "Now: you're in offline mode. Voice and form filling work on this phone.";
   const phoneVoice = ON_DEVICE.ready
     ? null
-    : h("p", { class: "small" }, "💡 This phone has no offline voice yet: offline, she speaks with the keyboard mic. ", h("a", { href: "#/voice-setup", onclick: close }, "Set up offline voice"), ".");
+    : h("p", { class: "small" }, "💡 Offline voice is not on this phone yet: in offline mode you speak with the keyboard mic. ", h("a", { href: "#/voice-setup", onclick: close }, "Download offline voice"), ".");
   const sheet = h(
     "div",
-    { class: "voice-panel net-sheet", role: "dialog", "aria-label": "Where the AI runs" },
-    h("div", { class: "voice-title" }, h("span", { class: "ta" }, "AI எங்கே இயங்கும்"), h("span", { class: "en" }, "Where the AI runs")),
+    { class: "voice-panel net-sheet", role: "dialog", "aria-label": "Online / Offline mode" },
+    h("div", { class: "voice-title" }, h("span", { class: "ta" }, "ஆன்லைன் / ஆஃப்லைன் முறை"), h("span", { class: "en" }, "Online / Offline mode")),
     h("p", { class: "small muted" }, where),
     NET_MODES.map(option),
     phoneVoice,
     h("button", { type: "button", class: "secondary", onclick: close }, "Close"),
+  );
+  document.body.append(backdrop, sheet);
+}
+
+// Offline mode needs the offline voice on this phone (and, in English, the English voice). When it is
+// missing, say so once and take her to the Offline voice page, where the download buttons are.
+let offlinePromptShown = false;
+async function offlineMissing() {
+  await refreshOnDevice();
+  if (!ON_DEVICE.ready) return "voice";
+  if (englishVoiceMissing(voiceLang())) return "english";
+  return null;
+}
+async function promptOfflineDownload({ force = false } = {}) {
+  if (!force && offlinePromptShown) return;
+  if (currentUser()?.role !== "asha") return; // the download page is an ASHA's, after login
+  if (location.hash.startsWith("#/voice-setup") || document.querySelector(".offline-ready-sheet")) return;
+  const missing = await offlineMissing();
+  if (!missing) return;
+  offlinePromptShown = true;
+  crumb("offline mode: download missing", missing);
+  const close = () => {
+    sheet.remove();
+    backdrop.remove();
+  };
+  const backdrop = h("div", { class: "voice-backdrop offline-ready-backdrop", onclick: close });
+  const what =
+    missing === "voice"
+      ? L("இணையம் இல்லாமல் பேச, இந்த போனில் ஆஃப்லைன் குரலை ஒரு முறை பதிவிறக்கம் செய்யுங்கள்.", "To speak without internet, download the offline voice to this phone once.")
+      : L("இணையம் இல்லாமல் ஆங்கிலத்தில் பேச, ஆங்கிலக் குரலை (80 MB) பதிவிறக்கம் செய்யுங்கள்.", "To speak English without internet, download the English voice (80 MB) once.");
+  const sheet = h(
+    "div",
+    { class: "voice-panel offline-ready-sheet", role: "dialog", "aria-label": "You're in offline mode" },
+    h("div", { class: "voice-title" }, h("span", { class: "ta" }, "நீங்கள் ஆஃப்லைன் முறையில் உள்ளீர்கள்"), h("span", { class: "en" }, "📴 You're in offline mode")),
+    h("p", {}, what),
+    h("p", { class: "small muted" }, navigator.onLine
+      ? L("Wi-Fi இருக்கும்போது பதிவிறக்குவது நல்லது. அதுவரை விசைப்பலகை மைக்கில் பேசலாம் அல்லது தட்டச்சு செய்யலாம்.", "Wi-Fi is best for the download. Until then you can speak with the keyboard mic or type.")
+      : L("இப்போது இணையம் இல்லை: Wi-Fi கிடைத்ததும் இந்தப் பக்கத்தில் பதிவிறக்கவும். அதுவரை விசைப்பலகை மைக்கில் பேசலாம்.", "No internet now: open this page and download when there is Wi-Fi. Until then you can speak with the keyboard mic or type.")),
+    h("div", { class: "footer-actions" },
+      h("button", { type: "button", class: "secondary", onclick: close }, L("பிறகு", "Later")),
+      h("button", { type: "button", onclick: () => { close(); location.hash = "#/voice-setup"; } }, L("⬇ பதிவிறக்கப் பக்கம்", "⬇ Go to download"))),
   );
   document.body.append(backdrop, sheet);
 }
@@ -2882,6 +2924,7 @@ async function main() {
   document.getElementById("net")?.addEventListener("click", () => openNetSheet());
   reloadServerConfig();
   addEventListener("offline", showNet);
+  addEventListener("offline", () => promptOfflineDownload()); // once a session: is offline voice on this phone?
   showNet();
   try {
     FORMS = await (await fetch("assets/forms.json")).json();
@@ -2915,6 +2958,7 @@ async function main() {
   navigator.storage?.persist?.().catch(() => {});
   await route();
   if (!uiLang()) openLangPicker({ firstRun: true }); // ask once; 🌐 in the header changes it later
+  else if (!useCloud()) promptOfflineDownload(); // opened offline or in offline mode: is offline voice here?
   if (user?.role === "asha") runSync(); // on open: upload anything saved while offline
   // On a flaky network the "online" event may never fire: retry every 3 minutes while anything waits.
   setInterval(() => {
