@@ -2,6 +2,7 @@
 // Manual entry for every field type. Voice (Phase 2) writes into the same state.
 //
 // state = { values: {key: value|null|"unknown"}, fieldStatus: {key: "manual"|"voice"|"derived"|...} }
+import { fastBreathing, isRecount, RECOUNTS } from "./breath.js";
 import { isVisible, skipNotes, validateValue } from "./validation.js";
 
 /** Tiny element helper. Children may be strings (set as text, never HTML). */
@@ -137,7 +138,9 @@ function numberControl(field, state, onChange, extras) {
       "தெரியாது",
     ),
     field.timer_seconds && extras?.onTimer
-      ? h("button", { type: "button", class: "choice small timer", onclick: () => extras.onTimer(field) }, "⏱ 1 min")
+      ? needsRecount(field, state)
+        ? h("button", { type: "button", class: "choice small timer recount", onclick: () => extras.onTimer(field, RECOUNTS) }, `⏱ ${RECOUNTS} முறை · Count ${RECOUNTS} times`)
+        : h("button", { type: "button", class: "choice small timer", onclick: () => extras.onTimer(field, 1) }, "⏱ 1 min")
       : null,
   );
 }
@@ -152,6 +155,9 @@ function textControl(field, state, onChange) {
     oninput: (e) => onChange(field.key, e.target.value === "" ? null : e.target.value),
   });
 }
+
+/** A timed count (breaths) of exactly 60 that still needs three more counts (breath.js). */
+const needsRecount = (field, state) => Boolean(field.timer_seconds) && fastBreathing(state.values[field.key], state.breathCounts) === null;
 
 export function renderField(field, state, onChange, voice) {
   const v = state.values[field.key];
@@ -172,6 +178,9 @@ export function renderField(field, state, onChange, voice) {
     h("div", { class: "error", "aria-live": "polite" }, err ?? ""),
     fromVoice && v !== null
       ? h("div", { class: "status" }, micIcon(13), status.endsWith("check") ? " check this · சரிபார்க்கவும்" : " from voice", snippet ? ` “${snippet}”` : "")
+      : needsRecount(field, state) || status === "recount"
+        ? h("div", { class: "status warn", role: "note" }, `சரியாக 60: இன்னும் ${RECOUNTS} முறை எண்ணவும் · Exactly 60: count ${RECOUNTS} more times, the average decides`)
+      : field.timer_seconds && isRecount(v, state.breathCounts) ? h("div", { class: "status" }, `average of ${state.breathCounts.length} counts: ${state.breathCounts.join(", ")} · சராசரி`)
       : status === "derived" ? h("div", { class: "status" }, "from breath count")
       : status === "carried" && v !== null ? h("div", { class: "status" }, "from the card or an earlier visit · முந்தைய பதிவிலிருந்து") : null,
   );

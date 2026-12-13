@@ -126,4 +126,7 @@ test("carry forward: given vaccines and plans come from the newest earlier visit
   const anc = tpl("anc_home_visit.v1.json").sections.flatMap((s) => s.fields);
   assert.deepEqual(carriedAnswers(anc, [{ visit_day: 1, values: { td_dose: "none", benefit_registered: "yes", bleeding: "yes", birth_place_planned: "public" } }]), { benefit_registered: "yes", birth_place_planned: "public" });
   assert.deepEqual(carriedAnswers(anc, []), {});
+  // Td: only the second dose or booster carries; after the first dose the next visit asks again.
+  assert.deepEqual(carriedAnswers(anc, [{ visit_day: 1, values: { td_dose: "td1" } }]), {});
+  assert.deepEqual(carriedAnswers(anc, [{ visit_day: 1, values: { td_dose: "td1" } }, { visit_day: 2, values: { td_dose: "td2_or_booster" } }]), { td_dose: "td2_or_booster" });
 });

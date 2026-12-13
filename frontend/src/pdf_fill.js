@@ -13,6 +13,7 @@
 //
 // Works in the browser (window.PDFLib from vendor/pdf-lib.min.js) and in Node (tests, sample script).
 
+import { breathText } from "./breath.js";
 import { skipReason } from "./validation.js";
 
 const NA = "N/A"; // printed for a question that does not apply (e.g. baby questions after a death)
@@ -46,7 +47,7 @@ export function cellText(field, v) {
  * Lines to print in one form row for one visit (several fields can share a row, e.g. A1, D1).
  * detail = true: only the non-yes/no fields (referral date, reason, place), full dates.
  */
-export function rowLines(template, rowId, values, { detail = null } = {}) {
+export function rowLines(template, rowId, values, { detail = null, breathCounts = null } = {}) {
   const lines = [];
   for (const s of template.sections) {
     for (const f of s.fields) {
@@ -64,7 +65,8 @@ export function rowLines(template, rowId, values, { detail = null } = {}) {
     }
   }
   // E7 is yes/no on the form; add the counted breaths under it (app addition).
-  if (rowId === "E7" && typeof values.breath_count_per_min === "number" && !lines.includes(NA)) lines.push(`${values.breath_count_per_min}/min`);
+  // Exactly 60 counted three times: "avg 60/min (61,60,59)" (breath.js).
+  if (rowId === "E7" && typeof values.breath_count_per_min === "number" && !lines.includes(NA)) lines.push(breathText(values.breath_count_per_min, breathCounts));
   return lines;
 }
 
@@ -162,7 +164,7 @@ export async function fillVisitPdf({ PDFLib, template, beneficiary, visits, blan
       if (!col) continue;
       for (const [rowId, [y0, y1]] of Object.entries(spec.rows)) {
         const detail = detailRows.has(rowId) ? false : null;
-        await drawLines(page, [col[0], y0, col[1], y1], rowLines(template, rowId, visit.values, { detail }), { max: 7.5 });
+        await drawLines(page, [col[0], y0, col[1], y1], rowLines(template, rowId, visit.values, { detail, breathCounts: visit.capture?.breath_counts }), { max: 7.5 });
       }
     }
     // Referral details: "Day 7: 28/11/2026 · reason · place" in the action column, one line per visit.
@@ -170,7 +172,7 @@ export async function fillVisitPdf({ PDFLib, template, beneficiary, visits, blan
       if (!spec.rows[rowId] || !spec.action_column) continue;
       const notes = [...latest.entries()]
         .sort(([a], [b]) => a - b)
-        .map(([day, v]) => [day, rowLines(template, rowId, v.values, { detail: true })])
+        .map(([day, v]) => [day, rowLines(template, rowId, v.values, { detail: true, breathCounts: v.capture?.breath_counts })])
         .filter(([, l]) => l.length)
         .map(([day, l]) => `Day ${day}: ${l.join(" · ")}`);
       const [y0, y1] = spec.rows[rowId];

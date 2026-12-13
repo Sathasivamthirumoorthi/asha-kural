@@ -15,6 +15,7 @@ import { parseVisit } from "./whole_visit.js";
 import { clearCrumbs, crumb, readCrumbs, startCrumbs } from "./crumbs.js";
 import { checkDanger } from "./danger_rules.js";
 import { h, micIcon, renderField, renderSection } from "./form_renderer.js";
+import { averageOf, fastBreathing } from "./breath.js";
 import { buildPdfForBaby, canvasTextImage, loadPdfLib } from "./pdf_fill.js";
 import { makeRecordPdf } from "./record_pdf.js";
 import { ANC_TEMPLATE_ID, actionableVisit, babyDay, isAnc, isoDate, nextVisit, pregnancyWeek, visitPlan } from "./schedule.js";
@@ -37,7 +38,7 @@ const app = document.getElementById("app");
 // Testing tools (reset demo data, speech test, voice details) are hidden from the ASHA.
 // Turn on: tap the version line in "More" 5 times, or open the app with ?tools=1.
 const TOOLS_KEY = "asha-saathi-tools";
-const APP_VERSION = "1.15.0";
+const APP_VERSION = "1.15.1";
 function toolsOn() {
   try {
     if (new URLSearchParams(location.search).get("tools") === "1") localStorage.setItem(TOOLS_KEY, "1");
@@ -1407,7 +1408,7 @@ function renderLockedVisit(b, day, visit) {
     h("button", {
       class: "secondary",
       onclick: async () => {
-        await store.saveDraft(b.id, day, { ...emptyValues(), ...visit.values }, { ...visit.field_status });
+        await store.saveDraft(b.id, day, { ...emptyValues(), ...visit.values }, { ...visit.field_status }, { breath_counts: visit.capture?.breath_counts ?? null });
         location.hash = `#/visit/${b.id}/${day}?edit=1`;
       },
     }, "Correct this visit (saves as a new version)"),
@@ -1432,6 +1433,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
     fieldStatus: { ...(draft?.field_status ?? {}) },
     snippets: { ...(draft?.snippets ?? {}) },
     capture: [...(draft?.capture ?? [])], // one entry per voice capture: transcript, engine, model
+    breathCounts: draft?.breath_counts ?? null, // three counts when the first count was exactly 60 (breath.js)
     // Visit context for isVisible: weeks of pregnancy on the visit date (ANC `shown_from_week`).
     get ctx() {
       return isAnc(b) && b.lmp_date ? { week: pregnancyWeek(b.lmp_date, this.values.visit_date ?? today) } : {};
@@ -1460,21 +1462,24 @@ async function renderVisit(id, day, { edit = false } = {}) {
   const sectionsEl = h("div", {});
   const progress = h("span", { class: "muted" });
 
-  const save = () => store.saveDraft(id, day, state.values, state.fieldStatus, { snippets: state.snippets, capture: state.capture, counselling_given: [...(state.counselling ?? [])] });
+  const save = () => store.saveDraft(id, day, state.values, state.fieldStatus, { snippets: state.snippets, capture: state.capture, counselling_given: [...(state.counselling ?? [])], breath_counts: state.breathCounts });
 
-  // E7 is derived from the breath count when one was taken (app addition).
+  // E7 is derived from the breath count when one was taken (app addition). Exactly 60 leaves E7
+  // empty ("recount") until she counts three more times (breath.js).
   function deriveFastBreathing() {
-    const v = state.values.breath_count_per_min;
-    if (typeof v !== "number") return;
-    state.values.sepsis_fast_breathing = v > 60 ? "yes" : "no";
-    state.fieldStatus.sepsis_fast_breathing = "derived";
+    const r = fastBreathing(state.values.breath_count_per_min, state.breathCounts);
+    if (r === undefined) return;
+    state.values.sepsis_fast_breathing = r;
+    state.fieldStatus.sepsis_fast_breathing = r === null ? "recount" : "derived";
   }
 
-  function onChange(key, value, { rerender = false } = {}) {
+  // `counts`: the three counts behind an average from the breath timer; any other new count drops them.
+  function onChange(key, value, { rerender = false, counts = null } = {}) {
     state.values[key] = value;
     state.fieldStatus[key] = "manual";
     delete state.snippets[key];
     if (key === "breath_count_per_min") {
+      state.breathCounts = counts;
       deriveFastBreathing();
       rerender = true;
     }
@@ -1496,7 +1501,10 @@ async function renderVisit(id, day, { edit = false } = {}) {
       else delete state.snippets[k];
       applied.push(k);
     }
-    if (applied.includes("breath_count_per_min")) deriveFastBreathing();
+    if (applied.includes("breath_count_per_min")) {
+      state.breathCounts = null;
+      deriveFastBreathing();
+    }
     return applied;
   }
 
@@ -1632,7 +1640,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
     updateDanger();
   }
 
-  const extras = { onTimer: (field) => openBreathTimer(field, (n) => onChange(field.key, n, { rerender: true })) };
+  const extras = { onTimer: (field, rounds) => openBreathTimer(field, (n, counts) => onChange(field.key, n, { rerender: true, counts }), { rounds }) };
 
   function draw() {
     const y = window.scrollY;
@@ -1763,7 +1771,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
       counselling_given: [...state.counselling],
       confirmed_at: now,
       worker_name: values.asha_name,
-      capture: { source: state.capture.length ? "voice+manual" : "manual", voice: state.capture },
+      capture: { source: state.capture.length ? "voice+manual" : "manual", voice: state.capture, ...(state.breathCounts ? { breath_counts: state.breathCounts } : {}) },
       corrects: latest.get(day)?.idempotency_key ?? null,
       proof,
       sync_status: "local",
@@ -1838,7 +1846,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
       return m;
     };
     const stepChange = (k, v, o) => {
-      onChange(k, v, {});
+      onChange(k, v, { counts: o?.counts ?? null });
       const m = drawAlert();
       next.textContent = state.values[f.key] == null ? (last ? "Review →" : "Skip →") : last ? "Review →" : "Next →";
       if (o?.rerender) {
@@ -1847,7 +1855,7 @@ async function renderVisit(id, day, { edit = false } = {}) {
         if (autoAdvance(f, v, m) && !last) setTimeout(() => stepKey === f.key && move(1), 450);
       }
     };
-    const answer = renderField(f, state, stepChange, { onTimer: (field) => openBreathTimer(field, (n) => { stepChange(field.key, n, { rerender: true }); }) });
+    const answer = renderField(f, state, stepChange, { onTimer: (field, rounds) => openBreathTimer(field, (n, counts) => { stepChange(field.key, n, { rerender: true, counts }); }, { rounds }) });
     const next = h("button", { type: "button", class: "step-next", onclick: () => move(1) }, state.values[f.key] == null ? (last ? "Review →" : "Skip →") : last ? "Review →" : "Next →");
     const speakable = ["yes_no", "integer", "number", "text"].includes(f.type);
     show(
@@ -2042,11 +2050,16 @@ function renderDangerPanel({ matches, notChecked }, { compact = false } = {}) {
 
 // ---------- breath timer (app addition, supports E7) ----------
 
-function openBreathTimer(field, onDone) {
+// rounds = 3 when the first count was exactly 60: count three times, use the rounded average.
+function openBreathTimer(field, onDone, { rounds = 1 } = {}) {
   const seconds = field.timer_seconds ?? 60;
+  const counts = [];
   let count = 0;
   let left = seconds;
   let timer = null;
+  const roundEl = rounds > 1 ? h("div", { class: "muted" }) : null;
+  const showRound = () => roundEl && (roundEl.textContent = `எண்ணிக்கை ${counts.length + 1} / ${rounds} · Count ${counts.length + 1} of ${rounds}`);
+  showRound();
   const countEl = h("div", { class: "breath-count" }, "0");
   const leftEl = h("div", { class: "muted" }, `${seconds} s`);
   const tap = h("button", { class: "breath-tap", disabled: true }, "ஒவ்வொரு மூச்சுக்கும் தட்டவும் · Tap each breath");
@@ -2055,7 +2068,8 @@ function openBreathTimer(field, onDone) {
   const panel = h(
     "div",
     { class: "voice-panel timer-panel", role: "dialog", "aria-label": "Breath counter" },
-    h("div", { class: "voice-title" }, h("span", { class: "ta" }, "⏱ மூச்சு எண்ணிக்கை"), h("span", { class: "en" }, "Count breaths for 1 minute while the baby is calm")),
+    h("div", { class: "voice-title" }, h("span", { class: "ta" }, "⏱ மூச்சு எண்ணிக்கை"), h("span", { class: "en" }, rounds > 1 ? `Exactly 60 is on the line: count ${rounds} times while the baby is calm; the average is used` : "Count breaths for 1 minute while the baby is calm")),
+    roundEl,
     countEl,
     leftEl,
     tap,
@@ -2076,6 +2090,8 @@ function openBreathTimer(field, onDone) {
   start.onclick = () => {
     start.hidden = true;
     tap.disabled = false;
+    count = 0;
+    countEl.textContent = "0";
     const t0 = Date.now();
     timer = setInterval(() => {
       left = Math.max(0, seconds - Math.floor((Date.now() - t0) / 1000));
@@ -2084,11 +2100,30 @@ function openBreathTimer(field, onDone) {
         clearInterval(timer);
         navigator.vibrate?.([200, 100, 200]);
         tap.disabled = true;
-        leftEl.textContent = `Done: ${count} breaths per minute`;
-        const use = h("button", {}, `Use ${count}`);
+        if (rounds > 1) {
+          counts.push(count);
+          if (counts.length < rounds) {
+            // Next round: same panel, Start again.
+            leftEl.textContent = `Count ${counts.length}: ${count} · ${counts.join(", ")}`;
+            showRound();
+            start.textContent = "▶ Next count";
+            start.hidden = false;
+            left = seconds;
+            return;
+          }
+          const avg = averageOf(counts);
+          roundEl.textContent = `${counts.join(", ")}`;
+          countEl.textContent = String(avg);
+          leftEl.textContent = `சராசரி · Average: ${avg} per minute · fast breathing (more than 60): ${avg > 60 ? "yes" : "no"}`;
+        } else {
+          leftEl.textContent = `Done: ${count} breaths per minute`;
+        }
+        const value = rounds > 1 ? averageOf(counts) : count;
+        const use = h("button", {}, `Use ${value}`);
         use.onclick = () => {
           close();
-          onDone(count);
+          if (rounds > 1) onDone(value, [...counts]);
+          else onDone(value);
         };
         panel.querySelector(".voice-actions").append(use);
       }

@@ -151,3 +151,21 @@ test("English spoken BP: 'one forty by ninety' is 140/90, not 90", async () => {
   assert.deepEqual(numbersIn("two and a half"), [2.5]);
   assert.deepEqual(numbersIn("onnu pathu"), [1, 10]); // Tanglish: not shorthand
 });
+
+test("kilos and grams said together are one weight (was 0.9 for '1 kilo 900 gram')", () => {
+  const w = (s) => parseField(s, field("baby_weight_kg")).values.baby_weight_kg;
+  assert.equal(w("weight 1 kilo 900 gram"), 1.9);
+  assert.equal(w("எடை 1 கிலோ 900 கிராம்"), 1.9);
+  assert.equal(w("எடை ஒரு கிலோ தொள்ளாயிரம் கிராம்"), 1.9);
+  assert.equal(w("one kilo nine hundred grams"), 1.9);
+  assert.equal(w("two kilo and 50 grams"), 2.05);
+  assert.equal(w("ரெண்டு கிலோ முன்னூறு"), 2.3); // grams without the word, 100-999
+  assert.equal(w("weight 1.9 kg"), 1.9);
+  assert.equal(w("900 கிராம்"), 0.9); // grams alone still grams
+  const r = parseSection("எடை 1 கிலோ 900 கிராம் வெப்பநிலை 98 டிகிரி", section("C"));
+  assert.deepEqual(filled(r), { baby_weight_kg: 1.9, baby_temp_f: 98 });
+  assert.equal(r.snippets.baby_weight_kg, "எடை 1 கிலோ 900 கிராம்");
+  // A number after the kilos that belongs to another field is left alone.
+  const r2 = parseSection("எடை ரெண்டு கிலோ 98 டிகிரி", section("C"));
+  assert.deepEqual(filled(r2), { baby_weight_kg: 2, baby_temp_f: 98 });
+});

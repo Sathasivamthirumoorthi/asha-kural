@@ -376,6 +376,39 @@ export function tokenize(text) {
     cur.emph = kind === "emph";
   }
   flush();
+  return joinKiloGram(out);
+}
+
+/**
+ * "1 கிலோ 900 கிராம்", "one kilo nine hundred grams", "2 kilo 300" = one weight in kilos (1.9, 2.3).
+ * Without this the kilos and the grams were read as two weights and the grams won (0.9 kg).
+ * The grams join when a gram word follows them, or when they are 100-999 with no other unit after
+ * ("ரெண்டு கிலோ முன்னூறு"). The kilo word stays after the number, so callers still see the unit.
+ */
+function joinKiloGram(tokens) {
+  const isWordUnit = (t, u) => t?.type === "word" && UNIT_WORDS[t.w] === u;
+  const out = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const n = tokens[i];
+    const kilo = tokens[i + 1];
+    if (n.type === "number" && Number.isInteger(n.v) && n.v >= 0 && n.v <= 10 && isWordUnit(kilo, "kg")) {
+      let j = i + 2;
+      if (tokens[j]?.type === "word" && (tokens[j].w === "and" || tokens[j].w === "உம்")) j++;
+      const g = tokens[j];
+      if (g?.type === "number" && Number.isInteger(g.v) && g.v >= 1 && g.v <= 999) {
+        const gramWord = isWordUnit(tokens[j + 1], "g");
+        const otherUnit = !gramWord && tokens[j + 1]?.type === "word" && UNIT_WORDS[tokens[j + 1].w];
+        if (gramWord || (g.v >= 100 && !otherUnit)) {
+          const end = gramWord ? tokens[j + 1].end : g.end;
+          out.push({ type: "number", v: n.v + g.v / 1000, start: n.start, end });
+          out.push({ ...kilo, start: end, end });
+          i = gramWord ? j + 1 : j;
+          continue;
+        }
+      }
+    }
+    out.push(n);
+  }
   return out;
 }
 

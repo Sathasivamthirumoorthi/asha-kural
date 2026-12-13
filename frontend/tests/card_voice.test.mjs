@@ -98,3 +98,9 @@ test("toCard: yes/no become true/false; don't know and bad or future dates are n
   assert.deepEqual(r.values, { still_birth: false, baby_sex: "female" });
   assert.deepEqual(r.needs_review, ["baby_sex"]);
 });
+
+test("birth weight in kilos and grams ('1 kilo 900 gram' = 1900 g, was 1000)", () => {
+  assert.equal(parse("எடை 1 கிலோ 900 கிராம்").birth_weight_g, 1900);
+  assert.equal(parse("weight one kilo nine hundred grams").birth_weight_g, 1900);
+  assert.equal(parse("எடை ரெண்டு கிலோ முன்னூறு").birth_weight_g, 2300);
+});

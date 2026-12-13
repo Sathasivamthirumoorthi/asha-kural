@@ -269,7 +269,7 @@
           ]
         },
         {
-          "key": "td_dose", "carry_forward": true,
+          "key": "td_dose", "carry_forward": ["td2_or_booster"],
           "type": "choice",
           "label_en": "TT / Td injection received so far",
           "label_ta": "இதுவரை போட்ட TT / Td ஊசி",

@@ -184,6 +184,8 @@ export function blankCard(profile = {}, today) {
  * Answers that do not go back once given (vaccines, scheme registered, birth plan...), marked
  * `carry_forward` in the template: taken from the newest earlier visit that has a real answer.
  * Never carries a blank, "unknown", "no" or "none": those are asked again (and null is never "no").
+ * `carry_forward` can be a list of the answers that carry: Td carries only "td2_or_booster", because
+ * after the first dose she still needs the second.
  */
 export function carriedAnswers(fields, earlierVisits = []) {
   const newestFirst = [...earlierVisits].sort((x, y) => y.visit_day - x.visit_day);
@@ -192,6 +194,7 @@ export function carriedAnswers(fields, earlierVisits = []) {
     if (!f.carry_forward) continue;
     const v = newestFirst.map((visit) => visit.values?.[f.key]).find((x) => x !== null && x !== undefined && x !== "");
     if (v === undefined || v === "unknown" || v === "no" || v === "none") continue;
+    if (Array.isArray(f.carry_forward) && !f.carry_forward.includes(v)) continue;
     out[f.key] = v;
   }
   return out;

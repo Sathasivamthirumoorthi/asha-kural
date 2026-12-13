@@ -73,6 +73,8 @@ input[type="text"], input[type="date"] { font: inherit; width: 100%; padding: 10
 .field.voice { background: linear-gradient(90deg, var(--accent-soft) 0 4px, transparent 4px); padding-left: 10px; }
 .field.check { background: linear-gradient(90deg, var(--amber) 0 4px, transparent 4px); }
 .field.check .status { color: var(--amber); font-weight: 600; }
+.status.warn, .field .status.warn { color: var(--amber); font-weight: 600; }
+.timer.recount { border-color: var(--amber); font-weight: 600; }
 .field.just-filled { animation: filled 1.6s ease-out; }
 @keyframes filled { from { background-color: #d4ecdf; } to { background-color: transparent; } }
 .voice-backdrop { position: fixed; inset: 0; z-index: 20; background: rgba(0, 0, 0, .35); }
